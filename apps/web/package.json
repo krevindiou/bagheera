@@ -14,8 +14,8 @@
     "generate:api-client": "openapi-typescript ${API_PROXY_TARGET:-http://localhost:3000}/api/docs-json -o src/api/schema.d.ts",
     "lint": "eslint . --fix",
     "lint:check": "eslint . --max-warnings 0",
-    "format": "oxfmt \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\"",
-    "format:check": "oxfmt --check \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\""
+    "format": "oxfmt \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\" \"app-version*.ts\"",
+    "format:check": "oxfmt --check \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\" \"app-version*.ts\""
   },
   "dependencies": {
     "@bagheera/money": "workspace:*",

@@ -41,6 +41,14 @@ describe('initSentry', () => {
     );
   });
 
+  it('names the release after the app version', () => {
+    window.__RUNTIME_CONFIG__ = { sentryDsn: 'https://key@sentry.example/1' };
+
+    initSentry(app);
+
+    expect(vi.mocked(Sentry.init).mock.calls[0][0]?.release).toMatch(/^bagheera-web@\d+\.\d+\.\d+/);
+  });
+
   it('traces and sends console warnings and errors as logs, scrubbed', () => {
     window.__RUNTIME_CONFIG__ = { sentryDsn: 'https://key@sentry.example/1' };
 
