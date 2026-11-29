@@ -56,9 +56,25 @@ describe('initSentry', () => {
 
     const options = vi.mocked(Sentry.init).mock.calls[0][0];
     expect(options?.tracesSampleRate).toBeGreaterThan(0);
-    expect(options?.integrations).toEqual([{ name: 'BrowserTracing' }, { name: 'ConsoleLogs' }]);
+    const integrations = options?.integrations as (defaults: { name: string }[]) => unknown;
+    expect(integrations([])).toEqual([{ name: 'BrowserTracing' }, { name: 'ConsoleLogs' }]);
     expect(Sentry.consoleLoggingIntegration).toHaveBeenCalledWith({ levels: ['warn', 'error'] });
     expect(options?.dataCollection).toEqual({ urlQueryParams: false, userInfo: false });
     expect(options?.beforeSendLog).toBe(scrubLog);
+  });
+
+  it('records no release-health sessions', () => {
+    window.__RUNTIME_CONFIG__ = { sentryDsn: 'https://key@sentry.example/1' };
+
+    initSentry(app);
+
+    const integrations = vi.mocked(Sentry.init).mock.calls[0][0]?.integrations as (
+      defaults: { name: string }[],
+    ) => { name: string }[];
+    const names = integrations([{ name: 'Breadcrumbs' }, { name: 'BrowserSession' }]).map(
+      ({ name }) => name,
+    );
+    expect(names).toContain('Breadcrumbs');
+    expect(names).not.toContain('BrowserSession');
   });
 });

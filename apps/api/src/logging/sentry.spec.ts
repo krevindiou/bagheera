@@ -7,6 +7,7 @@ import { initSentry, scrubEvent, scrubLog, scrubSpan } from './sentry';
 
 vi.mock('@sentry/node', () => ({
   init: vi.fn(),
+  httpIntegration: vi.fn((options: object) => ({ name: 'Http', ...options })),
   pinoIntegration: vi.fn(() => ({ name: 'Pino' })),
   nodeRuntimeMetricsIntegration: vi.fn(() => ({ name: 'NodeRuntimeMetrics' })),
 }));
@@ -80,8 +81,29 @@ describe('initSentry', () => {
     initSentry();
 
     const options = vi.mocked(Sentry.init).mock.calls[0][0];
+    const integrations = options?.integrations as (defaults: { name: string }[]) => unknown;
     expect(options?.tracesSampleRate).toBeGreaterThan(0);
-    expect(options?.integrations).toEqual([{ name: 'Pino' }, { name: 'NodeRuntimeMetrics' }]);
+    expect(integrations([])).toEqual([
+      { name: 'Http', sessions: false },
+      { name: 'Pino' },
+      { name: 'NodeRuntimeMetrics' },
+    ]);
+  });
+
+  it('records no release-health sessions, which healthchecks would swamp', () => {
+    process.env.SENTRY_DSN = 'https://key@example.invalid/1';
+
+    initSentry();
+
+    const integrations = vi.mocked(Sentry.init).mock.calls[0][0]?.integrations as (
+      defaults: { name: string }[],
+    ) => { name: string }[];
+    const names = integrations([{ name: 'Console' }, { name: 'ProcessSession' }]).map(
+      ({ name }) => name,
+    );
+    expect(names).toContain('Console');
+    expect(names).not.toContain('ProcessSession');
+    expect(Sentry.httpIntegration).toHaveBeenCalledWith({ sessions: false });
   });
 
   it('scrubs every event, span and log before it is sent', () => {
