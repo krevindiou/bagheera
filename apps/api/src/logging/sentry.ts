@@ -168,7 +168,14 @@ export function initSentry(): void {
       userInfo: false,
       httpHeaders: { request: { deny: ['forwarded', 'x-real-ip'] } },
     },
-    integrations: [Sentry.pinoIntegration(), Sentry.nodeRuntimeMetricsIntegration()],
+    // A release turns on release-health sessions. They would count every
+    // healthcheck probe (ignoreSpans does not cover them), so none are kept.
+    integrations: (defaults) => [
+      ...defaults.filter(({ name }) => name !== 'ProcessSession'),
+      Sentry.httpIntegration({ sessions: false }),
+      Sentry.pinoIntegration(),
+      Sentry.nodeRuntimeMetricsIntegration(),
+    ],
     beforeSend: scrubEvent,
     beforeSendSpan: scrubSpan,
     beforeSendLog: scrubLog,

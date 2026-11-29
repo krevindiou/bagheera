@@ -26,7 +26,10 @@ export function initSentry(app: App): void {
     dsn,
     environment: import.meta.env.MODE,
     release: __APP_RELEASE__,
-    integrations: [
+    // A release turns on release-health sessions, one more request per page
+    // load that skips the scrubbers below: not wanted.
+    integrations: (defaults) => [
+      ...defaults.filter(({ name }) => name !== 'BrowserSession'),
       Sentry.browserTracingIntegration({ router }),
       Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] }),
     ],
