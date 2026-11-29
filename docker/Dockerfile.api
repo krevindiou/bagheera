@@ -58,6 +58,8 @@ RUN apk upgrade --no-cache \
 		/usr/local/bin/pnpm /usr/local/bin/pnpx /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build --chown=node:node /app/deploy/api/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/deploy/api/package.json ./package.json
+# The root package.json, whose version initSentry names the release after.
+COPY --from=build --chown=node:node /app/package.json ./release.json
 COPY --from=build --chown=node:node /app/apps/api/dist ./dist
 COPY --from=build --chown=node:node /app/apps/api/drizzle ./drizzle
 USER node

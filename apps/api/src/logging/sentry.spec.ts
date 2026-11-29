@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/node';
 import type { ErrorEvent } from '@sentry/node';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { vi } from 'vitest';
+import { readRelease } from './release';
 import { initSentry, scrubEvent, scrubLog, scrubSpan } from './sentry';
 
 vi.mock('@sentry/node', () => ({
@@ -9,6 +10,8 @@ vi.mock('@sentry/node', () => ({
   pinoIntegration: vi.fn(() => ({ name: 'Pino' })),
   nodeRuntimeMetricsIntegration: vi.fn(() => ({ name: 'NodeRuntimeMetrics' })),
 }));
+
+vi.mock('./release', () => ({ readRelease: vi.fn() }));
 
 type StreamedSpan = Parameters<typeof scrubSpan>[0];
 
@@ -50,6 +53,25 @@ describe('initSentry', () => {
         httpHeaders: { request: { deny: ['forwarded', 'x-real-ip'] } },
       },
     });
+  });
+
+  it('names the release', () => {
+    process.env.SENTRY_DSN = 'https://key@example.invalid/1';
+    vi.mocked(readRelease).mockReturnValueOnce('bagheera-api@3.0.0');
+
+    initSentry();
+
+    expect(vi.mocked(Sentry.init).mock.calls[0][0]).toMatchObject({
+      release: 'bagheera-api@3.0.0',
+    });
+  });
+
+  it('passes no release option without one, leaving SENTRY_RELEASE to the SDK', () => {
+    process.env.SENTRY_DSN = 'https://key@example.invalid/1';
+
+    initSentry();
+
+    expect(vi.mocked(Sentry.init).mock.calls[0][0]).not.toHaveProperty('release');
   });
 
   it('traces requests and sends pino logs and runtime metrics', () => {

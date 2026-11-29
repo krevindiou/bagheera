@@ -76,6 +76,10 @@ never turns healthy. Its image is tagged with the release too, so every deploy
 replaces it and the database is briefly down. Extra arguments go to
 `uc deploy`, e.g. `scripts/deploy.sh <version> -y` to skip the confirmation.
 
+`curl -s https://<your domain>/ | grep -o '<meta name="version"[^>]*>'` shows
+the running web version. Sentry releases are named `bagheera-web@x.y.z` and
+`bagheera-api@x.y.z`.
+
 To roll back, deploy an older version. A release older than one of the images
 cannot be deployed from a newer checkout: there was no `bagheera-postgres`
 before 3.0.0 and no `bagheera-backup` before 2.0.0, so the script stops at the
