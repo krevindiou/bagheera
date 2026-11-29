@@ -21,6 +21,7 @@ jobs:
   release-please:
     name: Release PR
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # The fallback token is for forks, which have no app.
     permissions:
       contents: write
