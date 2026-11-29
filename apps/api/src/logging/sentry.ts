@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/node';
 import type { ErrorEvent, EventHint, Log, NodeOptions } from '@sentry/node';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { errorMessage } from '../common/error-message';
+import { readRelease } from './release';
 
 // Drizzle appends a failed query's bound values after this; the SQL before it
 // is parametrised and carries none.
@@ -145,8 +146,11 @@ export function initSentry(): void {
   if (!dsn) {
     return;
   }
+  const release = readRelease();
   Sentry.init({
     dsn,
+    // No key at all without one: the SDK then reads SENTRY_RELEASE.
+    ...(release && { release }),
     environment: process.env.NODE_ENV ?? 'development',
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Polled every few seconds by the container healthchecks.
