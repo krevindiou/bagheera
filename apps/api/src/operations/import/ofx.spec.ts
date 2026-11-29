@@ -136,6 +136,13 @@ describe('parseOfx', () => {
     });
   });
 
+  it('reads a transaction without date, amount or type as null', () => {
+    const file = Buffer.from('<OFX><STMTRS><CURDEF>EUR<STMTTRN></STMTTRN></STMTRS></OFX>');
+    expect(parseOfx(file, limits).rows).toEqual([
+      { date: null, amount: null, type: null, reference: null, name: '', memo: '' },
+    ]);
+  });
+
   it('reads a file without the OFX header', () => {
     const body = ofxFile(rows).toString('latin1');
     const headless = Buffer.from(body.slice(body.indexOf('<OFX>')), 'latin1');
