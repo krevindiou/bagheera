@@ -9,16 +9,14 @@ name: OSV-Scanner
 # Accept one that has no fix yet in osv-scanner.toml, with a reason and an
 # expiry date.
 #
-# Fork PRs get no security-events write access: they skip the job.
+# Fork PRs get no security-events write access: they skip the scan.
+#
+# No paths filter: `osv-ok` is a required check, and a skipped workflow never
+# reports it.
 on:
   push:
     branches: [main]
-    paths-ignore: &docs
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
   pull_request:
-    paths-ignore: *docs
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -38,3 +36,13 @@ jobs:
     with:
       scan-args: |-
         --lockfile=pnpm-lock.yaml
+
+  # The check the main ruleset requires: a skipped call to a reusable workflow
+  # never reports the called job's name, so a fork PR would wait for it forever.
+  osv-ok:
+    if: always()
+    needs: scan
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: '[[ "${{ !contains(needs.*.result, ''failure'') && !contains(needs.*.result, ''cancelled'') }}" == true ]]'
