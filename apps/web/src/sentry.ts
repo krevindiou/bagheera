@@ -4,6 +4,8 @@ import { router } from './router';
 import { scrubBreadcrumb, scrubEvent, scrubLog } from './sentry-scrub';
 
 declare global {
+  // Defined by vite.config.ts.
+  const __APP_RELEASE__: string;
   interface Window {
     __RUNTIME_CONFIG__?: { sentryDsn?: string };
   }
@@ -23,6 +25,7 @@ export function initSentry(app: App): void {
     app,
     dsn,
     environment: import.meta.env.MODE,
+    release: __APP_RELEASE__,
     integrations: [
       Sentry.browserTracingIntegration({ router }),
       Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] }),

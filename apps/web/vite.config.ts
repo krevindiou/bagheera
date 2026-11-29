@@ -1,6 +1,13 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { appVersionPlugin, parseAppVersion } from './app-version.ts';
+
+// The root package.json: the version release-please bumps.
+const appVersion = parseAppVersion(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+);
 
 // docker/compose.yml sets it to "http://api:3000".
 const apiProxyTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:3000';
@@ -10,7 +17,10 @@ const apiRoutePrefixes = ['/health', '/api'];
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), appVersionPlugin(appVersion)],
+  define: {
+    __APP_RELEASE__: JSON.stringify(`bagheera-web@${appVersion}`),
+  },
   optimizeDeps: {
     // Workspace symlinks would be served as-is, but their dist/ is
     // CommonJS: pre-bundling converts it to ESM for the browser.
