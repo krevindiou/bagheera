@@ -9,8 +9,10 @@ on:
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
   # Every main commit keeps its coverage upload: Codecov compares PRs against it.
+  # Hence one group per main commit, as a shared one holds a single pending run
+  # and a newer push replaces it.
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
