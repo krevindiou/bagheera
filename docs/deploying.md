@@ -6,9 +6,9 @@ afterwards.
 
 ## How a release reaches the host
 
-- Pushes to `main` publish nothing: CI lints and tests them (docs-only changes
-  skip it), and builds the images without pushing when a change touches
-  `docker/`, a `package.json` or the lockfile (`.github/workflows/docker.yml`).
+- Pushes to `main` publish nothing: CI lints and tests them, and the images are
+  built without pushing when a change touches `docker/`, a `package.json` or the
+  lockfile (`.github/workflows/docker.yml`).
 - release-please keeps a "chore(main): release x.y.z" pull request open, built
   from the Conventional Commits pushed to `main` since the last release:
   `feat` bumps the minor version, `fix` the patch, a breaking change (`!` or a
