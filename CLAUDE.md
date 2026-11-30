@@ -69,7 +69,7 @@ Before the first edit of a new feature or fix, create a branch from `main` (`git
 
 ## Before pushing
 
-Never commit or push unless the user explicitly asks.
+Commit as you go without asking. Never push unless the user explicitly asks.
 
 Run these in order on the whole branch; if any fail, fix and re-run before moving to the next. Do not push until every step passes:
 
