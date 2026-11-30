@@ -8,7 +8,7 @@ export DOCKER_GID := $(shell stat -c %g /var/run/docker.sock)
 COMPOSE := docker compose -f docker/compose.yml
 COMPOSE_E2E := docker compose -p bagheera-e2e -f docker/compose.yml -f docker/compose.e2e.yml
 
-.PHONY: help check precommit build build-images deploy up down ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
+.PHONY: help check prepush build build-images deploy up down ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -24,7 +24,7 @@ check-%:
 	$(COMPOSE) run --rm check pnpm run check:$*
 
 # Order matters: format and lint rewrite files, check then verifies them.
-precommit: format lint check build test-unit ## Everything CLAUDE.md asks before a commit, except tests-in-sync and the security-review skill
+prepush: format lint check build test-unit ## Everything CLAUDE.md asks before a push, except tests-in-sync and the security-review skill
 
 build: ## Build api + web and their packages/* deps, as CI's Build job does
 	$(COMPOSE) exec --workdir /app api pnpm --filter api... build

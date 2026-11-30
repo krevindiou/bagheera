@@ -44,7 +44,7 @@ make test-postgres       # the postgres image's upgrade tests (`docker/postgres/
 
 make check               # every root `check:*` script (lint, format, types, specs, hooks, shellcheck, image-age, audit, dedupe, knip), in parallel, in the `check` service (~1 min warm)
 make check-knip          # one of them: `make check-<name>` runs the root `check:<name>` script
-make precommit           # the "Before committing" commands: format + lint + check + build + test-unit
+make prepush             # the "Before pushing" commands: format + lint + check + build + test-unit
 ```
 
 Anything not covered by a dedicated target goes through `make exec-api`/`make exec-web` — e.g.:
@@ -67,14 +67,14 @@ Every `make` target above is dev-only except `make deploy [TAG=<version>]` (late
 
 Before the first edit of a new feature or fix, create a branch from `main` (`git switch -c <type>/<slug> main`). If the current branch is another, unrelated one, ask first. A hook (`.claude/hooks/guard-branch.sh`) refuses edits while on `main`.
 
-## Before committing
+## Before pushing
 
 Never commit or push unless the user explicitly asks.
 
-Run these in order; if any fail, fix and re-run before moving to the next. Do not commit until every step passes:
+Run these in order on the whole branch; if any fail, fix and re-run before moving to the next. Do not push until every step passes:
 
 1. Tests in sync with the codebase: new code has new tests, changed code has updated tests, removed code has its tests removed too. Compare coverage before/after (`pnpm test:cov`, see below) — it should not drop.
-2. `make precommit` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list). Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make precommit` runs neither.
+2. `make prepush` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list). Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make prepush` runs neither.
 3. `security-review` skill
 
 ## Architecture
