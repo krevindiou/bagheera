@@ -26,19 +26,28 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
+        id: setup
       # Each step is a root `check:*` script; `make check` (the `check` compose
       # service) runs the same ones, so a new check goes in package.json and
-      # here by name only.
+      # here by name only. Its `if` makes it run even when an earlier check
+      # failed, so one run reports every failure, but not when setup did.
       - run: pnpm run check:lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:types
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:specs
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:hooks
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       # The runner's own ShellCheck drifts with the image, and older versions
       # report findings newer ones don't: put a pinned one first on PATH, the
       # binary of the digest-pinned official image. Keep its version on the one
       # docker/Dockerfile.check gets from Alpine for `make check` (0.11.0).
       - name: Install ShellCheck 0.11.0
+        id: shellcheck
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           dir="$RUNNER_TEMP/shellcheck"
           mkdir -p "$dir"
@@ -48,10 +57,15 @@ jobs:
           "$dir/shellcheck" --version
           echo "$dir" >>"$GITHUB_PATH"
       - run: pnpm run check:shellcheck
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' }}
       - run: pnpm run check:image-age
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:audit
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:dedupe
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:knip
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
   build:
     name: Build
