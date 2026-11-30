@@ -404,9 +404,6 @@ export default {
     title: 'Rapports',
     createTitle: 'Nouveau rapport',
     editTitle: 'Modifier le rapport',
-    newSumReport: 'Nouveau rapport de somme',
-    newAverageReport: 'Nouveau rapport de moyenne',
-    newDistributionReport: 'Nouveau rapport de répartition',
     type: 'Type',
     typeHint: {
       sum: 'Additionne les crédits et débits pour chaque période.',

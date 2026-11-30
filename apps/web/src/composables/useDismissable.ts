@@ -2,9 +2,8 @@ import { onMounted, onUnmounted, type Ref } from 'vue';
 import { useEscapeKey } from './useEscapeKey';
 
 // Closes a popover (`open` -> false) on Escape or a click outside `root`.
-// The popovers using this are always mounted (the app shell), so the
-// listeners live for the app's whole lifetime — the callbacks guard on
-// `open` rather than mounting/unmounting.
+// The listeners live as long as the popover's component, open or not: the
+// callbacks guard on `open` rather than mounting/unmounting.
 export function useDismissable(open: Ref<boolean>, root: Ref<HTMLElement | null>): void {
   useEscapeKey(() => {
     if (open.value) open.value = false;

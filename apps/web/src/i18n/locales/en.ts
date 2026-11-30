@@ -396,9 +396,6 @@ export default {
     title: 'Reports',
     createTitle: 'New report',
     editTitle: 'Edit report',
-    newSumReport: 'New sum report',
-    newAverageReport: 'New average report',
-    newDistributionReport: 'New distribution report',
     type: 'Type',
     typeHint: {
       sum: 'Adds up credits and debits for each period.',

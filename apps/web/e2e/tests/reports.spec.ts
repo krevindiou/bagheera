@@ -6,7 +6,8 @@ test('create a sum report, view its chart, then batch-delete it', async ({ accou
   const title = 'E2E test report';
 
   await page.goto('/en/reports');
-  await page.getByRole('button', { name: en.reports.newSumReport, exact: true }).click();
+  await page.getByRole('button', { name: en.reports.createTitle, exact: true }).click();
+  await page.getByRole('button', { name: en.reports.sum, exact: true }).click();
   await page.getByLabel(en.reports.reportTitle, { exact: true }).fill(title);
   await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
   await expect(alertWithText(page, en.reports.saved)).toBeVisible();
@@ -31,7 +32,8 @@ test('deletes a single report via its own row action', async ({ accountWithBank 
   const title = 'E2E single-delete report';
 
   await page.goto('/en/reports');
-  await page.getByRole('button', { name: en.reports.newSumReport, exact: true }).click();
+  await page.getByRole('button', { name: en.reports.createTitle, exact: true }).click();
+  await page.getByRole('button', { name: en.reports.sum, exact: true }).click();
   await page.getByLabel(en.reports.reportTitle, { exact: true }).fill(title);
   await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
   await expect(alertWithText(page, en.reports.saved)).toBeVisible();
