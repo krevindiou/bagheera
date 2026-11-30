@@ -25,6 +25,8 @@ check-%:
 
 # Order matters: format and lint rewrite files, check then verifies them.
 prepush: format lint check build test-unit ## Everything CLAUDE.md asks before a push, except tests-in-sync and the security-review skill
+	@# A push sends commits only: what format/lint rewrote, or was never committed, must not pass.
+	@changes="$$(git status --porcelain)" && test -z "$$changes" || { git status --short; echo 'Uncommitted changes: commit them, then run make prepush again.' >&2; exit 1; }
 
 build: ## Build api + web and their packages/* deps, as CI's Build job does
 	$(COMPOSE) exec --workdir /app api pnpm --filter api... build
