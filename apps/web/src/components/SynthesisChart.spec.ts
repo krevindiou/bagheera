@@ -151,6 +151,16 @@ describe('SynthesisChart', () => {
     expect(chart.props('data').datasets[0]).toMatchObject({ pointRadius: 3, pointHoverRadius: 5 });
   });
 
+  it('hides point markers beyond 24 points, keeping the hovered one', () => {
+    const points = Array.from({ length: 25 }, (_, i) => ({ period: `2024-${i + 1}`, value: i }));
+    const wrapper = mount(SynthesisChart, {
+      ...withGlobalPlugins(),
+      props: { label: 'Balance chart', series: [{ label: 'Balance', color: '#000', points }] },
+    });
+    const chart = wrapper.findComponent(Line);
+    expect(chart.props('data').datasets[0]).toMatchObject({ pointRadius: 0, pointHoverRadius: 5 });
+  });
+
   it('shows the tooltip for the nearest point without needing to hit the dot', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),

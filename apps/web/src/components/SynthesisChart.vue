@@ -30,6 +30,9 @@ ChartJS.defaults.font.family = "'Inter', system-ui, sans-serif";
 ChartJS.defaults.color = '#6f6862'; // --text-faint: ticks/legend text
 ChartJS.defaults.borderColor = '#efece8'; // gridlines
 
+// Past this many periods the point markers touch and merge into a thick band.
+const MAX_POINTS_WITH_MARKERS = 24;
+
 export interface SynthesisChartPoint {
   // Period start as an ISO date string ('YYYY-MM-DD') or any parseable
   // 'YYYY-MM...' string — only the year/month are used for the label.
@@ -94,7 +97,7 @@ const chartData = computed<ChartData<'line'>>(() => ({
     fill: true,
     tension: 0.2,
     cubicInterpolationMode: 'monotone',
-    pointRadius: 3,
+    pointRadius: labels.value.length > MAX_POINTS_WITH_MARKERS ? 0 : 3,
     pointHoverRadius: 5,
   })),
 }));
