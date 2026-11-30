@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { useDismissable } from '../composables/useDismissable';
 
-// A trigger plus a floating panel that closes on Escape or an outside click.
-// The consumer draws the trigger (`#trigger` gets `open` for aria-expanded
-// and `toggle`) and the panel's contents (default slot); `panelClass` adds
-// its placement, since the account menu opens upward and the others
-// downward. Attributes (the consumer's own root class) land on the
+// A trigger plus a floating panel that closes on Escape, an outside click or
+// focus leaving it. The consumer draws the trigger (`#trigger` gets `open`
+// for aria-expanded and `toggle`) and the panel's contents (default slot);
+// `panelClass` adds its placement, since the account menu opens upward and
+// the others downward. Attributes (the consumer's own root class) land on the
 // wrapping element.
 defineProps<{ panelClass?: string }>();
 const open = defineModel<boolean>('open', { default: false });
