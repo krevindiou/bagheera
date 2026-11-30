@@ -17,7 +17,8 @@ report() { # want got label
 
 bash_case() { # deny|ask|allow command
   local out rc got=allow
-  out=$(jq -n --arg c "$2" '{tool_input:{command:$c}}' | "$here/guard-bash.sh" 2>/dev/null); rc=$?
+  # A cwd outside any repository: the result must not depend on the current branch.
+  out=$(jq -n --arg c "$2" --arg d "$tmp" '{cwd:$d,tool_input:{command:$c}}' | "$here/guard-bash.sh" 2>/dev/null); rc=$?
   if [[ $rc -eq 2 ]]; then got=deny; elif [[ $out == *'"ask"'* ]]; then got=ask; fi
   report "$1" "$got" "$2"
 }
@@ -120,6 +121,30 @@ bash_case allow $'git commit -F - <<\'EOF\'\ndocs: x\n\npnpm isn\'t local\nEOF'
 bash_case allow 'grep -E "(pnpm|npm)" README.md'
 bash_case allow 'command -v pnpm'
 reason_case contains 'make prepush' 'git push origin main'
+
+other=$tmp/other
+git init -q "$other"
+git -C "$other" symbolic-ref HEAD refs/heads/feat/y
+
+commit_case() { # deny|allow branch-of-$repo command [cwd]
+  local rc got=allow
+  git -C "$repo" symbolic-ref HEAD "refs/heads/$2"
+  jq -n --arg c "$3" --arg d "${4:-$repo}" '{cwd:$d,tool_input:{command:$c}}' | "$here/guard-bash.sh" >/dev/null 2>&1; rc=$?
+  [[ $rc -eq 2 ]] && got=deny
+  report "$1" "$got" "${3//"$tmp"\//} on $2"
+}
+
+commit_case deny  main   'git commit -m x'
+commit_case deny  main   'git add . && git commit -m x'
+commit_case deny  main   "cd $repo && git commit -m x" "$tmp"
+commit_case deny  main   "git -C $repo commit -m x" "$tmp"
+commit_case deny  main   "git -C \"$repo\" commit -m x" "$other"
+commit_case allow feat/x 'git commit -m x'
+commit_case allow main   "cd $other && git commit -m x"
+commit_case allow main   "git -C $other commit -m x"
+commit_case allow main   'git log --grep commit'
+commit_case allow main   'echo "then git commit"'
+commit_case allow main   'git commit-tree HEAD'
 
 echo '# guard-generated'
 generated_case deny  apps/web/src/api/schema.d.ts

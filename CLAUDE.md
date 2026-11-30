@@ -74,7 +74,7 @@ Commit as you go without asking, never on `main`. Never push unless the user exp
 Run these in order on the whole branch; if any fail, fix and re-run before moving to the next. Do not push until every step passes:
 
 1. Tests in sync with the codebase: new code has new tests, changed code has updated tests, removed code has its tests removed too. Compare coverage before/after (`pnpm test:cov`, see below) — it should not drop.
-2. `make prepush` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list); commit what it rewrites. Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make prepush` runs neither.
+2. `make prepush` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list); it fails while anything is uncommitted, so commit and run it again. Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make prepush` runs neither.
 3. `security-review` skill
 
 ## Architecture
