@@ -46,6 +46,27 @@ remind_case() { # none|<substring> session path
   report "$1" "$got" "$3 [$2]"
 }
 
+repo=$tmp/repo
+git init -q "$repo"
+echo .env >"$repo/.env.ignore"
+git -C "$repo" config core.excludesFile "$repo/.env.ignore"
+
+branch_case() { # deny|allow branch path
+  local rc got=allow
+  git -C "$repo" symbolic-ref HEAD "refs/heads/$2"
+  jq -n --arg f "$3" '{tool_input:{file_path:$f}}' | CLAUDE_PROJECT_DIR=$repo "$here/guard-branch.sh" >/dev/null 2>&1; rc=$?
+  [[ $rc -eq 2 ]] && got=deny
+  report "$1" "$got" "${3#"$tmp"/} on $2"
+}
+
+echo '# guard-branch'
+branch_case deny  main     "$repo/a.ts"
+branch_case deny  main     "$repo/new/dir/a.ts"
+branch_case allow feat/x   "$repo/a.ts"
+branch_case allow main     "$repo/.env"
+branch_case allow main     "$tmp/outside.ts"
+branch_case allow main     "$repo/../outside.ts"
+
 echo '# guard-bash'
 bash_case deny  'pnpm test'
 bash_case deny  'rtk pnpm install'
