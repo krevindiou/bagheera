@@ -81,6 +81,16 @@ function mockGet(
 let router: Router;
 let wrapper: VueWrapper | undefined;
 
+const createTrigger = (page: VueWrapper) => page.get('.new-report-trigger');
+const createOptions = (page: VueWrapper) => page.findAll('.new-report-list button');
+
+async function startNewReport(page: VueWrapper, label: string) {
+  await createTrigger(page).trigger('click');
+  await createOptions(page)
+    .find((option) => option.text() === label)!
+    .trigger('click');
+}
+
 describe('ReportsPage', () => {
   beforeEach(async () => {
     router = createTestRouter();
@@ -187,9 +197,6 @@ describe('ReportsPage', () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    // Scoped to the row: the header also carries a "New average report"
-    // btn-outline-secondary button, which an unscoped selector would hit
-    // first.
     const rowButton = () =>
       wrapper!.find('[data-testid="report-row"] button.btn-outline-secondary');
     await rowButton().trigger('click');
@@ -374,24 +381,44 @@ describe('ReportsPage', () => {
     expect(headerCheckbox.checked).toBe(false);
   });
 
-  it('opens a new sum report form over the create buttons, and cancel closes it', async () => {
-    const page = mount(ReportsPage, withGlobalPlugins(router));
-    wrapper = page;
+  it('offers every report type behind a single New report button', async () => {
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
-    const createButtons = () => page.findAll('h1 + div button').map((button) => button.text());
+    expect(createTrigger(wrapper).text()).toBe('New report');
+    expect(createTrigger(wrapper).attributes('aria-expanded')).toBe('false');
+    expect(createOptions(wrapper)).toHaveLength(0);
 
-    await wrapper.find('button.btn-primary').trigger('click');
+    await createTrigger(wrapper).trigger('click');
+
+    expect(createTrigger(wrapper).attributes('aria-expanded')).toBe('true');
+    expect(createOptions(wrapper).map((option) => option.text())).toEqual([
+      'Sum',
+      'Average',
+      'Distribution',
+    ]);
+  });
+
+  it('opens a new sum report form, closing the menu, and cancel closes the form', async () => {
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await startNewReport(wrapper, 'Sum');
+    expect(createOptions(wrapper)).toHaveLength(0);
     expect(wrapper.find('h2').text()).toBe('New report');
     expect(wrapper.find('#report-title').exists()).toBe(true);
-    expect(createButtons()).toEqual([
-      'New sum report',
-      'New average report',
-      'New distribution report',
-    ]);
 
     await wrapper.find('.drawer button.btn-outline-secondary').trigger('click');
     expect(wrapper.find('#report-title').exists()).toBe(false);
-    expect(createButtons()).toHaveLength(3);
+  });
+
+  it('hands focus back to the New report button once the form closes', async () => {
+    wrapper = mount(ReportsPage, { ...withGlobalPlugins(router), attachTo: document.body });
+    await flushPromises();
+
+    await startNewReport(wrapper, 'Sum');
+    await wrapper.find('.drawer button.btn-outline-secondary').trigger('click');
+
+    expect(document.activeElement).toBe(createTrigger(wrapper).element);
   });
 
   it("opens a new average report form, submitting with type 'average'", async () => {
@@ -403,7 +430,7 @@ describe('ReportsPage', () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('button.btn-outline-secondary').trigger('click');
+    await startNewReport(wrapper, 'Average');
     await wrapper.find('#report-title').setValue('Average spend');
     await submitAndSettle(wrapper);
 
@@ -505,7 +532,7 @@ describe('ReportsPage', () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.findAll('button.btn-outline-secondary')[1].trigger('click');
+    await startNewReport(wrapper, 'Distribution');
     await wrapper.find('#report-title').setValue('Spending by category');
     expect(wrapper.find('#report-data-grouping').exists()).toBe(true);
     await submitAndSettle(wrapper);

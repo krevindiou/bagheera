@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
+import { REPORT_TYPES, type ReportType } from '@bagheera/reference-data';
 import { useI18n } from 'vue-i18n';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { apiClient } from '../../api/client';
@@ -21,6 +22,7 @@ import type { Report, ReportChartData } from './reports.types';
 import IconButton from '../../components/IconButton.vue';
 import ListState from '../../components/ListState.vue';
 import AppIcon from '../../components/AppIcon.vue';
+import MenuPopover from '../../components/MenuPopover.vue';
 
 const { t } = useI18n();
 const { confirm } = useConfirm();
@@ -45,7 +47,9 @@ async function reloadReports() {
 }
 
 const showForm = ref(false);
-const createType = ref<'sum' | 'average' | 'distribution'>('sum');
+const createType = ref<ReportType>('sum');
+const createMenuOpen = ref(false);
+const createTrigger = useTemplateRef<HTMLButtonElement>('createTrigger');
 const editingReport = ref<Report | null>(null);
 const viewingReportId = ref<string | null>(null);
 const { selectedIds, selectedIdList, toggleSelected, toggleAll, allSelectState } = useSelection();
@@ -61,7 +65,11 @@ watch(
   },
 );
 
-function startCreate(type: 'sum' | 'average' | 'distribution') {
+function startCreate(type: ReportType) {
+  createMenuOpen.value = false;
+  // The clicked option leaves the page with the menu: the form hands focus
+  // back to whatever holds it as it opens.
+  createTrigger.value?.focus();
   createType.value = type;
   editingReport.value = null;
   showForm.value = true;
@@ -167,32 +175,35 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
   <div>
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
       <h1 class="mb-0">{{ $t('reports.title') }}</h1>
-      <div class="d-flex gap-2">
+      <MenuPopover
+        v-model:open="createMenuOpen"
+        class="new-report-menu"
+        panel-class="new-report-list"
+      >
+        <template #trigger="{ open: expanded, toggle }">
+          <button
+            ref="createTrigger"
+            type="button"
+            class="new-report-trigger btn btn-primary d-inline-flex align-items-center gap-1"
+            :aria-expanded="expanded"
+            @click="toggle"
+          >
+            <AppIcon name="plus" :size="16" />
+            {{ $t('reports.createTitle') }}
+            <AppIcon name="chevron" :size="12" />
+          </button>
+        </template>
+
         <button
+          v-for="type in REPORT_TYPES"
+          :key="type"
           type="button"
-          class="btn btn-primary d-inline-flex align-items-center gap-1"
-          @click="startCreate('sum')"
+          class="new-report-option"
+          @click="startCreate(type)"
         >
-          <AppIcon name="plus" :size="16" />
-          {{ $t('reports.newSumReport') }}
+          {{ $t(`reports.${type}`) }}
         </button>
-        <button
-          type="button"
-          class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
-          @click="startCreate('average')"
-        >
-          <AppIcon name="plus" :size="16" />
-          {{ $t('reports.newAverageReport') }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
-          @click="startCreate('distribution')"
-        >
-          <AppIcon name="plus" :size="16" />
-          {{ $t('reports.newDistributionReport') }}
-        </button>
-      </div>
+      </MenuPopover>
     </div>
 
     <ListState
@@ -312,3 +323,26 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
     />
   </div>
 </template>
+
+<style scoped>
+.new-report-menu {
+  position: relative;
+}
+.new-report-option {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 7px 9px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+.new-report-option:hover {
+  background: var(--surface-sunk);
+  color: var(--text);
+}
+</style>

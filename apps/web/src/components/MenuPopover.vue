@@ -5,8 +5,8 @@ import { useDismissable } from '../composables/useDismissable';
 // A trigger plus a floating panel that closes on Escape or an outside click.
 // The consumer draws the trigger (`#trigger` gets `open` for aria-expanded
 // and `toggle`) and the panel's contents (default slot); `panelClass` adds
-// its placement, since the account menu opens upward and the language
-// picker downward. Attributes (the consumer's own root class) land on the
+// its placement, since the account menu opens upward and the others
+// downward. Attributes (the consumer's own root class) land on the
 // wrapping element.
 defineProps<{ panelClass?: string }>();
 const open = defineModel<boolean>('open', { default: false });
@@ -25,12 +25,11 @@ useDismissable(open, root);
 </template>
 
 <style scoped>
-/* The floating panel shared by the account menu and the language picker;
-   each consumer passes only its own placement via `panelClass`
-   (.account-panel, .lang-list below) — kept here rather than in
-   AccountMenu.vue/LanguageSwitcher.vue because `panelClass` is just a
-   string those components hand this one; the actual .menu-panel element
-   (and so its data-v scope) belongs to this component, not theirs. */
+/* The floating panel shared by every menu; each consumer passes only its own
+   placement via `panelClass` (the classes below) — kept here rather than in
+   the consumers because `panelClass` is just a string they hand this one; the
+   actual .menu-panel element (and so its data-v scope) belongs to this
+   component, not theirs. */
 .menu-panel {
   position: absolute;
   background: var(--surface);
@@ -52,6 +51,12 @@ useDismissable(open, root);
   top: calc(100% + 6px);
   right: 0;
   min-width: 132px;
+}
+/* As wide as its trigger, so it stays on screen wherever the header wraps. */
+.new-report-list {
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
 }
 
 /* The sidebar becomes a top bar below this width (mirrors BaseLayout.vue's
