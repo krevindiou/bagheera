@@ -11,7 +11,7 @@ Security vulnerabilities are the exception: report them privately, as [`SECURITY
 1. Fork the repository and branch off `main`.
 2. Set up the stack as the [README](README.md#run-it-locally) explains: only Docker and Docker Compose are needed, everything else runs in containers.
 3. Make the change, with its tests (see below).
-4. Before pushing, run `make prepush`: it formats, lints, runs every workspace-wide check CI runs (types, audit, knip, ...), builds and runs the unit tests. Fix anything it reports.
+4. Before pushing, run `make prepush`: it formats, lints, runs every workspace-wide check CI runs (types, audit, knip, ...), builds and runs the unit tests. Fix anything it reports, and commit what it rewrote.
 5. Open a pull request against `main`. CI must pass before it is merged.
 
 ## What a change must meet

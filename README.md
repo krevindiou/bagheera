@@ -49,7 +49,7 @@ make test-postgres # the postgres image's upgrade tests (shell, in Docker)
 make lint      # lint api + web + packages/*
 make format    # format api + web + packages/*
 make check     # every workspace-wide check CI runs (lint, format, types, audit, knip, ...)
-make prepush   # format + lint + check + build + test-unit: run before pushing
+make prepush   # format + lint + check + build + test-unit: run before pushing, commit its rewrites
 make shell-api # shell into the api container
 make shell-web # shell into the web container
 ```

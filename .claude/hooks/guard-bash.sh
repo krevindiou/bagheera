@@ -4,20 +4,37 @@
 
 cmd=$(jq -r '.tool_input.command // ""')
 
-# A command starts the string or follows a shell separator, optionally behind
-# the rtk proxy, so `make exec-api CMD="pnpm test"` and `docker ... exec` pass.
-start='(^|[;&|][[:space:]]*)(rtk[[:space:]]+)?'
+bs_newline=$'\\\n'
+cmd=${cmd//"$bs_newline"/ }
 
-local_runtime="${start}(pnpm|npx|drizzle-kit|vitest)([[:space:]]|$)"
+# A command starts the string, a line, a subshell or group, or follows a shell
+# separator or keyword, optionally behind assignments and wrappers (rtk, env...).
+# shortcut: `bash -c`, scripts and aliases are not seen; only a permission rule
+# or a server-side protection would catch those.
+word="(\"[^\"]*\"|'[^']*'|[^[:space:]\"';&|])+"
+separator=$'[;&|(){`\n]'
+start="(^|${separator}|(^|[[:space:];])(then|do|else|!)[[:space:]])[[:space:]]*"
+wrapper="[A-Za-z_][A-Za-z0-9_]*=(${word})?|env|command|time|nohup|sudo|rtk|proxy|timeout([[:space:]]+-[^[:space:]]+)*[[:space:]]+[0-9]+[smhd]?"
+prefix="((${wrapper})[[:space:]]+)*"
+end=$'([[:space:];&|(){}<>`]|$)'
 
-# Wider than `start`, as a push must not slip through: also after a newline,
-# behind `VAR=value` or `rtk proxy`, and with any option before `push`.
-line_start=$'(^|[;&|\n][[:space:]]*)'
-assignments="([A-Za-z_][A-Za-z0-9_]*=(\"[^\"]*\"|'[^']*'|[^[:space:]]*)[[:space:]]+)*"
-git_options='((-C|-c)[[:space:]]+[^[:space:]]+[[:space:]]+|-[^[:space:]]+[[:space:]]+)*'
-git_push="${line_start}${assignments}(rtk[[:space:]]+(proxy[[:space:]]+)?)?git[[:space:]]+${git_options}push([[:space:];&|)]|$)"
+local_runtime="${start}${prefix}(pnpm|npx|drizzle-kit|vitest)${end}"
+git_option="((-C|-c|--git-dir|--work-tree|--namespace)[[:space:]]+${word}|-${word})[[:space:]]+"
+git_push="${start}${prefix}([^[:space:];&|]*/)?git[[:space:]]+(${git_option})*push${end}"
 
-if [[ $cmd =~ $local_runtime ]]; then
+# The runtime guard denies, so it ignores text: heredoc bodies, then quoted
+# strings. The push guard only asks, so it reads the raw command.
+code=$(awk '
+  word != "" { line = $0; sub(/^\t+/, "", line); if (line == word) word = ""; next }
+  match($0, /(^|[^<])<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*/) {
+    word = substr($0, RSTART, RLENGTH); sub(/.*<<-?[ \t]*["\047]?/, "", word)
+  }
+  { print }
+' <<<"$cmd")
+quoted=$'\'[^\']*\'|"([^"\\\\]|\\\\.)*"'
+while [[ $code =~ $quoted ]]; do code=${code/"${BASH_REMATCH[0]}"/Q}; done
+
+if [[ $code =~ $local_runtime ]]; then
   echo 'Docker only: run it via `make exec-api CMD="..."` or `make exec-web CMD="..."` (CLAUDE.md).' >&2
   exit 2
 fi
