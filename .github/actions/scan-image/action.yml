@@ -15,7 +15,7 @@ inputs:
     description: Dockerfile to build; required when `build` is `true`.
     default: ''
   arch:
-    description: Architecture to build, amd64 or arm64; required when `build` is `true`.
+    description: Architecture, amd64 or arm64; required when `build` is `true`, and picks the platform scanned in a multi-arch `image-ref`.
     default: ''
   report:
     description: '`sarif` uploads the findings to the Security tab, `table` prints them in the job log.'
@@ -44,6 +44,10 @@ runs:
     # Unfixed CVEs can't be acted on. The SARIF format ignores `severity`
     # unless told otherwise.
     - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      env:
+        # A published image-ref is multi-arch and Trivy would pick the
+        # runner's half; empty (unset) leaves a local image alone.
+        TRIVY_PLATFORM: ${{ inputs.arch && format('linux/{0}', inputs.arch) || '' }}
       with:
         image-ref: ${{ inputs.build == 'true' && format('{0}:scan', inputs.image) || inputs.image-ref }}
         format: ${{ inputs.report }}

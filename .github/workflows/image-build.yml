@@ -46,7 +46,7 @@ jobs:
           - image: bagheera-postgres
             dockerfile: docker/Dockerfile.postgres
           # amd64 keeps the Trivy category the images were scanned under
-          # before arm64 got its own scan, and that image-scan.yml updates.
+          # before arm64 got its own scan; image-scan.yml updates both.
           - arch: amd64
             runner: ubuntu-24.04
             sarif-category-suffix: ''
