@@ -12,7 +12,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: release-check-${{ github.head_ref }}
+  group: release-check-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
