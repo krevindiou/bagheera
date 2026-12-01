@@ -46,7 +46,7 @@ runs:
     - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       env:
         # A published image-ref is multi-arch and Trivy would pick the
-        # runner's half; empty (unset) leaves a local image alone.
+        # runner's half; a locally built image ignores it.
         TRIVY_PLATFORM: ${{ inputs.arch && format('linux/{0}', inputs.arch) || '' }}
       with:
         image-ref: ${{ inputs.build == 'true' && format('{0}:scan', inputs.image) || inputs.image-ref }}
