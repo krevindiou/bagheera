@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   scan:
-    name: Scan ${{ matrix.image }}
+    name: Scan ${{ matrix.image }} ${{ matrix.arch }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -23,6 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         image: [bagheera-api, bagheera-web, bagheera-backup, bagheera-postgres]
+        arch: [amd64, arm64]
     steps:
       # For .trivyignore.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -33,12 +34,13 @@ jobs:
         with:
           login: 'false'
           buildx: 'false'
-      # Same category as release.yml's amd64 scan, so its alerts are updated
-      # rather than duplicated. Trivy picks the amd64 half of the image.
+      # Same categories as release.yml's per-arch scans, so their alerts are
+      # updated rather than duplicated.
       - uses: ./.github/actions/scan-image
         with:
           image: ${{ matrix.image }}
           build: 'false'
+          arch: ${{ matrix.arch }}
           image-ref: ${{ steps.registry.outputs.namespace }}/${{ matrix.image }}:latest
           report: sarif
-          sarif-category: trivy-${{ matrix.image }}
+          sarif-category: trivy-${{ matrix.image }}${{ matrix.arch == 'arm64' && '-arm64' || '' }}
