@@ -292,12 +292,10 @@ test_non_empty_target_is_not_deleted() {
 
 test_low_disk_space_refuses() {
   new_volume --driver local --opt type=tmpfs --opt device=tmpfs --opt o=size=400m
-  # A tmpfs volume empties when its last container stops: hold it mounted.
-  docker run -d --name "$C-holder" -v "$VOL:/v" --entrypoint sleep "$IMAGE" 600 >/dev/null
   seed_old
   # Leaves as much free as the old cluster uses: half of what is required.
   # shellcheck disable=SC2016 # expanded in the container
-  docker exec "$C-holder" sh -c 'used=$(du -sk /v/18/docker | cut -f1); free=$(df -Pk /v | awk "NR==2{print \$4}"); dd if=/dev/zero of=/v/filler bs=1k count=$((free - used)) status=none'
+  docker exec "$C-keep" sh -c 'used=$(du -sk /v/18/docker | cut -f1); free=$(df -Pk /v | awk "NR==2{print \$4}"); dd if=/dev/zero of=/v/filler bs=1k count=$((free - used)) status=none'
   assert_refuses
   assert_contains "$ASSERT_OUTPUT" 'not enough free space' "message"
   in_volume 'test ! -e /var/lib/postgresql/19/docker.upgrading' || fail "wrote before refusing"
@@ -496,4 +494,4 @@ test_deploy_checks_the_cluster_it_deploys_to() {
   assert_checked_cluster ' --uncloud-config=/tmp/c.yaml' --uncloud-config=/tmp/c.yaml
 }
 
-run_tests
+run_tests_parallel

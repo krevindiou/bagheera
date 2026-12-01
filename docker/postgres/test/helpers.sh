@@ -19,20 +19,25 @@ C=
 
 cleanup() {
   [ -n "$C" ] || return 0
-  docker rm -f -v "$C" "$C-holder" >/dev/null 2>&1 || true
+  docker rm -f -v "$C" "$C-holder" "$C-keep" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   docker volume rm "$VOL" >/dev/null 2>&1 || true
 }
 
-# new_volume [docker volume create args]: sets VOL, C and NET for this test.
+# new_volume [docker volume create args]: sets VOL, C and NET for this test,
+# and starts the container $C-keep that holds the volume.
 new_volume() {
   cleanup
   C=bagheera-postgres-test-$BASHPID-$RANDOM
   VOL=$C-data
   NET=$C-net
   trap cleanup EXIT
+  # In RAM unless the test asks for another volume: no disk I/O to wait on. A
+  # tmpfs volume empties when its last container stops, so one is kept running.
+  [ $# -gt 0 ] || set -- --driver local --opt type=tmpfs --opt device=tmpfs
   docker volume create "$@" "$VOL" >/dev/null
   docker network create "$NET" >/dev/null
+  docker run -d --name "$C-keep" -v "$VOL:/v" --entrypoint sleep "$IMAGE" 900 >/dev/null
 }
 
 # Over TCP, which the temporary servers of an initialisation or an upgrade
@@ -103,4 +108,33 @@ assert_refuses() {
   docker rm -f -v "$C" >/dev/null 2>&1 || true
   [ "$status" -ne 124 ] || fail "still running after 120 s: $ASSERT_OUTPUT"
   [ "$status" -ne 0 ] || fail "the server exited successfully: $ASSERT_OUTPUT"
+}
+
+# Like run_tests, JOBS tests at a time (default 4). Each test's output is kept
+# and shown only when it fails; every test prints its duration.
+run_tests_parallel() {
+  local name out
+  out=$(mktemp -d)
+  for name in $(declare -F | awk '{print $3}' | grep '^test_'); do
+    while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do
+      wait -n || true
+    done
+    (
+      start=$SECONDS
+      status=0
+      (set -e; "$name") >"$out/$name.log" 2>&1 || status=$?
+      if [ "$status" -eq 0 ]; then
+        printf 'PASS: %s (%ss)\n' "$name" $((SECONDS - start))
+      else
+        printf 'FAIL: %s (%ss)\n' "$name" $((SECONDS - start))
+        cat "$out/$name.log"
+        touch "$out/failed"
+      fi
+    ) &
+  done
+  wait
+  local ok=0
+  [ ! -e "$out/failed" ] || ok=1
+  rm -rf "$out"
+  exit "$ok"
 }
