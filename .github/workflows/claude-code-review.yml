@@ -12,10 +12,16 @@ on:
 
 permissions: {}
 
+# A new push supersedes the running review: no doubled usage or duplicate comments.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   claude-review:
     # The action refuses bot-authored PRs (renovate), and a digest bump needs no review.
-    if: github.event.pull_request.user.type != 'Bot'
+    # Drafts wait for ready_for_review.
+    if: github.event.pull_request.user.type != 'Bot' && !github.event.pull_request.draft
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
