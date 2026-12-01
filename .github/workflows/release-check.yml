@@ -3,11 +3,13 @@ name: Release check
 # Runs what release.yml runs before it publishes, on the release pull request,
 # so a failure shows before the merge instead of after it. Nothing is pushed.
 # The Trivy findings are printed in the job log.
+#
+# No paths filter: `release-ok` is a required check, and a skipped workflow
+# never reports it. On any other pull request the jobs skip and `release-ok`
+# passes in seconds.
 on:
   pull_request:
     branches: [main]
-    # Only the release PR changes the manifest.
-    paths: ['.release-please-manifest.json']
 
 concurrency:
   group: release-check-${{ github.head_ref }}
@@ -32,3 +34,16 @@ jobs:
       packages: write
       security-events: write
     uses: ./.github/workflows/image-build.yml
+
+  # The check the main ruleset requires from this workflow: a skipped call to a
+  # reusable workflow never reports the called job's name, so an ordinary pull
+  # request would wait for it forever. Skipped passes, failed or cancelled does
+  # not.
+  release-ok:
+    if: always()
+    needs: [e2e, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: '[[ "${{ !contains(needs.*.result, ''failure'') && !contains(needs.*.result, ''cancelled'') }}" == true ]]'
