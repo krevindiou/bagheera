@@ -16,7 +16,8 @@ afterwards.
   `Release-As: x.y.z` footer in a commit message forces the next version.
 - That pull request runs the end-to-end tests and builds and scans the four images
   for amd64 and arm64 without pushing them (`.github/workflows/release-check.yml`),
-  so merge it once its checks are green. They start only because a GitHub App
+  so merge it once its checks are green: the `main` ruleset requires their
+  `release-ok` check, which fails if either fails. They start only because a GitHub App
   opens the pull request (the `RELEASE_APP_ID` variable and
   `RELEASE_APP_PRIVATE_KEY` secret, with Contents, Pull requests and Issues
   write access): a pull request opened with `GITHUB_TOKEN` triggers no
