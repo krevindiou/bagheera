@@ -141,6 +141,13 @@
       "when": 1794690999313,
       "tag": "0019_add_operation_third_party_trigram_index",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796247626500,
+      "tag": "0020_add_security_event_created_at_index",
+      "breakpoints": true
     }
   ]
 }

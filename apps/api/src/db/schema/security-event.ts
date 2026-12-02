@@ -16,5 +16,10 @@ export const securityEvent = pgTable(
     details: jsonb('details').$type<Record<string, string | number>>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('security_event_member_id_created_at_idx').on(table.memberId, table.createdAt)],
+  (table) => [
+    index('security_event_member_id_created_at_idx').on(table.memberId, table.createdAt),
+    // For the hourly prune's `created_at <` range, which the index above
+    // (member first) can't serve.
+    index('security_event_created_at_idx').on(table.createdAt),
+  ],
 );

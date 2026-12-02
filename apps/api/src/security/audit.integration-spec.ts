@@ -1,11 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { vi } from 'vitest';
 import type { Server } from 'http';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { securityEvent } from '../db/schema';
 import { metrics } from '../logging/metrics';
-import { AuditService, SecurityEventType } from './audit.service';
+import { AuditService, SECURITY_EVENT_RETENTION, SecurityEventType } from './audit.service';
 import { csrfTokenFor, insertMemberWithCredential } from '../test-support/auth-fixture';
 import { createTestApp, getDb } from '../test-support/create-test-app';
 import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service';
@@ -121,5 +121,33 @@ describe('security audit log', () => {
 
     expect(counted.mock.calls).toEqual([['session_revoked']]);
     counted.mockRestore();
+  });
+
+  it('prunes the events older than the retention and keeps the newer ones', async () => {
+    const db = getDb(app);
+    const boundary = sql`now() - ${SECURITY_EVENT_RETENTION}::interval`;
+    const [expired, kept] = await db
+      .insert(securityEvent)
+      .values([
+        {
+          eventType: 'session_revoked',
+          sourceAddress: '127.0.0.1',
+          createdAt: sql`${boundary} - interval '1 minute'`,
+        },
+        {
+          eventType: 'session_revoked',
+          sourceAddress: '127.0.0.1',
+          createdAt: sql`${boundary} + interval '1 minute'`,
+        },
+      ])
+      .returning({ id: securityEvent.id });
+
+    await app.get(AuditService).prune();
+
+    const left = await db
+      .select({ id: securityEvent.id })
+      .from(securityEvent)
+      .where(inArray(securityEvent.id, [expired.id, kept.id]));
+    expect(left).toEqual([kept]);
   });
 });

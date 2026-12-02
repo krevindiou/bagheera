@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { lt, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { errorMessage } from '../common/error-message';
 import { DRIZZLE } from '../db/db.constants';
@@ -11,6 +12,9 @@ export type SecurityEventType = (typeof securityEventTypeEnum.enumValues)[number
 
 // Identifiers and counts only: never a secret or the content of a file.
 export type SecurityEventDetails = Record<string, string | number>;
+
+// How long an event is kept: it holds a source address, personal data.
+export const SECURITY_EVENT_RETENTION = '1 year';
 
 async function insertEvent(
   executor: Executor | NodePgDatabase,
@@ -69,5 +73,15 @@ export class AuditService {
     details?: SecurityEventDetails,
   ): Promise<void> {
     await insertEvent(tx, eventType, memberId, sourceAddress, details);
+  }
+
+  /**
+   * Deletes the events older than SECURITY_EVENT_RETENTION. Run by the
+   * hourly scheduler sweep; concurrent runs are harmless. Throws.
+   */
+  async prune(): Promise<void> {
+    await this.db
+      .delete(securityEvent)
+      .where(lt(securityEvent.createdAt, sql`now() - ${SECURITY_EVENT_RETENTION}::interval`));
   }
 }

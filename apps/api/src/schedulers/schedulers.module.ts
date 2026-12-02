@@ -4,6 +4,7 @@ import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import { createBullmqConnection } from '../common/bullmq-connection';
 import { OperationsModule } from '../operations/operations.module';
+import { AuditService } from '../security/audit.service';
 import { SchedulerBatchController } from './batch.controller';
 import { SchedulerBatchService } from './batch.service';
 import {
@@ -45,7 +46,12 @@ import { SchedulerService } from './scheduler.service';
     },
     {
       provide: GENERATION_WORKER,
-      inject: [GENERATION_WORKER_CONNECTION, SchedulerGenerationService, GenerationQueueService],
+      inject: [
+        GENERATION_WORKER_CONNECTION,
+        SchedulerGenerationService,
+        GenerationQueueService,
+        AuditService,
+      ],
       useFactory: createGenerationWorker,
     },
     GenerationQueueService,
