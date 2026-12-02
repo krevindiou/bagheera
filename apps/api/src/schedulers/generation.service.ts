@@ -114,28 +114,23 @@ export class SchedulerGenerationService {
 
     const dates = dueDates(row, chain.timeZone, new Date(), budget);
 
-    for (const valueDate of dates) {
-      await this.transfers.insertWithMirror(
-        db,
-        {
-          accountId: row.accountId,
-          schedulerId: row.id,
-          thirdParty: row.thirdParty,
-          debit: row.debit,
-          credit: row.credit,
-          categoryId: row.categoryId,
-          paymentMethodId: row.paymentMethodId,
-          transferAccountId: row.transferAccountId,
-          valueDate,
-          notes: row.notes,
-          reconciled: row.reconciled,
-        },
-        {
-          sourceCurrency: currency,
-          memberId,
-        },
-      );
-    }
+    await this.transfers.insertManyWithMirrors(
+      db,
+      dates.map((valueDate) => ({
+        accountId: row.accountId,
+        schedulerId: row.id,
+        thirdParty: row.thirdParty,
+        debit: row.debit,
+        credit: row.credit,
+        categoryId: row.categoryId,
+        paymentMethodId: row.paymentMethodId,
+        transferAccountId: row.transferAccountId,
+        valueDate,
+        notes: row.notes,
+        reconciled: row.reconciled,
+      })),
+      { sourceAccountId: row.accountId, sourceCurrency: currency, memberId },
+    );
 
     if (dates.length > 0) {
       // Chronological, so the last date is the new cursor; same transaction

@@ -2,10 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import type { Queue, Worker } from 'bullmq';
 import type { Server } from 'http';
 import { eq, inArray } from 'drizzle-orm';
+import type { Pool } from 'pg';
 import request from 'supertest';
 import { SIGN_IN_CATCH_UP_BUDGET } from '../auth/scheduler-catch-up.service';
 import { localIsoDate } from '../common/local-date';
 import { toMinorUnits } from '../common/money';
+import { PG_POOL } from '../db/db.constants';
 import { account, member, operation, scheduler } from '../db/schema';
 import { PAYMENT_METHOD_ID } from '../db/seed-data';
 import { metrics } from '../logging/metrics';
@@ -240,6 +242,63 @@ describe('scheduler occurrence generation', () => {
     const generated = await generatedFor([id]);
     expect(first + second).toBe(generated.length);
     expect(new Set(generated.map((row) => row.valueDate)).size).toBe(generated.length);
+  });
+
+  it('generates a transfer backlog with its mirrors in a handful of queries, however many occurrences', async () => {
+    const { accountId } = await memberWithAccount();
+    const db = getDb(app);
+    const [target] = await db
+      .select({ bankId: account.bankId })
+      .from(account)
+      .where(eq(account.id, accountId));
+    const targetAccount = await insertAccount(db, target.bankId);
+    const dueCount = 60;
+    const id = await insertScheduler(accountId, {
+      paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+      transferAccountId: targetAccount.id,
+      valueDate: isoDaysAgo(dueCount - 1),
+      frequencyUnit: 'day',
+    });
+
+    // The pool's own Client class, so the spy sees the app's connections.
+    const probe = await app.get<Pool>(PG_POOL).connect();
+    const clientPrototype = Object.getPrototypeOf(probe) as { query: unknown };
+    probe.release();
+    const queried = vi.spyOn(
+      clientPrototype as { query: (...args: unknown[]) => unknown },
+      'query',
+    );
+    let generated: number;
+    let queryCount: number;
+    try {
+      generated = await app.get(SchedulerGenerationService).runForScheduler(id);
+    } finally {
+      queryCount = queried.mock.calls.length;
+      queried.mockRestore();
+    }
+
+    expect(generated).toBe(dueCount);
+    // One statement per step of the batch, not several per occurrence.
+    expect(queryCount).toBeLessThan(20);
+
+    const sources = await generatedFor([id]);
+    const rows = sources.filter((row) => row.accountId === accountId);
+    const mirrors = sources.filter((row) => row.accountId === targetAccount.id);
+    expect(rows).toHaveLength(dueCount);
+    expect(mirrors).toHaveLength(dueCount);
+    expect(new Set(rows.map((row) => row.valueDate)).size).toBe(dueCount);
+    for (const row of rows) {
+      const mirror = mirrors.find((m) => m.id === row.transferOperationId);
+      expect(mirror).toMatchObject({
+        transferOperationId: row.id,
+        transferAccountId: accountId,
+        paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_CREDIT,
+        credit: row.debit,
+        debit: null,
+        valueDate: row.valueDate,
+        reconciled: false,
+      });
+    }
   });
 
   // UTC+14 and UTC-12 are 26 hours apart, so their calendar days never
