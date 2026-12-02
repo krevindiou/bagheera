@@ -1,7 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
+import type { Pool } from 'pg';
 import { eq } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money';
+import { PG_POOL } from '../db/db.constants';
 import { account, bank, report, scheduler } from '../db/schema';
 import { PAYMENT_METHOD_ID } from '../db/seed-data';
 import { seedSignedInMember } from '../test-support/auth-fixture';
@@ -123,5 +125,19 @@ describe('member quotas', () => {
 
     const other = await seedSignedInMember(app);
     expect((await other.mutate('post', '/banks/choice', { name: 'Mine' })).status).toBe(200);
+  });
+
+  // The quota count must run on the create's own transaction: on the pool it
+  // would need a second connection, and a burst as large as the pool starves
+  // every request until the connection timeout.
+  it('does not starve the pool when a member creates as many banks as the pool holds', async () => {
+    const { mutate } = await seedSignedInMember(app);
+    const { max } = app.get<Pool>(PG_POOL).options;
+    expect(max).toBe(10);
+
+    const statuses = (
+      await Promise.all(times(12, (i) => mutate('post', '/banks/choice', { name: `Burst ${i}` })))
+    ).map((res) => res.status);
+    expect(statuses).toEqual(times(12, () => 200));
   });
 });
