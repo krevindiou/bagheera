@@ -1,0 +1,1 @@
+CREATE INDEX "security_event_created_at_idx" ON "security_event" USING btree ("created_at");
