@@ -55,20 +55,25 @@ export class OwnershipService {
   constructor(@Inject(DRIZZLE) private readonly db: NodePgDatabase) {}
 
   // How many of `kind` the member holds, for MEMBER_QUOTAS: reachable rows,
-  // closed ones included. Runs on the pool, not a caller's transaction.
-  async countOwned(kind: QuotaKind, memberId: MemberId): Promise<number> {
-    const reachable = reachableAccountsOf(this.db, memberId);
+  // closed ones included. Pass the caller's transaction as `db` when it holds
+  // a connection: counting on the pool would ask for a second one.
+  async countOwned(
+    kind: QuotaKind,
+    memberId: MemberId,
+    db: NodePgDatabase | Executor = this.db,
+  ): Promise<number> {
+    const reachable = reachableAccountsOf(db, memberId);
     switch (kind) {
       case 'banks':
         return total(
-          this.db
+          db
             .select({ total: count() })
             .from(bank)
             .where(and(eq(bank.memberId, memberId), eq(bank.deleted, false))),
         );
       case 'accounts':
         return total(
-          this.db
+          db
             .select({ total: count() })
             .from(account)
             .innerJoin(bank, eq(account.bankId, bank.id))
@@ -76,7 +81,7 @@ export class OwnershipService {
         );
       case 'schedulers':
         return total(
-          this.db
+          db
             .select({ total: count() })
             .from(scheduler)
             .innerJoin(account, eq(scheduler.accountId, account.id))
@@ -85,7 +90,7 @@ export class OwnershipService {
         );
       case 'reports':
         return total(
-          this.db.select({ total: count() }).from(report).where(eq(report.memberId, memberId)),
+          db.select({ total: count() }).from(report).where(eq(report.memberId, memberId)),
         );
     }
   }
@@ -103,7 +108,7 @@ export class OwnershipService {
       throw new UnauthorizedException();
     }
 
-    requireBelowQuota(kind, await this.countOwned(kind, memberId));
+    requireBelowQuota(kind, await this.countOwned(kind, memberId, tx));
   }
 
   // Closed banks included.

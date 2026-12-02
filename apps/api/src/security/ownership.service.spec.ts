@@ -34,7 +34,7 @@ describe('OwnershipService.requireBelowQuotaLocked', () => {
     );
     await expect(ownership.requireBelowQuotaLocked(tx, 'banks', memberId)).resolves.toBeUndefined();
     expect(forLock).toHaveBeenCalledWith('update');
-    expect(countOwned).toHaveBeenCalledWith('banks', memberId);
+    expect(countOwned).toHaveBeenCalledWith('banks', memberId, tx);
     expect(calls).toEqual(['lock', 'count']);
   });
 
