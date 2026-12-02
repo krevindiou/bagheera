@@ -252,7 +252,8 @@ describe('scheduler occurrence generation', () => {
       .from(account)
       .where(eq(account.id, accountId));
     const targetAccount = await insertAccount(db, target.bankId);
-    const dueCount = 60;
+    // One past insertManyWithMirrors' chunk of 500, so the second chunk runs.
+    const dueCount = 501;
     const id = await insertScheduler(accountId, {
       paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
       transferAccountId: targetAccount.id,
@@ -278,8 +279,9 @@ describe('scheduler occurrence generation', () => {
     }
 
     expect(generated).toBe(dueCount);
-    // One statement per step of the batch, not several per occurrence.
-    expect(queryCount).toBeLessThan(20);
+    // A few statements per chunk, not several per occurrence (the loop took
+    // about 4 per row: over 2000 here).
+    expect(queryCount).toBeLessThan(40);
 
     const sources = await generatedFor([id]);
     const rows = sources.filter((row) => row.accountId === accountId);
