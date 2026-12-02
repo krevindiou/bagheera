@@ -421,7 +421,9 @@ describe('bank file import: upload, limits and release', () => {
 
       const held = (await valkey.get(`import:file:${fixture.memberId}:${importId}`)) ?? '';
       expect(held).not.toBe('');
-      for (const word of ['Bakery', 'Employer', 'OFX']) {
+      // Words long enough that random ciphertext never spells them: a short one
+      // such as 'OFX' turns up in the base64 about once every few hundred runs.
+      for (const word of ['Bakery', 'Employer', 'statement']) {
         expect(held).not.toContain(word);
         expect(Buffer.from(held, 'base64').toString('latin1')).not.toContain(word);
       }
