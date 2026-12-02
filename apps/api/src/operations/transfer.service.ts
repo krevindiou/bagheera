@@ -92,8 +92,9 @@ export class TransferService {
   }
 
   // Inserts an operation and, when it has a transferAccountId, attaches a
-  // mirror and back-fills the row's transferOperationId. Shared by
-  // operation creation and scheduler generation.
+  // mirror and back-fills the row's transferOperationId. The single-row path
+  // of operation creation; scheduler generation and the import go through
+  // insertManyWithMirrors.
   async insertWithMirror(
     db: Db,
     values: InferInsertModel<typeof operation>,
