@@ -37,14 +37,18 @@ export function createGenerationWorker(
           // One job per due member rather than catching them all up here:
           // each gets its own retries and budget, and one member's failure
           // can't hold back the rest.
-          for (const memberId of await generation.dueMemberIds()) {
-            await generationQueue.enqueueMember(memberId);
+          try {
+            for (const memberId of await generation.dueMemberIds()) {
+              await generationQueue.enqueueMember(memberId);
+            }
+          } finally {
+            // In `finally`, so a failing catch-up can't stop the pruning.
+            // Logged, not thrown: a retry would queue every catch-up again,
+            // and the next sweep prunes anyway.
+            await audit.prune().catch((err: unknown) => {
+              logger.error(`Security event prune failed: ${errorMessage(err)}`);
+            });
           }
-          // Logged, not thrown: a retry would queue every catch-up again,
-          // and the next sweep prunes anyway.
-          await audit.prune().catch((err: unknown) => {
-            logger.error(`Security event prune failed: ${errorMessage(err)}`);
-          });
           return;
         }
         await generation.catchUpMember(job.data.memberId);

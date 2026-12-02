@@ -98,6 +98,14 @@ describe('createGenerationWorker', () => {
     error.mockRestore();
   });
 
+  it('still prunes when queueing the catch-ups fails, and fails the sweep', async () => {
+    generation.dueMemberIds.mockRejectedValueOnce(new Error('connection lost'));
+
+    await expect(processor({ data: { sweep: true } } as Job<GenerationJob>)).rejects.toThrow();
+
+    expect(audit.prune).toHaveBeenCalledOnce();
+  });
+
   it('fails a job with an error free of the failed query values', async () => {
     generation.catchUpMember.mockRejectedValueOnce(
       new DrizzleQueryError(
