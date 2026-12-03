@@ -18,5 +18,5 @@ while [[ ! -d $dir ]]; do dir=${dir%/*}; done
 # Ignored files (.env) never reach a branch.
 git -C "$dir" check-ignore -q -- "$file" && exit 0
 
-echo 'On main: create a branch first (`git switch -c <type>/<slug>`), then retry (CLAUDE.md).' >&2
+echo 'On main: create a branch first (`git fetch origin && git switch -c <type>/<slug> --no-track origin/main`), then retry (CLAUDE.md).' >&2
 exit 2
