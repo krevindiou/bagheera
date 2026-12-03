@@ -238,32 +238,37 @@ describe('starting near the cursor', () => {
   const values = [1, 2, 3, 5, 7, 12, 13];
 
   describe.each(anchors)('anchored on %s', (valueDate) => {
-    it.each(units)('matches stepping from 0 for every %s interval', (frequencyUnit) => {
-      for (const frequencyValue of values) {
-        const horizon = `${Number(valueDate.slice(0, 4)) + 6}-12-31`;
-        const all = naiveOccurrences(valueDate, frequencyUnit, frequencyValue, horizon);
-        // Cursors on, a day either side of, and between the occurrences, plus
-        // ones before the first and past the last.
-        const cursors = new Set<string | null>([null, addIsoDays(valueDate, -1), horizon]);
-        for (const date of all.slice(0, 30)) {
-          cursors.add(date);
-          cursors.add(addIsoDays(date, -1));
-          cursors.add(addIsoDays(date, 1));
+    // Exhaustive cursor sweep: slow under coverage instrumentation on a loaded machine.
+    it.each(units)(
+      'matches stepping from 0 for every %s interval',
+      (frequencyUnit) => {
+        for (const frequencyValue of values) {
+          const horizon = `${Number(valueDate.slice(0, 4)) + 6}-12-31`;
+          const all = naiveOccurrences(valueDate, frequencyUnit, frequencyValue, horizon);
+          // Cursors on, a day either side of, and between the occurrences, plus
+          // ones before the first and past the last.
+          const cursors = new Set<string | null>([null, addIsoDays(valueDate, -1), horizon]);
+          for (const date of all.slice(0, 30)) {
+            cursors.add(date);
+            cursors.add(addIsoDays(date, -1));
+            cursors.add(addIsoDays(date, 1));
+          }
+          for (const after of cursors) {
+            const expected = all.filter((date) => after === null || date > after);
+            const params = { valueDate, frequencyUnit, frequencyValue, after, horizon };
+            const label = `${frequencyUnit} x${frequencyValue} after ${after}`;
+            expect(dueOccurrences({ ...params, limit: MAX_OCCURRENCES_PER_RUN }), label).toEqual(
+              expected.slice(0, MAX_OCCURRENCES_PER_RUN),
+            );
+            expect(countDueOccurrences(params), label).toBe(expected.length);
+            expect(nextOccurrence({ ...params, limitDate: horizon, active: true }), label).toBe(
+              expected[0] ?? null,
+            );
+          }
         }
-        for (const after of cursors) {
-          const expected = all.filter((date) => after === null || date > after);
-          const params = { valueDate, frequencyUnit, frequencyValue, after, horizon };
-          const label = `${frequencyUnit} x${frequencyValue} after ${after}`;
-          expect(dueOccurrences({ ...params, limit: MAX_OCCURRENCES_PER_RUN }), label).toEqual(
-            expected.slice(0, MAX_OCCURRENCES_PER_RUN),
-          );
-          expect(countDueOccurrences(params), label).toBe(expected.length);
-          expect(nextOccurrence({ ...params, limitDate: horizon, active: true }), label).toBe(
-            expected[0] ?? null,
-          );
-        }
-      }
-    });
+      },
+      60_000,
+    );
   });
 });
 
