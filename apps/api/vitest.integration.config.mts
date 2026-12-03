@@ -35,7 +35,6 @@ export default defineConfig({
       reportsDirectory: '../coverage-integration',
       reporter: ['text', 'lcov', 'json-summary'],
       // The services/controllers unit coverage leaves out.
-      all: true,
       include: ['**/*.service.ts', '**/*.controller.ts'],
       exclude: ['**/coverage/**', '**/test-support/**', ...UNIT_COVERED_SERVICES_AND_CONTROLLERS],
       // Just under the 83.7% measured when added. Raise it to track real

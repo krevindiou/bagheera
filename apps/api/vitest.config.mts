@@ -53,7 +53,6 @@ export default defineConfig({
       provider: 'v8',
       reportsDirectory: '../coverage',
       reporter: ['text', 'lcov', 'json-summary'],
-      all: true,
       // Controllers and services are left to integration coverage, except
       // the files kept below.
       include: ['**/*.ts', '**/*.js'],
