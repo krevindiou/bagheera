@@ -6,6 +6,7 @@ import { UNIT_COVERED_SERVICES_AND_CONTROLLERS } from './vitest.config.mts';
 // Testcontainers Postgres/Valkey (test/integration-infra.ts), so files run
 // one at a time.
 export default defineConfig({
+  cacheDir: '../node_modules/.vite',
   plugins: [
     swc.vite({
       module: { type: 'es6' },

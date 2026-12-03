@@ -34,6 +34,8 @@ export const UNIT_COVERED_SERVICES_AND_CONTROLLERS = [
 // Unit tests (integration specs: vitest.integration.config.mts).
 // decoratorMetadata is what Nest's DI reads for constructor param types.
 export default defineConfig({
+  // Relative to `test.root` (./src); keeps the cache out of src/.
+  cacheDir: '../node_modules/.vite',
   plugins: [
     swc.vite({
       module: { type: 'es6' },
