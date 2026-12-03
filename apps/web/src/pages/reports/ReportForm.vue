@@ -2,7 +2,12 @@
 import { computed } from 'vue';
 import { useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
-import { FIELD_LIMITS, MAX_VALUE_DATE, MIN_VALUE_DATE } from '@bagheera/reference-data';
+import {
+  FIELD_LIMITS,
+  MAX_VALUE_DATE,
+  MIN_VALUE_DATE,
+  type ReportType,
+} from '@bagheera/reference-data';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -27,7 +32,7 @@ const props = defineProps<{
   banks: Bank[];
   categories: Category[];
   report?: Report | null;
-  defaultType?: 'sum' | 'average' | 'distribution';
+  defaultType?: ReportType;
 }>();
 
 // A report spans debit and credit, so every category is offered.
