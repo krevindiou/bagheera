@@ -5,9 +5,11 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "One weekly PR for minor and patch updates",
+      "description": "One weekly PR for minor and patch updates, merged by GitHub auto-merge once the required checks pass (the repo only allows rebase merges)",
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "minor and patch updates"
+      "groupName": "minor and patch updates",
+      "automerge": true,
+      "automergeStrategy": "rebase"
     },
     {
       "description": "Majors get their own PR, one per package",
