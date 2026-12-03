@@ -77,6 +77,12 @@ Run these in order on the whole branch; if any fail, fix and re-run before movin
 2. `make prepush` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list); it fails while anything is uncommitted, so commit and run it again. Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make prepush` runs neither.
 3. `security-review` skill
 
+## Auto-merge
+
+Standing authorization from the user, which applies under `/ship` and `/steward` too: once a PR is ready, arm GitHub auto-merge on it with `gh pr merge <number> --auto --rebase` (only rebase merges are allowed). GitHub then merges it once the required checks (`ci-ok`, `osv-ok`, `CodeQL`) pass on its head commit. Never merge directly, and never arm auto-merge on the release-please PR.
+
+A PR is ready when nothing is left to push: every fix from your own review is committed and pushed, and the "Claude Code Review" workflow has finished on the head commit with each of its comments fixed and pushed, or answered. The required checks don't wait for that review, so arming auto-merge earlier can merge the PR before its fixes land. Before pushing to a PR that already has auto-merge armed, disarm it with `gh pr merge <number> --disable-auto`, then arm it again once the PR is ready.
+
 ## Architecture
 
 Monorepo (pnpm workspace): `apps/api` (NestJS), `apps/web` (Vue 3 SPA), `packages/` (cross-stack code both depend on — `packages/money` and `packages/reference-data`, see below). A `packages/*` member ships compiled output (`main`/`types` point at `dist/`, built via its own `pnpm build`) since the API's production image runs `node dist/main` with no TS loader — editing a package's `src/` needs `pnpm --filter <package> build` (or a container restart) to reach a running dev container, unlike `apps/api`/`apps/web`'s own hot reload.
