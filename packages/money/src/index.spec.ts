@@ -99,6 +99,8 @@ describe('toMajorUnits fraction digits', () => {
       [-200_000, 200_000],
       [ceiling - 200_000, ceiling],
       [-ceiling, -ceiling + 200_000],
+      // Sums (statement totals, balances) can pass the ceiling.
+      [2 ** 52 - 200_000, 2 ** 52],
     ];
     for (const [from, to] of ranges) {
       for (let n = from; n <= to; n++) {
