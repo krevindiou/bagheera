@@ -5,6 +5,7 @@
 // multiplied by 10,000 (four decimal places); the boundary conversion
 // rounds to the nearest integer after multiplication.
 export const MONEY_SCALE = 10000;
+const SCALE_DECIMALS = Math.log10(MONEY_SCALE);
 
 // Sanity ceiling on an entered amount (major units), stored or used as a
 // search threshold: keeps toMinorUnits() well clear of float precision
@@ -25,6 +26,11 @@ export function toMinorUnits(value: number): MinorUnits {
 // Inverse conversion, rounded to `fractionDigits` decimal places (two by
 // default; pass currencyFractionDigits(currency) for the currency's own).
 export function toMajorUnits(value: MinorUnits, fractionDigits = 2): MajorUnits {
+  // Already exact at the scale's decimals: the round trip below would drift
+  // by a minor unit past 2^51.
+  if (fractionDigits >= SCALE_DECIMALS) {
+    return (value / MONEY_SCALE) as MajorUnits;
+  }
   const factor = Math.pow(10, fractionDigits);
   return (Math.round((value / MONEY_SCALE) * factor) / factor) as MajorUnits;
 }
