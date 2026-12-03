@@ -10,7 +10,7 @@ import { fillPeriodGaps } from './chart/period';
 import { effectiveAccounts } from './effective-accounts';
 import { effectiveCategoryIds } from './effective-categories';
 import { reportOperationConditions } from './report-filters';
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import { ENTRY_TYPES, type EntryType, type PeriodGrouping } from '@bagheera/reference-data';
 import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods';
 import {
   ReportDistributionDto,
@@ -24,7 +24,7 @@ export type ReportDistributionSeries = ReportDistributionSeriesDto;
 
 export type ReportDistribution = ReportDistributionDto;
 
-type Side = 'debit' | 'credit';
+type Side = EntryType;
 
 // One row per currency/period/side and label, the ranked tail already folded
 // into Other (`label` and `rank` null), so at most `limit + 1` per bucket.
@@ -114,7 +114,7 @@ export class ReportDistributionService {
           ? [ALL_PERIOD_KEY]
           : fillPeriodGaps(presentPeriods[0], presentPeriods.at(-1)!, grouping);
 
-      const [debit, credit] = (['debit', 'credit'] as const).map((side) =>
+      const [debit, credit] = ENTRY_TYPES.map((side) =>
         assembleLabelSeries(
           entry[side].amounts,
           periodKeys,

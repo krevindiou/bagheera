@@ -1,4 +1,4 @@
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import type { EntryType, PeriodGrouping } from '@bagheera/reference-data';
 import { assignLabelColors } from '../../components/chartColors';
 import { referenceName } from '../../i18n/referenceNames';
 import { toDisplayAmount } from '../../domain/money';
@@ -13,7 +13,7 @@ import type { ReportDistribution, ReportDistributionLabelSeries } from './report
 // on the white chart surface, like the palette (--border-control).
 const OTHER_COLOR = '#8a837c';
 
-type Side = 'debit' | 'credit';
+type Side = EntryType;
 
 // The API sends one null-labelled "Other" bucket per side, so the side
 // decides which of the two it is.
