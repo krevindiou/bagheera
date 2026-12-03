@@ -53,8 +53,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov', 'json-summary'],
       // Branches only: a line merely running once can't satisfy it. A floor
-      // just under the ~90.5% measured, not a target.
-      thresholds: { branches: 90 },
+      // just under the ~95.1% measured, not a target.
+      thresholds: { branches: 94 },
     },
   },
 });
