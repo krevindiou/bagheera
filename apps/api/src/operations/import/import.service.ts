@@ -2,7 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { errorMessage } from '../../common/error-message';
 import { BusinessError } from '../../common/filters/business-error';
-import { MONEY_SCALE } from '../../common/money';
+import { MinorUnits, MONEY_SCALE, toMajorUnits } from '../../common/money';
 import { AuditService } from '../../security/audit.service';
 import { CryptoService } from '../../security/crypto.service';
 import { AccountId, MemberId } from '../../security/ids';
@@ -80,7 +80,7 @@ function toPreviewRow(row: RowOutcome): ImportPreviewRowDto {
     status: row.status,
     valueDate: row.valueDate,
     type: row.type,
-    amount: row.amount / MONEY_SCALE,
+    amount: toMajorUnits(row.amount as MinorUnits, Math.log10(MONEY_SCALE)),
     thirdParty: row.thirdParty,
     sourceLabel: row.sourceLabel === row.thirdParty ? null : displayLabel(row.sourceLabel),
     labelOrigin: row.labelOrigin,
@@ -191,8 +191,11 @@ export class ImportService {
       invalidCount: rows.filter((row) => row.status === 'invalid').length,
       statement,
       account: {
-        balance: balances.balance / MONEY_SCALE,
-        reconciledBalance: balances.reconciledBalance / MONEY_SCALE,
+        balance: toMajorUnits(balances.balance as MinorUnits, Math.log10(MONEY_SCALE)),
+        reconciledBalance: toMajorUnits(
+          balances.reconciledBalance as MinorUnits,
+          Math.log10(MONEY_SCALE),
+        ),
       },
       rows: rows.map(toPreviewRow),
       revision: evaluated.revision,
@@ -433,13 +436,16 @@ export class ImportService {
     return {
       periodStart: totals.periodStart,
       periodEnd: totals.periodEnd,
-      debitTotal: totals.debit / MONEY_SCALE,
-      creditTotal: totals.credit / MONEY_SCALE,
+      debitTotal: toMajorUnits(totals.debit as MinorUnits, Math.log10(MONEY_SCALE)),
+      creditTotal: toMajorUnits(totals.credit as MinorUnits, Math.log10(MONEY_SCALE)),
       closing: closing
         ? {
             date: closing.date,
-            amount: closing.minor / MONEY_SCALE,
-            expected: expected === null ? null : expected / MONEY_SCALE,
+            amount: toMajorUnits(closing.minor as MinorUnits, Math.log10(MONEY_SCALE)),
+            expected:
+              expected === null
+                ? null
+                : toMajorUnits(expected as MinorUnits, Math.log10(MONEY_SCALE)),
           }
         : null,
       ...accountCheck,

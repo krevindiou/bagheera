@@ -90,4 +90,22 @@ describe('toMajorUnits fraction digits', () => {
     expect(toMajorUnits(123456 as MinorUnits, 3)).toBe(12.346);
     expect(toMajorUnits(123456 as MinorUnits, 0)).toBe(12);
   });
+
+  // Callers pass Math.log10(MONEY_SCALE) to get the unrounded division.
+  it("at MONEY_SCALE's decimals, equals the plain division for every integer", () => {
+    const fullPrecision = Math.log10(MONEY_SCALE);
+    const ceiling: number = toMinorUnits(AMOUNT_CEILING);
+    const ranges = [
+      [-200_000, 200_000],
+      [ceiling - 200_000, ceiling],
+      [-ceiling, -ceiling + 200_000],
+    ];
+    for (const [from, to] of ranges) {
+      for (let n = from; n <= to; n++) {
+        if (toMajorUnits(n as MinorUnits, fullPrecision) !== n / MONEY_SCALE) {
+          expect.fail(`toMajorUnits(${n}, ${fullPrecision}) !== ${n} / MONEY_SCALE`);
+        }
+      }
+    }
+  });
 });
