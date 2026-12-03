@@ -10,7 +10,7 @@ import { fillPeriodGaps } from './chart/period';
 import { effectiveAccounts } from './effective-accounts';
 import { effectiveCategoryIds } from './effective-categories';
 import { reportOperationConditions } from './report-filters';
-import { ENTRY_TYPES, type EntryType, type PeriodGrouping } from '@bagheera/reference-data';
+import type { EntryType, PeriodGrouping } from '@bagheera/reference-data';
 import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods';
 import {
   ReportDistributionDto,
@@ -114,14 +114,15 @@ export class ReportDistributionService {
           ? [ALL_PERIOD_KEY]
           : fillPeriodGaps(presentPeriods[0], presentPeriods.at(-1)!, grouping);
 
-      const [debit, credit] = ENTRY_TYPES.map((side) =>
+      const sideSeries = (side: Side) =>
         assembleLabelSeries(
           entry[side].amounts,
           periodKeys,
           grouping,
           [...entry[side].ranks].sort((a, b) => a[1] - b[1]).map(([label]) => label),
-        ),
-      );
+        );
+      const debit = sideSeries('debit');
+      const credit = sideSeries('credit');
       if (debit.length > 0 || credit.length > 0) {
         series.push({ currency, debit, credit });
       }
