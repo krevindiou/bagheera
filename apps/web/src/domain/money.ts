@@ -95,7 +95,7 @@ export function toDisplayPoints(
 export function toDisplayBounds(
   bounds: { min: number; max: number } | null | undefined,
 ): { min: number; max: number } | null {
-  return bounds ? { min: bounds.min / MONEY_SCALE, max: bounds.max / MONEY_SCALE } : null;
+  return bounds ? { min: toDisplayAmount(bounds.min), max: toDisplayAmount(bounds.max) } : null;
 }
 
 // A decimal amount (e.g. from toDisplayAmount) as localized currency.
