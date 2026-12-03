@@ -65,7 +65,7 @@ Every `make` target above is dev-only except `make deploy [TAG=<version>]` (late
 
 ## Branches
 
-Before the first edit of a new feature or fix, create a branch from the remote's `main`, since PRs are merged on GitHub and the local `main` falls behind (`git fetch origin && git switch -c <type>/<slug> --no-track origin/main`). If the current branch is another, unrelated one, ask first. A hook (`.claude/hooks/guard-branch.sh`) refuses edits while on `main`.
+Before the first edit of a new feature or fix, create a branch from the remote's `main`, since PRs are merged on GitHub and the local `main` falls behind (`git fetch origin && git switch -c <type>/<slug> --no-track origin/main`; the branch has no upstream yet, so push it the first time with `git push -u origin HEAD`). If the current branch is another, unrelated one, ask first. A hook (`.claude/hooks/guard-branch.sh`) refuses edits while on `main`.
 
 ## Before pushing
 
@@ -79,11 +79,11 @@ Run these in order on the whole branch; if any fail, fix and re-run before movin
 
 ## Auto-merge
 
-Standing authorization from the user, which applies under `/ship` and `/steward` too: once a PR is ready, arm GitHub auto-merge on it with `gh pr merge <number> --auto --rebase` (only rebase merges are allowed). GitHub then merges it once the required checks (`ci-ok`, `osv-ok`, `CodeQL`) pass on its head commit. Never merge directly, and never arm auto-merge on the release-please PR.
+Standing authorization from the user, which applies under `/ship` and `/steward` too (arming auto-merge is not merging, so it doesn't break their never-merge rule): once a PR is ready, arm GitHub auto-merge on it with `gh pr merge <number> --auto --rebase` (only rebase merges are allowed). GitHub then merges it once the required checks (`ci-ok`, `osv-ok`, `CodeQL`) pass on its head commit. Never merge directly, and never arm auto-merge on the release-please PR.
 
-A PR is ready when nothing is left to push: every fix from your own review is committed and pushed, and the "Claude Code Review" workflow has finished on the head commit with each of its comments fixed and pushed, or answered. The required checks don't wait for that review, so arming auto-merge earlier can merge the PR before its fixes land. Before pushing to a PR that already has auto-merge armed, disarm it with `gh pr merge <number> --disable-auto`, then arm it again once the PR is ready.
+A PR is ready when nothing is left to push: every fix from your own review is committed and pushed, and the "Claude Code Review" workflow has succeeded on the head commit with each of its comments fixed and pushed, or answered. A run that failed, was cancelled or timed out reviewed nothing: re-run it (`gh run rerun <id>`), and if it fails again tell the user instead of arming auto-merge. A draft PR is not ready (the review skips drafts until they're marked ready); a bot-authored PR (Renovate) needs no review, which skips it on purpose. The required checks don't wait for that review, so arming auto-merge earlier can merge the PR before its fixes land. Before pushing to a PR that already has auto-merge armed, disarm it with `gh pr merge <number> --disable-auto`, then arm it again once the PR is ready.
 
-Outside `/ship` and `/steward`, when the user asks you to open a PR: run every "Before pushing" step, push, and open the PR. Then wait for the "Claude Code Review" run on the head commit to finish (`gh run list --workflow claude-code-review.yml --commit <sha>` until it appears, then `gh run watch <id> --exit-status`), read its inline comments (`gh api repos/{owner}/{repo}/pulls/<number>/comments`), fix or answer each one, and arm auto-merge once the PR is ready. Each push of fixes goes through every "Before pushing" step again and restarts that wait. You don't watch the required checks afterwards: if one fails, the PR stays open until the user asks you to fix it or runs `/steward`.
+Outside `/ship` and `/steward`, when the user asks you to open a PR: run every "Before pushing" step, push, and open the PR. Then wait for the "Claude Code Review" run on the head commit to finish (`gh run list --workflow claude-code-review.yml --commit <sha>` until it appears, then `gh run watch <id> --exit-status`), read its inline comments (`gh api --paginate repos/{owner}/{repo}/pulls/<number>/comments`), fix or answer each one, and arm auto-merge once the PR is ready. Asking to open the PR also authorizes pushing these fixes. Each push of fixes goes through every "Before pushing" step again and restarts that wait. You don't watch the required checks afterwards: if one fails, the PR stays open until the user asks you to fix it or runs `/steward`.
 
 ## Architecture
 
