@@ -2,11 +2,13 @@
 // (never a JS `Date`, so no timezone drift). 'all' grouping is the
 // caller's.
 
+import type { PeriodGrouping } from '@bagheera/reference-data';
+
 import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date';
 
-export type PeriodGrouping = 'month' | 'quarter' | 'year';
+export type BucketGrouping = Exclude<PeriodGrouping, 'all'>;
 
-const STEP_MONTHS: Record<PeriodGrouping, number> = { month: 1, quarter: 3, year: 12 };
+const STEP_MONTHS: Record<BucketGrouping, number> = { month: 1, quarter: 3, year: 12 };
 
 function parseIsoDate(iso: string): { year: number; month: number } {
   const [year, month] = iso.split('-').map(Number);
@@ -35,7 +37,7 @@ function periodStartFromMonthIndex(index: number): string {
 export const MAX_PERIODS = monthIndex(MAX_VALUE_DATE) - monthIndex(MIN_VALUE_DATE) + 1;
 
 // Floors a date down to the first day of its containing period.
-export function periodStart(date: string, grouping: PeriodGrouping): string {
+export function periodStart(date: string, grouping: BucketGrouping): string {
   const { year, month } = parseIsoDate(date);
   if (grouping === 'year') {
     return formatPeriodStart(year, 1);
@@ -48,7 +50,7 @@ export function periodStart(date: string, grouping: PeriodGrouping): string {
 }
 
 // The period start one step after `key` (a period start).
-export function nextPeriodStart(key: string, grouping: PeriodGrouping): string {
+export function nextPeriodStart(key: string, grouping: BucketGrouping): string {
   return addMonths(key, STEP_MONTHS[grouping]);
 }
 
@@ -61,7 +63,7 @@ export function addMonths(key: string, months: number): string {
 // series' gaps. Walks month indices: past year 9999, '10000-01-01' sorts
 // before '9999-12-01' as a string. Keeps the MAX_PERIODS most recent keys,
 // still on `first`'s period grid.
-export function fillPeriodGaps(first: string, last: string, grouping: PeriodGrouping): string[] {
+export function fillPeriodGaps(first: string, last: string, grouping: BucketGrouping): string[] {
   const step = STEP_MONTHS[grouping];
   const firstIndex = monthIndex(first);
   const lastIndex = monthIndex(last);
