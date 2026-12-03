@@ -77,6 +77,8 @@ Run these in order on the whole branch; if any fail, fix and re-run before movin
 2. `make prepush` — chains `format`, `lint`, `check`, `build`, `test-unit` in that order (the Makefile is the single definition of this list); it fails while anything is uncommitted, so commit and run it again. Changes under `docker/backup/` (or `docker/Dockerfile.backup`) also need `make test-backup`, and changes under `docker/postgres/` (or `docker/Dockerfile.postgres`) `make test-postgres`; `make prepush` runs neither.
 3. `security-review` skill
 
+PR title: a Conventional Commits summary of the whole branch, passed with `gh pr create --title`; never the branch name (`--fill` falls back to it when the branch has several commits).
+
 ## Auto-merge
 
 Standing authorization from the user, which applies under `/ship` and `/steward` too (arming auto-merge is not merging, so it doesn't break their never-merge rule): once a PR is ready, arm GitHub auto-merge on it with `gh pr merge <number> --auto --rebase` (only rebase merges are allowed). GitHub then merges it once the required checks (`ci-ok`, `osv-ok`, `CodeQL`) pass on its head commit. Never merge directly, and never arm auto-merge on the release-please PR.
