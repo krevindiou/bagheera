@@ -26,5 +26,4 @@ allowBuilds:
   msgpackr-extract: true # native perf opt, has JS fallback either way
   protobufjs: false # codegen only, not needed at runtime
   ssh2: true # testcontainers' docker exec/tunnel transport
-  unrs-resolver: true
   vue-demi: true
