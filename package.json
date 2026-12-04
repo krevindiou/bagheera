@@ -17,9 +17,10 @@
     "check:image-age": "node --test .github/scripts/image-age.test.mjs",
     "check:audit": "pnpm audit --prod --audit-level=high --ignore-unfixable",
     "check:dedupe": "pnpm dedupe --check",
-    "check:knip": "pnpm dlx knip@6.41.0"
+    "check:knip": "knip"
   },
   "devDependencies": {
+    "knip": "^6.50.0",
     "oxfmt": "^0.81.0"
   },
   "engines": {
