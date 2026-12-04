@@ -6,6 +6,9 @@
 # matches the server major version.
 FROM postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
 
+# Set per CI run (.github/actions/build-image), so a cached layer never
+# hides Alpine fixes released since; empty, and cached, in local builds.
+ARG APK_UPGRADE_KEY
 # `apk upgrade`: the digest-pinned base can lag behind Alpine's security fixes,
 # which the image scan would then fail on. gosu (the base's root-to-postgres
 # switch, a Go binary with CVEs of its own) is unused here: this image never

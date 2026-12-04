@@ -31,6 +31,9 @@ RUN pnpm --filter web... build
 
 # Pinned by digest — same reasoning as the node base image above.
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+# Set per CI run (.github/actions/build-image), so a cached layer never
+# hides Alpine fixes released since; empty, and cached, in local builds.
+ARG APK_UPGRADE_KEY
 # Non-root: create a caddy user/group and grant the binary
 # CAP_NET_BIND_SERVICE via a file capability so it can still bind 80/443
 # without running as root. Docker's default capability bounding set

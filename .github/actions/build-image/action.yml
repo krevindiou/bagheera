@@ -45,5 +45,10 @@ runs:
         tags: ${{ inputs.tags }}
         outputs: ${{ inputs.outputs }}
         labels: ${{ inputs.labels }}
+        # Rebuilds the Dockerfiles' `apk upgrade` layer once per run, which
+        # the layer cache would otherwise keep from an older publish. The
+        # scan and the push in one job share the run id, so the push reuses
+        # the layer that was scanned.
+        build-args: APK_UPGRADE_KEY=${{ github.run_id }}
         cache-from: type=gha,scope=${{ inputs.image }}-${{ inputs.arch }}
         cache-to: ${{ inputs.cache-write == 'true' && format('type=gha,mode=max,scope={0}-{1}', inputs.image, inputs.arch) || '' }}
