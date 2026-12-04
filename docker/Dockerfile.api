@@ -49,6 +49,9 @@ RUN pnpm --filter api deploy --prod --legacy /app/deploy/api
 
 FROM base AS runtime
 ENV NODE_ENV=production
+# Set per CI run (.github/actions/build-image), so a cached layer never
+# hides Alpine fixes released since; empty, and cached, in local builds.
+ARG APK_UPGRADE_KEY
 # Patch Alpine packages released after the base image was built, and drop the
 # package managers: the app runs `node` directly, and the npm and corepack
 # copies in the base stage carry their own (often stale) dependencies.
