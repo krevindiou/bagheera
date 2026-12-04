@@ -1,5 +1,34 @@
 # Changelog
 
+## [3.1.0](https://github.com/krevindiou/bagheera/compare/v3.0.0...v3.1.0) (2026-12-04)
+
+
+### Features
+
+* **api:** name the Sentry release after the app version ([c7c530f](https://github.com/krevindiou/bagheera/commit/c7c530f138995c5287aad34ff5092044ff81daf3))
+* **web:** group report creation under a single button ([d66b8e8](https://github.com/krevindiou/bagheera/commit/d66b8e8f7ee0d45c98d314152e4b2922cfd3a4c9))
+* **web:** put the app version in the page source and Sentry reports ([c00aeed](https://github.com/krevindiou/bagheera/commit/c00aeed01d8cedaa2393d3d4c0db3a658bb8639a))
+
+
+### Bug Fixes
+
+* **api:** count quota on the create's transaction, not the pool ([02091ac](https://github.com/krevindiou/bagheera/commit/02091ac5f68fad3e36636a84481c9248a6d31ae8))
+* **api:** prune security events even when the sweep's catch-ups fail ([c50c07c](https://github.com/krevindiou/bagheera/commit/c50c07cfbe99bdce7fb4346c2835f7cc522bfd5b))
+* **api:** prune security events older than a year ([ab49bf8](https://github.com/krevindiou/bagheera/commit/ab49bf85c9f61ce4e032207db088f828bf885158))
+* **ci:** key the apk upgrade rebuild on the run attempt ([9881af6](https://github.com/krevindiou/bagheera/commit/9881af6b4fc1bfcb1ff1dbaf34d4732fe06e36ee))
+* **deps:** update cross-spawn and glob for security advisories ([4c97f23](https://github.com/krevindiou/bagheera/commit/4c97f23672fbbb1157969cab7794a32447550f28))
+* **deps:** update minor and patch updates ([172678c](https://github.com/krevindiou/bagheera/commit/172678cdde8f61a1ddbecb79cec52fa3bf32d607))
+* **docker:** rebuild the apk upgrade layer on every CI image build ([dbbbd97](https://github.com/krevindiou/bagheera/commit/dbbbd9770d9ceafd38bf86611ad6e8523f32bd62))
+* **money:** keep toMajorUnits exact at the scale's own decimals ([79316e6](https://github.com/krevindiou/bagheera/commit/79316e60190718274925e5688a69b9bfff0b2d3b))
+* **reports:** build the distribution sides by name ([dad8ec7](https://github.com/krevindiou/bagheera/commit/dad8ec7df1ec99f293fbf5afd8f806a67a8e97dd))
+* **web:** close popover menus when attention moves elsewhere ([bf4a311](https://github.com/krevindiou/bagheera/commit/bf4a3110bf0d499976848a04a956b6d7d8c05f03))
+* **web:** hide chart point markers on long histories ([d0d18b7](https://github.com/krevindiou/bagheera/commit/d0d18b7b318a0e29afce841f042a0725838ca9b9))
+
+
+### Performance Improvements
+
+* **api:** generate a scheduler's occurrences in one batch ([2fe0738](https://github.com/krevindiou/bagheera/commit/2fe07386b367b5c102b7b03576ec8530035fb85c))
+
 ## [3.0.0](https://github.com/krevindiou/bagheera/compare/v2.1.0...v3.0.0) (2026-11-28)
 
 
