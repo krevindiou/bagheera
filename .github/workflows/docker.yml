@@ -15,6 +15,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '**/package.json'
       - '.github/workflows/docker.yml'
+      - '.github/actions/build-image/**'
   pull_request:
     paths: *paths
 
