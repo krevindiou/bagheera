@@ -16,9 +16,10 @@ export const ACCENT_COLOR = '#c2410c';
 // protan/deutan/tritan simulation. The accent clears the same bars (5.2:1
 // on white; ≥38 ΔE from each of them under normal vision, ≥12.0 under
 // simulation, the tightest being magenta under tritan). Not gold: under
-// deutan vision it is indistinguishable from the accent (3.8 ΔE). Re-check
-// contrast on #ffffff and pair ΔE before changing a value or the order. No
-// green or red: --success and --danger already mean credit and danger.
+// deutan simulation it is only 3.8 ΔE from the accent, far below 12.0.
+// Re-check contrast on #ffffff and pair ΔE before changing a value or the
+// order. No green or red: --success and --danger already mean credit and
+// danger.
 export const SYNTHESIS_COLORS = ['#7c3aed', '#0891b2', '#0f766e', '#1d6fe0', '#b8329e'];
 
 // What a chart dealing colors to its labels draws from, accent first.
