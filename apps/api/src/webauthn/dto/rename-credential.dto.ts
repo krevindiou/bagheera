@@ -5,8 +5,9 @@ import { NoNul } from '../../common/dto-fields';
 export class RenameCredentialDto {
   @IsString()
   @NoNul()
-  // At least one visible character: a blank label would defeat the "unnamed" fallback.
-  @Matches(/\S/)
+  // At least one visible character (zero-width ones don't count): a blank
+  // label would defeat the "unnamed" fallback.
+  @Matches(/[^\s\u200B-\u200D\u2060\uFEFF]/)
   @MaxLength(FIELD_LIMITS.DEVICE_NAME)
   deviceName!: string;
 }

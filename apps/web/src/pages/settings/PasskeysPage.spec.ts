@@ -215,6 +215,26 @@ describe('PasskeysPage', () => {
     expect(wrapper.find('tbody input').exists()).toBe(true);
   });
 
+  it('closes the editor and reloads when the renamed passkey is already gone', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    apiClient.PATCH.mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 404 }),
+    });
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    await wrapper.find('tbody input').setValue('Bitwarden');
+    mockCredentials([TWO_PASSKEYS[1]]);
+    await wrapper.find('tbody form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+  });
+
   it('steps up first, then registers a passkey end to end and reloads the list', async () => {
     mockPost();
     vi.mocked(startRegistration).mockResolvedValueOnce(

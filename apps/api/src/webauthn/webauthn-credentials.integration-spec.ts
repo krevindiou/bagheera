@@ -153,7 +153,7 @@ describe('webauthn credentials', () => {
       expect(row.deviceName).toBe('Bitwarden');
     });
 
-    it.each(['', '   '])('rejects a blank name (%j)', async (deviceName) => {
+    it.each(['', '   ', '\u200b'])('rejects a blank name (%j)', async (deviceName) => {
       const fixture = await seedSignedInMember(app);
       const credential = await insertCredential(app, fixture.memberId, 'Keep me');
 
