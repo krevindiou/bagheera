@@ -964,8 +964,8 @@ describe('ImportPage', () => {
         expect(select.findAll('option').map((option) => option.text())).toEqual([
           'Credit card',
           'Check',
-          expect.stringContaining('Transfer to'),
           'Transfer to outside',
+          expect.stringContaining('Transfer to'),
         ]);
         expect(select.findAll('optgroup option')[0].text()).toContain('Savings');
         expect(
@@ -973,7 +973,7 @@ describe('ImportPage', () => {
             .findAll('option')
             .slice(-2)
             .map((option) => option.text()),
-        ).toEqual([expect.stringMatching(/^Transfer from .*Savings/), 'Transfer from outside']);
+        ).toEqual(['Transfer from outside', expect.stringMatching(/^Transfer from .*Savings/)]);
       });
 
       it('sorts the accounts by bank name, then by account name', async () => {

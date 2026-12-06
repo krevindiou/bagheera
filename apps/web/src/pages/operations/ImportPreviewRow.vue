@@ -204,8 +204,8 @@ const amountLabel = computed(() => {
             >
               {{ choices.methodName(method.id) }}
             </option>
-            <AccountOptions :groups="transfers.groups" />
             <option :value="transfers.outside.value">{{ transfers.outside.label }}</option>
+            <AccountOptions :groups="transfers.groups" />
           </select>
           <SuggestionMark
             v-if="row.transferAccountOrigin === 'history' && !choices.transferPicked(row.line)"

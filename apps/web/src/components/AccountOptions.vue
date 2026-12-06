@@ -8,7 +8,7 @@ defineProps<{
 </script>
 
 <template>
-  <template v-for="group in groups" :key="group.label">
+  <template v-for="(group, index) in groups" :key="index">
     <optgroup v-if="group.label" :label="group.label">
       <option v-for="option in group.options" :key="option.value" :value="option.value">
         {{ option.label }}
