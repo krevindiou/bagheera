@@ -55,3 +55,17 @@ test('blocks removing the last remaining passkey', async ({ signedInMember }) =>
   await expect(remove).toBeDisabled();
   await expect(page.getByText(en.settings.passkeys.onlyPasskeyHint)).toBeVisible();
 });
+
+test('rename the unnamed passkey', async ({ signedInMember }) => {
+  const { page } = signedInMember;
+
+  await page.goto('/en/settings/passkeys');
+  await page
+    .getByRole('row', { name: en.settings.passkeys.unnamed })
+    .getByRole('button', { name: en.settings.passkeys.rename, exact: false })
+    .click();
+  await page.getByRole('textbox', { name: en.settings.passkeys.deviceNameLabel }).fill('Bitwarden');
+  await page.getByRole('button', { name: en.settings.passkeys.save, exact: false }).click();
+  await expect(alertWithText(page, en.settings.passkeys.renamed)).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Bitwarden', exact: true })).toBeVisible();
+});

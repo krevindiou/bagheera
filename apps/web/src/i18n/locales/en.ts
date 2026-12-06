@@ -509,6 +509,9 @@ export default {
       added: 'Passkey added',
       remove: 'Remove',
       removed: 'Passkey removed',
+      rename: 'Rename',
+      save: 'Save',
+      renamed: 'Passkey renamed',
       confirmRemove:
         "Remove passkey “{name}”? You won't be able to sign in with it anymore, and your other sessions will be signed out.",
       lastPasskeyError:

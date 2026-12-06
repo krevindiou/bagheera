@@ -135,6 +135,52 @@ describe('webauthn credentials', () => {
     });
   });
 
+  describe('PATCH /webauthn/credentials/:id', () => {
+    it('renames the credential without a step-up', async () => {
+      const fixture = await seedSignedInMember(app);
+      const credential = await insertCredential(app, fixture.memberId, 'Old name');
+
+      const res = await fixture.mutate('patch', `/webauthn/credentials/${credential.id}`, {
+        deviceName: 'Bitwarden',
+      });
+      expect(res.status).toBe(200);
+      expect((res.body as { deviceName: string }).deviceName).toBe('Bitwarden');
+
+      const [row] = await getDb(app)
+        .select()
+        .from(webauthnCredential)
+        .where(eq(webauthnCredential.id, credential.id));
+      expect(row.deviceName).toBe('Bitwarden');
+    });
+
+    it('rejects an empty name', async () => {
+      const fixture = await seedSignedInMember(app);
+      const credential = await insertCredential(app, fixture.memberId, 'Keep me');
+
+      const res = await fixture.mutate('patch', `/webauthn/credentials/${credential.id}`, {
+        deviceName: '',
+      });
+      expect(res.status).toBe(400);
+    });
+
+    it("404s on another member's credential and leaves it untouched", async () => {
+      const { memberId: ownerId } = await seedSignedInMember(app);
+      const credential = await insertCredential(app, ownerId, 'Not yours');
+      const attacker = await seedSignedInMember(app);
+
+      const res = await attacker.mutate('patch', `/webauthn/credentials/${credential.id}`, {
+        deviceName: 'Hijacked',
+      });
+      expect(res.status).toBe(404);
+
+      const [row] = await getDb(app)
+        .select()
+        .from(webauthnCredential)
+        .where(eq(webauthnCredential.id, credential.id));
+      expect(row.deviceName).toBe('Not yours');
+    });
+  });
+
   describe('DELETE /webauthn/credentials/:id', () => {
     beforeEach(() => {
       fakeEmailQueue.enqueue.mockClear();

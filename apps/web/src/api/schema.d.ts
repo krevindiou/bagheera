@@ -514,7 +514,7 @@ export interface paths {
         delete: operations["WebauthnCredentialsController_remove"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["WebauthnCredentialsController_rename"];
         trace?: never;
     };
     "/webauthn/signup/options": {
@@ -1247,6 +1247,9 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastUsedAt: string | null;
+        };
+        RenameCredentialDto: {
+            deviceName: string;
         };
         SignupOptionsDto: {
             key: string;
@@ -2320,6 +2323,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageResponseDto"];
+                };
+            };
+        };
+    };
+    WebauthnCredentialsController_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameCredentialDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebauthnCredentialSummaryDto"];
                 };
             };
         };
