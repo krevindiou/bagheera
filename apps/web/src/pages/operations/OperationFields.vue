@@ -18,6 +18,7 @@ import { useTransferTargets } from '../../composables/useTransferTargets';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
 import type { Account, Bank } from '../accounts/accounts.types';
 import { referenceName } from '../../i18n/referenceNames';
+import AccountOptions from '../../components/AccountOptions.vue';
 import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
 import { valueDateRange } from '../../domain/money';
 import {
@@ -90,6 +91,12 @@ const { sourceCurrency, transferTargets, amountCurrencySymbol } = useTransferTar
   () => props.accounts,
   () => props.banks,
   () => props.storedTransferAccountId,
+);
+const transferGroups = computed(() =>
+  groupAccountsByBank(transferTargets.value, props.banks).map(({ bank, accounts }) => ({
+    label: bank,
+    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, props.banks) })),
+  })),
 );
 const showTransferAccount = computed(
   () =>
@@ -204,15 +211,7 @@ function onThirdPartyChange() {
   >
     <select :id="`${idPrefix}-transfer-account`" v-model="transferAccountModel" class="form-select">
       <option value="">{{ $t('operations.externalAccount') }}</option>
-      <optgroup
-        v-for="group in groupAccountsByBank(transferTargets, banks)"
-        :key="group.bank"
-        :label="group.bank"
-      >
-        <option v-for="a in group.accounts" :key="a.id" :value="a.id">
-          {{ accountLabel(a, banks) }}
-        </option>
-      </optgroup>
+      <AccountOptions :groups="transferGroups" />
     </select>
   </FormField>
 
