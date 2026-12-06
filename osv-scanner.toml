@@ -1,0 +1,7 @@
+# Accepted OSV findings. Each needs a reason and an expiry date, so it comes
+# back for review instead of staying ignored for good.
+
+[[IgnoredVulns]]
+id = "GHSA-mp7h-j8pr-w35w"
+effectiveUntil = 2026-12-20
+reason = "False positive: the advisory fixed vue-i18n 9.0.0-11.4.13 in 11.4.14 (we lock 11.4.24), but its first range (introduced 7.0.0, no fix) is open-ended, so OSV flags every version. Drop once the OSV record is corrected."
