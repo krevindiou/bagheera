@@ -341,7 +341,7 @@ describe('ReportForm', () => {
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 
-  it('labels each account checkbox with its bank, so same-named accounts at different banks stay distinguishable', () => {
+  it('groups account checkboxes under their bank heading, so same-named accounts at different banks stay distinguishable', () => {
     const otherBank: Bank = { id: 'b2', name: 'Second Bank', closed: false, deleted: false };
     const sameNameAccount: Account = {
       id: 'a3',
@@ -360,7 +360,12 @@ describe('ReportForm', () => {
       },
     });
 
-    const labels = wrapper.findAll('#report-accounts label').map((l) => l.text());
-    expect(labels).toEqual(['Chase — Checking', 'Chase — Savings', 'Second Bank — Checking']);
+    const sections = wrapper
+      .findAll('#report-accounts > [role="group"]')
+      .map((s) => [s.attributes('aria-label'), s.findAll('label').map((l) => l.text())]);
+    expect(sections).toEqual([
+      ['Chase', ['Checking', 'Savings']],
+      ['Second Bank', ['Checking']],
+    ]);
   });
 });

@@ -18,7 +18,6 @@ import FormDrawer from '../../components/FormDrawer.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
-import { accountLabel } from '../../domain/accounts';
 import {
   groupCategories,
   MAX_SIGNIFICANT_RESULTS_NUMBER,
@@ -37,8 +36,19 @@ const props = defineProps<{
 
 // A report spans debit and credit, so every category is offered.
 const groupedCategories = computed(() => groupCategories(props.categories));
+// One heading per bank; CheckboxList only merges adjacent items, so accounts
+// are listed bank by bank in `banks` order (accounts of an unknown bank last).
 const accountItems = computed(() =>
-  props.accounts.map((a) => ({ id: a.id, label: accountLabel(a, props.banks) })),
+  props.banks
+    .map((bank) => ({ bank, accounts: props.accounts.filter((a) => a.bankId === bank.id) }))
+    .flatMap(({ bank, accounts }) =>
+      accounts.map((a) => ({ id: a.id, label: a.name, group: bank.name })),
+    )
+    .concat(
+      props.accounts
+        .filter((a) => !props.banks.some((b) => b.id === a.bankId))
+        .map((a) => ({ id: a.id, label: a.name, group: '' })),
+    ),
 );
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
