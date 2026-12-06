@@ -245,8 +245,9 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         </router-link>
         <router-link
           :to="{ name: 'schedulers', params: { accountId } }"
-          class="btn btn-outline-secondary"
+          class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
         >
+          <AppIcon name="clock" :size="16" />
           {{ $t('operations.schedulersLink') }}
         </router-link>
       </div>
