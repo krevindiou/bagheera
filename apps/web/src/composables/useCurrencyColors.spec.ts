@@ -78,4 +78,24 @@ describe('useCurrencyColors', () => {
     await flushPromises();
     expect(colorFor('EUR')).toBe(ACCENT_COLOR);
   });
+
+  it('falls back to the palette when the accounts fail to load', async () => {
+    apiClient.GET.mockResolvedValue({
+      data: undefined,
+      error: { message: 'boom' },
+      response: new Response(null, { status: 500 }),
+    });
+    let colorFor!: ReturnType<typeof useCurrencyColors>;
+    mount(
+      defineComponent({
+        setup() {
+          colorFor = useCurrencyColors();
+          return () => h('div');
+        },
+      }),
+      withGlobalPlugins(),
+    );
+    await flushPromises();
+    expect(colorFor('EUR')).toBe(colorForCurrency('EUR'));
+  });
 });

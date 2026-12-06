@@ -7,7 +7,7 @@ import { useAccountsQuery } from './useReferenceQueries';
  * currency (the one on the most accounts, the first alphabetically on a
  * tie), the per-currency palette color for the others. Decided from the
  * member's accounts, not from one chart's series, so a currency keeps its
- * color from page to page. Until the accounts load, every currency gets the
+ * color from page to page. While the accounts load, every currency gets the
  * accent: the main currency is unknown, and a palette color drawn first would
  * flash before flipping to the accent (shortcut: a member holding several
  * currencies still sees the others flip from the accent to their palette
@@ -26,7 +26,7 @@ export function useCurrencyColors(): (currency: string) => string {
     return ranked[0]?.[0];
   });
   return (currency) =>
-    accountsQuery.data.value === undefined || currency === mainCurrency.value
+    accountsQuery.isPending.value || currency === mainCurrency.value
       ? ACCENT_COLOR
       : colorForCurrency(currency);
 }
