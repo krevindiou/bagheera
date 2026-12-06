@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
@@ -78,15 +78,30 @@ async function addPasskey() {
 
 const renamingId = ref<string | null>(null);
 const renameValue = ref('');
+const renaming = ref(false);
+// A ref inside v-for is an array; only the row being renamed has the input.
+const renameInput = ref<HTMLInputElement[]>([]);
 
-function startRename(credential: Credential) {
+async function startRename(credential: Credential) {
   renamingId.value = credential.id;
   renameValue.value = credential.deviceName ?? '';
+  // `autofocus` only applies on page load, not to an input added later.
+  await nextTick();
+  renameInput.value[0]?.focus();
 }
 
 async function saveRename(credential: Credential) {
   const deviceName = renameValue.value.trim();
-  if (!deviceName) return;
+  if (!deviceName || renaming.value) return;
+  renaming.value = true;
+  try {
+    await patchName(credential, deviceName);
+  } finally {
+    renaming.value = false;
+  }
+}
+
+async function patchName(credential: Credential, deviceName: string) {
   const { error, response } = await apiClient.PATCH('/webauthn/credentials/{id}', {
     params: { path: { id: credential.id } },
     body: { deviceName },
@@ -206,13 +221,13 @@ function passkeyActionLabel(action: string, credential: Credential): string {
                       type="text"
                       class="form-control form-control-sm"
                       :aria-label="$t('settings.passkeys.deviceNameLabel')"
+                      ref="renameInput"
                       :maxlength="FIELD_LIMITS.DEVICE_NAME"
-                      autofocus
                     />
                     <IconButton
                       type="submit"
                       icon="check"
-                      :disabled="!renameValue.trim()"
+                      :disabled="!renameValue.trim() || renaming"
                       :label="$t('settings.passkeys.save')"
                       :aria-label="passkeyActionLabel($t('settings.passkeys.save'), credential)"
                     />

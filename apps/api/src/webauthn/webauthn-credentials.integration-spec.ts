@@ -153,12 +153,12 @@ describe('webauthn credentials', () => {
       expect(row.deviceName).toBe('Bitwarden');
     });
 
-    it('rejects an empty name', async () => {
+    it.each(['', '   '])('rejects a blank name (%j)', async (deviceName) => {
       const fixture = await seedSignedInMember(app);
       const credential = await insertCredential(app, fixture.memberId, 'Keep me');
 
       const res = await fixture.mutate('patch', `/webauthn/credentials/${credential.id}`, {
-        deviceName: '',
+        deviceName,
       });
       expect(res.status).toBe(400);
     });

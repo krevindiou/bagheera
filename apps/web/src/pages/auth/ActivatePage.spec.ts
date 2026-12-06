@@ -95,7 +95,7 @@ describe('ActivatePage', () => {
     vi.mocked(startRegistration).mockResolvedValueOnce(
       {} as unknown as Awaited<ReturnType<typeof startRegistration>>,
     );
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() =>
       expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/signup/options', {
         body: { key: 'abc123' },
@@ -117,7 +117,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'abc123' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await waitForRouteName(router, 'home');
 
     expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/signup/options', {
@@ -142,7 +142,7 @@ describe('ActivatePage', () => {
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
     await wrapper.find('#passkey-device-name').setValue(' Bitwarden ');
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await waitForRouteName(router, 'home');
 
     expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/signup/verify', {
@@ -155,7 +155,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'expired' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await waitForRouteName(router, 'register');
 
     expect(useToast().toasts[0]?.text).toBe(
@@ -172,7 +172,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'abc123' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true));
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
@@ -186,7 +186,7 @@ describe('ActivatePage', () => {
     vi.mocked(startRegistration).mockRejectedValueOnce(
       new DOMException('cancelled', 'NotAllowedError'),
     );
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() =>
       expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/signup/options', {
         body: { key: 'abc123' },
@@ -203,7 +203,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'abc123' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true));
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
@@ -220,7 +220,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'abc123' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true));
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
@@ -238,7 +238,7 @@ describe('ActivatePage', () => {
     await router.push({ name: 'activate', query: { key: 'abc123' } });
     const wrapper = mount(ActivatePage, withGlobalPlugins());
     await wrapper.vm.$nextTick();
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.find('form').trigger('submit');
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true));
 
     expect(wrapper.find('[role="alert"]').text()).toBe(

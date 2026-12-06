@@ -95,27 +95,25 @@ async function createAccount() {
       <div v-else-if="banner === 'rate-limited'" class="alert alert-warning" role="alert">
         {{ $t('auth.signIn.tooManyAttempts') }}
       </div>
-      <div class="mb-3">
-        <label class="form-label" for="passkey-device-name">
-          {{ $t('settings.passkeys.deviceNameLabel') }}
-        </label>
-        <input
-          id="passkey-device-name"
-          v-model="deviceName"
-          type="text"
-          class="form-control"
-          :maxlength="FIELD_LIMITS.DEVICE_NAME"
-          :placeholder="$t('settings.passkeys.deviceNamePlaceholder')"
-        />
-      </div>
-      <button
-        type="button"
-        class="btn btn-primary w-100"
-        :disabled="submitting"
-        @click="createAccount"
-      >
-        {{ $t('auth.activate.submit') }}
-      </button>
+      <form @submit.prevent="createAccount">
+        <div class="mb-3">
+          <label class="form-label" for="passkey-device-name">
+            {{ $t('settings.passkeys.deviceNameLabel') }}
+          </label>
+          <input
+            id="passkey-device-name"
+            v-model="deviceName"
+            type="text"
+            class="form-control"
+            :maxlength="FIELD_LIMITS.DEVICE_NAME"
+            :disabled="submitting"
+            :placeholder="$t('settings.passkeys.deviceNamePlaceholder')"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary w-100" :disabled="submitting">
+          {{ $t('auth.activate.submit') }}
+        </button>
+      </form>
     </template>
   </AuthLayout>
 </template>
