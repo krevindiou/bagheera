@@ -16,5 +16,5 @@ const AUTHENTICATOR_NAMES: Record<string, string> = {
 };
 
 export function authenticatorName(aaguid: string): string | null {
-  return AUTHENTICATOR_NAMES[aaguid] ?? null;
+  return Object.hasOwn(AUTHENTICATOR_NAMES, aaguid) ? AUTHENTICATOR_NAMES[aaguid] : null;
 }

@@ -109,9 +109,14 @@ async function patchName(credential: Credential, deviceName: string) {
   });
   if (!response.ok) {
     toast(errorMessage(error) ?? t('settings.passkeys.genericError'), 'error');
+    // Gone (removed from another tab): drop the stale row and its editor.
+    if (response.status === 404) {
+      if (renamingId.value === credential.id) renamingId.value = null;
+      await reload();
+    }
     return;
   }
-  renamingId.value = null;
+  if (renamingId.value === credential.id) renamingId.value = null;
   toast(t('settings.passkeys.renamed'), 'success');
   await reload();
 }
