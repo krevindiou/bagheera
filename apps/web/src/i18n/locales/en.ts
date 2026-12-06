@@ -221,7 +221,6 @@ export default {
         changePaymentMethod: 'Payment method of row {line}',
         changeCategory: 'Category of row {line}',
         categorySuggested: 'Suggested from your earlier operations',
-        transfers: 'Transfers',
         transferTo: 'Transfer to {account}',
         transferFrom: 'Transfer from {account}',
         transferOutsideTo: 'Transfer to outside',

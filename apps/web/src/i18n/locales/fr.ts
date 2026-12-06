@@ -225,7 +225,6 @@ export default {
         changePaymentMethod: 'Moyen de paiement de la ligne {line}',
         changeCategory: 'Catégorie de la ligne {line}',
         categorySuggested: "Proposée d'après vos opérations précédentes",
-        transfers: 'Virements',
         transferTo: 'Virement vers {account}',
         transferFrom: 'Virement depuis {account}',
         transferOutsideTo: "Virement vers l'extérieur",
