@@ -273,7 +273,8 @@ export class DashboardService {
   // Largest raw stored (minor-unit) amount on one side of the previous
   // calendar month wins, no currency conversion; deterministic tie-break by
   // operation id — UUIDv7 ids sort in creation order. Scheduler-generated
-  // occurrences don't count.
+  // occurrences and transfers between the member's own accounts (both legs
+  // carry transferAccountId) don't count.
   private async getBiggestEntry(
     side: 'credit' | 'debit',
     fullyActiveAccountIds: string[],
@@ -293,6 +294,7 @@ export class DashboardService {
         and(
           inArray(operation.accountId, fullyActiveAccountIds),
           isNull(operation.schedulerId),
+          isNull(operation.transferAccountId),
           isNotNull(column),
           sql`${operation.valueDate} >= ${start}`,
           sql`${operation.valueDate} <= ${end}`,

@@ -346,6 +346,39 @@ describe('GET /dashboard', () => {
     });
   });
 
+  it("ignores transfers between the member's accounts in the biggest expense and income", async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const accountId = await createAccount(mutate, bankId);
+    const otherAccountId = await createAccount(mutate, bankId);
+    const lastMonthDate = dayInPreviousCalendarMonth();
+    await mutate('post', '/operations', {
+      accountId,
+      type: 'debit',
+      thirdParty: 'Small',
+      amount: 20,
+      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+      valueDate: lastMonthDate,
+    });
+    await mutate('post', '/operations', {
+      accountId,
+      type: 'debit',
+      thirdParty: 'Savings',
+      amount: 900,
+      paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+      transferAccountId: otherAccountId,
+      valueDate: lastMonthDate,
+    });
+
+    const res = await agent.get('/dashboard').expect(200);
+    const body = res.body as DashboardBody;
+    expect(body.lastBiggestExpense).toMatchObject({
+      amount: toMinorUnits(20),
+      thirdParty: 'Small',
+    });
+    expect(body.lastBiggestIncome).toBeNull();
+  });
+
   it('includes a non-empty homepage report and excludes a non-homepage one', async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankId = await createBank(mutate);
