@@ -47,17 +47,6 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
   const { paymentMethods } = usePaymentMethodsQuery();
   const { categories } = useCategoriesQuery();
 
-  // The accounts a transfer can go to, by bank name then account name.
-  const sortedTransferTargets = computed(() => {
-    const bankName = (account: { bankId: string }) =>
-      banks.value.find((b) => b.id === account.bankId)?.name ?? '';
-    const compare = (a: string, b: string) =>
-      a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
-    return [...transferTargets.value].sort(
-      (a, b) => compare(bankName(a), bankName(b)) || compare(a.name, b.name),
-    );
-  });
-
   const debitMethods = computed(() => paymentMethods.value.filter((pm) => pm.type === 'debit'));
   const creditMethods = computed(() => paymentMethods.value.filter((pm) => pm.type === 'credit'));
   const debitCategories = computed(() =>
@@ -187,9 +176,9 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
   // an account that is none of the Member's.
   function transferOptions(row: PreviewRow) {
     return {
-      banks: groupAccountsByBank(sortedTransferTargets.value, banks.value).map(
+      groups: groupAccountsByBank(transferTargets.value, banks.value).map(
         ({ bank, accounts: targets }) => ({
-          bank,
+          label: bank,
           options: targets.map((target) => ({
             value: `${TRANSFER_CHOICE}${target.id}`,
             label: transferChoiceLabel(row, accountLabel(target, banks.value)),
@@ -211,7 +200,7 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
   function choiceTitle(row: PreviewRow): string {
     if (!isTransfer(row)) return methodName(shownMethod(row));
     const chosen = shownTransferAccount(row);
-    const target = sortedTransferTargets.value.find((a) => a.id === chosen);
+    const target = transferTargets.value.find((a) => a.id === chosen);
     return transferChoiceLabel(row, target ? accountLabel(target, banks.value) : null);
   }
 

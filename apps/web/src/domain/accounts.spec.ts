@@ -23,21 +23,32 @@ describe('accountLabel', () => {
 });
 
 describe('groupAccountsByBank', () => {
-  const other: Bank = { id: 'b2', name: 'Second Bank', closed: false, deleted: false };
-  const at = (id: string, bankId: string): Account => ({ ...account, id, bankId });
+  const other: Bank = { id: 'b2', name: 'Alpha Bank', closed: false, deleted: false };
+  const at = (id: string, bankId: string, name = id): Account => ({
+    ...account,
+    id,
+    bankId,
+    name,
+  });
 
-  it('keeps each bank’s accounts together, banks in order of first appearance', () => {
+  it('sorts banks, then accounts, by name', () => {
     const groups = groupAccountsByBank(
-      [at('a1', 'b2'), at('a2', 'b1'), at('a3', 'b2')],
+      [
+        at('a1', 'b1', 'Savings'),
+        at('a2', 'b2', 'Zoo'),
+        at('a3', 'b1', 'Account 10'),
+        at('a4', 'b1', 'Account 2'),
+      ],
       [bank, other],
     );
-    expect(groups.map((g) => [g.bank, g.accounts.map((a) => a.id)])).toEqual([
-      ['Second Bank', ['a1', 'a3']],
-      ['Chase', ['a2']],
+    expect(groups.map((g) => [g.bank, g.accounts.map((a) => a.name)])).toEqual([
+      ['Alpha Bank', ['Zoo']],
+      ['Chase', ['Account 2', 'Account 10', 'Savings']],
     ]);
   });
 
-  it('gives an empty name to a bank that is not known', () => {
-    expect(groupAccountsByBank([at('a1', 'b9')], [bank]).map((g) => g.bank)).toEqual(['']);
+  it('puts the accounts of an unknown bank last, under an empty name', () => {
+    const groups = groupAccountsByBank([at('a1', 'b9'), at('a2', 'b1')], [bank]);
+    expect(groups.map((g) => g.bank)).toEqual(['Chase', '']);
   });
 });

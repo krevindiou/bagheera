@@ -2,6 +2,7 @@
 import { toMinorUnits } from '@bagheera/money';
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
+import AccountOptions from '../../components/AccountOptions.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import { formatDate, formatMoney } from '../../domain/money';
 import type { PreviewRow } from './import.types';
@@ -23,6 +24,8 @@ const props = defineProps<{
   // Whether the label of the row is being edited.
   editing: boolean;
 }>();
+
+const transfers = computed(() => props.choices.transferOptions(props.row));
 
 const emit = defineEmits<{
   'toggle-included': [line: number];
@@ -201,18 +204,8 @@ const amountLabel = computed(() => {
             >
               {{ choices.methodName(method.id) }}
             </option>
-            <optgroup
-              v-for="group in choices.transferOptions(row).banks"
-              :key="group.bank"
-              :label="group.bank"
-            >
-              <option v-for="option in group.options" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </optgroup>
-            <option :value="choices.transferOptions(row).outside.value">
-              {{ choices.transferOptions(row).outside.label }}
-            </option>
+            <AccountOptions :groups="transfers.groups" />
+            <option :value="transfers.outside.value">{{ transfers.outside.label }}</option>
           </select>
           <SuggestionMark
             v-if="row.transferAccountOrigin === 'history' && !choices.transferPicked(row.line)"

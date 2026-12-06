@@ -7,9 +7,12 @@ export function accountLabel(account: Account, banks: Bank[]): string {
   return bank ? `${bank.name} — ${account.name}` : account.name;
 }
 
-// Accounts grouped by bank, in order of first appearance, so a bank's accounts
-// stay together whatever order they came in. A bank that isn't known (e.g. not
-// loaded yet) gets an empty name.
+const compareNames = (a: string, b: string) =>
+  a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+
+// Accounts grouped by bank, banks then accounts by name, so every account list
+// reads the same. Accounts of a bank that isn't known (e.g. not loaded yet)
+// come last, under an empty name.
 export function groupAccountsByBank(
   accounts: Account[],
   banks: Bank[],
@@ -23,5 +26,7 @@ export function groupAccountsByBank(
     group.accounts.push(account);
     groups.set(account.bankId, group);
   }
-  return [...groups.values()];
+  return [...groups.values()]
+    .map((g) => ({ ...g, accounts: [...g.accounts].sort((a, b) => compareNames(a.name, b.name)) }))
+    .sort((a, b) => Number(a.bank === '') - Number(b.bank === '') || compareNames(a.bank, b.bank));
 }

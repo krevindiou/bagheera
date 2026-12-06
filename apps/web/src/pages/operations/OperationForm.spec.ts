@@ -292,7 +292,7 @@ describe('OperationForm', () => {
       .findAll('#operation-transfer-account optgroup')
       .map((g) => [g.attributes('label'), g.findAll('option').map((o) => o.text())]);
     expect(groups).toEqual([
-      ['Chase', ['Chase — Savings', 'Chase — Joint']],
+      ['Chase', ['Chase — Joint', 'Chase — Savings']],
       ['Second Bank', ['Second Bank — Savings']],
     ]);
   });
