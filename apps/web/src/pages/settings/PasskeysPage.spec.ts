@@ -175,15 +175,6 @@ describe('PasskeysPage', () => {
     expect(row.text()).toContain('15 janv. 2026');
   });
 
-  it('caps the device-name input length to match the API limit', async () => {
-    const wrapper = mount(PasskeysPage, withGlobalPlugins());
-    await flushPromises();
-
-    expect(wrapper.find('#passkey-device-name').attributes('maxlength')).toBe(
-      String(FIELD_LIMITS.DEVICE_NAME),
-    );
-  });
-
   it('renames a passkey without a step-up, then reloads the list', async () => {
     mockCredentials(TWO_PASSKEYS);
     apiClient.PATCH.mockResolvedValue(jsonResult(200, {}));
@@ -230,10 +221,18 @@ describe('PasskeysPage', () => {
     vi.mocked(startRegistration).mockResolvedValueOnce(
       {} as unknown as Awaited<ReturnType<typeof startRegistration>>,
     );
+    const existing = TWO_PASSKEYS[0];
+    const added: PasskeySummary = {
+      id: 'p3',
+      deviceName: 'Bitwarden',
+      createdAt: '2026-01-03',
+      lastUsedAt: null,
+    };
+    mockCredentials([existing]);
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('#passkey-device-name').setValue('MacBook');
+    mockCredentials([existing, added]);
     await wrapper.find('button.btn-primary').trigger('click');
     await flushPromises();
 
@@ -244,10 +243,11 @@ describe('PasskeysPage', () => {
       '/webauthn/registration/verify',
     ]);
     expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/registration/verify', {
-      body: { response: {}, deviceName: 'MacBook' },
+      body: { response: {} },
     });
     expect(useToast().toasts[0]?.text).toBe('Passkey added');
-    expect((wrapper.find('#passkey-device-name').element as HTMLInputElement).value).toBe('');
+    // The new passkey's editor opens on the name the API detected.
+    expect((wrapper.get('tbody input').element as HTMLInputElement).value).toBe('Bitwarden');
   });
 
   it('shows the step-up error and never starts a registration when step-up fails', async () => {

@@ -1,11 +1,11 @@
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
 import type { webauthnCredential } from '../db/schema';
+import { authenticatorName } from './authenticator-names';
 
 /** A verified registration as a `webauthn_credential` row, for both ceremonies. */
 export function credentialInsertValues(
   memberId: string,
   registrationInfo: NonNullable<VerifiedRegistrationResponse['registrationInfo']>,
-  deviceName?: string,
 ): typeof webauthnCredential.$inferInsert {
   const { credential } = registrationInfo;
   return {
@@ -14,6 +14,6 @@ export function credentialInsertValues(
     publicKey: Buffer.from(credential.publicKey).toString('base64'),
     counter: credential.counter,
     transports: credential.transports ?? null,
-    deviceName,
+    deviceName: authenticatorName(registrationInfo.aaguid),
   };
 }

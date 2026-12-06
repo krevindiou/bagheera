@@ -3,7 +3,6 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
-import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { runRegistration } from '../../api/webauthn';
 import { useSessionStore } from '../../stores/session.store';
 import { takeUrlKey } from '../../composables/takeUrlKey';
@@ -46,8 +45,6 @@ function fail() {
   void router.replace({ name: 'register' });
 }
 
-const deviceName = ref('');
-
 async function createAccount() {
   if (!key.value) return;
   banner.value = null;
@@ -55,7 +52,6 @@ async function createAccount() {
   try {
     const result = await runRegistration('/webauthn/signup', {
       optionsBody: { key: key.value },
-      verifyBody: { deviceName: deviceName.value.trim() || undefined },
     });
     if (!result.ok) {
       // Only a rejected key is final; the emailed link stays valid until its
@@ -95,25 +91,14 @@ async function createAccount() {
       <div v-else-if="banner === 'rate-limited'" class="alert alert-warning" role="alert">
         {{ $t('auth.signIn.tooManyAttempts') }}
       </div>
-      <form @submit.prevent="createAccount">
-        <div class="mb-3">
-          <label class="form-label" for="passkey-device-name">
-            {{ $t('settings.passkeys.deviceNameLabel') }}
-          </label>
-          <input
-            id="passkey-device-name"
-            v-model="deviceName"
-            type="text"
-            class="form-control"
-            :maxlength="FIELD_LIMITS.DEVICE_NAME"
-            :disabled="submitting"
-            :placeholder="$t('settings.passkeys.deviceNamePlaceholder')"
-          />
-        </div>
-        <button type="submit" class="btn btn-primary w-100" :disabled="submitting">
-          {{ $t('auth.activate.submit') }}
-        </button>
-      </form>
+      <button
+        type="button"
+        class="btn btn-primary w-100"
+        :disabled="submitting"
+        @click="createAccount"
+      >
+        {{ $t('auth.activate.submit') }}
+      </button>
     </template>
   </AuthLayout>
 </template>

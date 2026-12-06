@@ -1235,7 +1235,6 @@ export interface components {
         };
         VerifyRegistrationDto: {
             response: Record<string, never>;
-            deviceName?: string;
         };
         VerifyAuthenticationDto: {
             response: Record<string, never>;

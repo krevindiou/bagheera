@@ -129,7 +129,7 @@ export class WebauthnSignupService {
           .returning({ id: member.id, sessionEpoch: member.sessionEpoch });
         await tx
           .insert(webauthnCredential)
-          .values(credentialInsertValues(row.id, verification.registrationInfo, dto.deviceName));
+          .values(credentialInsertValues(row.id, verification.registrationInfo));
         return row;
       });
     } catch (err) {

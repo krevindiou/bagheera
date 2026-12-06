@@ -64,12 +64,11 @@ export async function runAuthentication(base: AuthenticationPath): Promise<Cerem
 /**
  * The two-hop registration ceremony shared by sign-up and adding a passkey:
  * POST `<base>/options` → passkey prompt → POST `<base>/verify`.
- * `optionsBody` is sent with the options request, `verifyBody` is merged
- * next to the attestation in the verify request.
+ * `optionsBody` is sent with the options request.
  */
 export async function runRegistration(
   base: RegistrationPath,
-  extra: { optionsBody?: object; verifyBody?: object } = {},
+  extra: { optionsBody?: object } = {},
 ): Promise<CeremonyResult<RegistrationFailure>> {
   const options = await post(
     `${base}/options`,
@@ -91,7 +90,7 @@ export async function runRegistration(
   }
 
   const verify = await post(`${base}/verify`, {
-    body: { response: attestation, ...extra.verifyBody },
+    body: { response: attestation },
   });
   if (verify.response.status === 429) return { ok: false, reason: 'rate-limited' };
   return verify.response.ok ? { ok: true } : { ok: false, reason: 'rejected' };
