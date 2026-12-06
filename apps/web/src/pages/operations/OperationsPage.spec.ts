@@ -633,6 +633,13 @@ describe('OperationsPage', () => {
     expect(router.currentRoute.value.query.page).toBeUndefined();
   });
 
+  it('shows a clock icon on the scheduled operations link', async () => {
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    expect(wrapper.find('a[href$="/schedulers"] svg').exists()).toBe(true);
+  });
+
   it('toggles the search panel and runs a search through the mutation', async () => {
     apiClient.POST.mockResolvedValueOnce({
       data: { items: [operation()], total: 1, page: 1, pageSize: 20 },
