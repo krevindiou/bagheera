@@ -84,7 +84,7 @@ export class WebauthnRegistrationService {
     return options;
   }
 
-  async verify(req: Request, dto: VerifyRegistrationDto): Promise<void> {
+  async verify(req: Request, dto: VerifyRegistrationDto): Promise<{ id: string }> {
     const memberId = requireMemberId(req);
     const pending = await takeChallenge(this.singleUse, req, 'registrationChallenge');
     if (!pending) {
@@ -111,14 +111,16 @@ export class WebauthnRegistrationService {
 
     const { registrationInfo } = verification;
     let row: typeof member.$inferSelect;
+    let credentialRowId: string;
     try {
-      row = await this.db.transaction(async (tx) => {
+      ({ row, credentialRowId } = await this.db.transaction(async (tx) => {
         const locked = await lockMemberAtSessionEpoch(tx, memberId, req.session);
-        await tx
+        const [created] = await tx
           .insert(webauthnCredential)
-          .values(credentialInsertValues(memberId, registrationInfo));
-        return locked;
-      });
+          .values(credentialInsertValues(memberId, registrationInfo))
+          .returning({ id: webauthnCredential.id });
+        return { row: locked, credentialRowId: created.id };
+      }));
     } catch (err) {
       // webauthn_credential_credential_id_unique: a retried request.
       if (isUniqueViolation(err)) {
@@ -129,5 +131,6 @@ export class WebauthnRegistrationService {
 
     await this.audit.record('webauthn_credential_registered', memberId, clientIp(req));
     await enqueueAlert(this.emailQueue, this.logger, passkeyRegisteredEmail(row.email, row.locale));
+    return { id: credentialRowId };
   }
 }

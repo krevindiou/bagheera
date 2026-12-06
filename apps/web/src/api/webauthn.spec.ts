@@ -131,6 +131,18 @@ describe('runRegistration', () => {
     });
   });
 
+  it("returns the new credential's id when the verify answer has one", async () => {
+    apiClient.POST.mockImplementation(async (path: string) =>
+      path.endsWith('/options') ? jsonResult(200, OPTIONS) : jsonResult(200, { id: 'c1' }),
+    );
+    vi.mocked(startRegistration).mockResolvedValueOnce(CREDENTIAL as never);
+
+    await expect(runRegistration('/webauthn/registration')).resolves.toEqual({
+      ok: true,
+      credentialId: 'c1',
+    });
+  });
+
   it('posts options without a body when none is given', async () => {
     optionsThen(200);
     vi.mocked(startRegistration).mockResolvedValueOnce(CREDENTIAL as never);

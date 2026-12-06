@@ -58,7 +58,6 @@ async function addPasskey() {
       return;
     }
 
-    const knownIds = new Set(credentials.value.map((credential) => credential.id));
     const result = await runRegistration('/webauthn/registration');
     if (!result.ok) {
       const message = failureMessage[result.reason];
@@ -70,7 +69,7 @@ async function addPasskey() {
     await reload();
     // The API names it after the authenticator when it can; open the editor
     // on that name so the member keeps or changes it.
-    const added = credentials.value.find((credential) => !knownIds.has(credential.id));
+    const added = credentials.value.find((credential) => credential.id === result.credentialId);
     if (added) await startRename(added);
   } finally {
     adding.value = false;

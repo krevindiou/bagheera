@@ -32,9 +32,10 @@ const MEMBER_ROW = { id: 'member-1', email: 'm@example.test', locale: 'en', sess
 // A verify() call that reaches the credential insert, which rejects with
 // `insertError` (or succeeds without one), the member row locked at `epoch`.
 async function setup(insertError: unknown, epoch = 0) {
-  const values = insertError
+  const returning = insertError
     ? vi.fn().mockRejectedValue(insertError)
-    : vi.fn().mockResolvedValue(undefined);
+    : vi.fn().mockResolvedValue([{ id: 'credential-row-1' }]);
+  const values = vi.fn().mockReturnValue({ returning });
   const insert = vi.fn().mockReturnValue({ values });
   const forUpdate = vi.fn().mockResolvedValue([{ ...MEMBER_ROW, sessionEpoch: epoch }]);
   const select = vi.fn().mockReturnValue({
@@ -89,7 +90,7 @@ describe('WebauthnRegistrationService.verify', () => {
   it('locks the member row, then stores the credential and alerts the member', async () => {
     const { service, req, insert, forUpdate, emailQueue, audit } = await setup(undefined);
 
-    await service.verify(req, DTO);
+    await expect(service.verify(req, DTO)).resolves.toEqual({ id: 'credential-row-1' });
 
     expect(forUpdate).toHaveBeenCalledWith('update');
     expect(insert).toHaveBeenCalled();

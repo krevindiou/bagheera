@@ -14,6 +14,11 @@ export type CeremonyResult<Failure extends string = CeremonyFailure> =
   | { ok: true }
   | { ok: false; reason: Failure };
 
+// Adding a passkey answers with the new one's id; sign-up has none.
+export type RegistrationResult =
+  | { ok: true; credentialId?: string }
+  | { ok: false; reason: RegistrationFailure };
+
 type AuthenticationPath = '/webauthn/authentication' | '/webauthn/step-up';
 type RegistrationPath = '/webauthn/registration' | '/webauthn/signup';
 
@@ -69,7 +74,7 @@ export async function runAuthentication(base: AuthenticationPath): Promise<Cerem
 export async function runRegistration(
   base: RegistrationPath,
   extra: { optionsBody?: object } = {},
-): Promise<CeremonyResult<RegistrationFailure>> {
+): Promise<RegistrationResult> {
   const options = await post(
     `${base}/options`,
     extra.optionsBody ? { body: extra.optionsBody } : undefined,
@@ -93,5 +98,6 @@ export async function runRegistration(
     body: { response: attestation },
   });
   if (verify.response.status === 429) return { ok: false, reason: 'rate-limited' };
-  return verify.response.ok ? { ok: true } : { ok: false, reason: 'rejected' };
+  if (!verify.response.ok) return { ok: false, reason: 'rejected' };
+  return { ok: true, credentialId: (verify.data as { id?: string } | undefined)?.id };
 }

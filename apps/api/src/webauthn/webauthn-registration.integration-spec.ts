@@ -132,6 +132,7 @@ describe('webauthn registration', () => {
         .select()
         .from(webauthnCredential)
         .where(eq(webauthnCredential.credentialId, 'cred-1'));
+      expect((res.body as { id: string }).id).toBe(row.id);
       expect(row.memberId).toBe(fixture.memberId);
       expect(row.deviceName).toBe('Bitwarden');
 
