@@ -62,4 +62,20 @@ describe('useCurrencyColors', () => {
   it('falls back to the palette with no accounts', async () => {
     expect(await colorsFor(['EUR'], [])).toEqual([colorForCurrency('EUR')]);
   });
+
+  it('draws in the accent while the accounts are loading, so no palette color flashes', async () => {
+    apiClient.GET.mockReturnValue(new Promise(() => {}));
+    let colorFor!: ReturnType<typeof useCurrencyColors>;
+    mount(
+      defineComponent({
+        setup() {
+          colorFor = useCurrencyColors();
+          return () => h('div');
+        },
+      }),
+      withGlobalPlugins(),
+    );
+    await flushPromises();
+    expect(colorFor('EUR')).toBe(ACCENT_COLOR);
+  });
 });
