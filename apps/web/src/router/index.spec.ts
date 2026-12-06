@@ -289,7 +289,7 @@ describe('router wide pages', () => {
       .map((route) => route.name)
       .sort();
 
-    expect(wide).toEqual(['operations', 'operations-import']);
+    expect(wide).toEqual(['operations', 'operations-import', 'schedulers']);
   });
 });
 

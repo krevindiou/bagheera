@@ -88,7 +88,7 @@ const routes: RouteRecordRaw[] = [
         name: 'schedulers',
         component: () => import('../pages/schedulers/SchedulersPage.vue'),
         // Same account-name override as operations.
-        meta: { requiresAuth: true, titleKey: 'schedulers.title' },
+        meta: { requiresAuth: true, titleKey: 'schedulers.title', wide: true },
       },
       {
         path: 'reports',
