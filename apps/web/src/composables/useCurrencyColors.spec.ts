@@ -12,12 +12,7 @@ import { useCurrencyColors } from './useCurrencyColors';
 
 const apiClient = asMockedApiClient(realApiClient);
 
-async function colorsFor(currencies: string[], held: string[]) {
-  apiClient.GET.mockResolvedValue({
-    data: held.map((currency, i) => ({ id: `a${i}`, currency })),
-    error: undefined,
-    response: new Response(),
-  });
+async function mountColorFor() {
   let colorFor!: ReturnType<typeof useCurrencyColors>;
   mount(
     defineComponent({
@@ -29,6 +24,16 @@ async function colorsFor(currencies: string[], held: string[]) {
     withGlobalPlugins(),
   );
   await flushPromises();
+  return colorFor;
+}
+
+async function colorsFor(currencies: string[], held: string[]) {
+  apiClient.GET.mockResolvedValue({
+    data: held.map((currency, i) => ({ id: `a${i}`, currency })),
+    error: undefined,
+    response: new Response(),
+  });
+  const colorFor = await mountColorFor();
   return currencies.map((currency) => colorFor(currency));
 }
 
@@ -65,17 +70,7 @@ describe('useCurrencyColors', () => {
 
   it('draws in the accent while the accounts are loading, so no palette color flashes', async () => {
     apiClient.GET.mockReturnValue(new Promise(() => {}));
-    let colorFor!: ReturnType<typeof useCurrencyColors>;
-    mount(
-      defineComponent({
-        setup() {
-          colorFor = useCurrencyColors();
-          return () => h('div');
-        },
-      }),
-      withGlobalPlugins(),
-    );
-    await flushPromises();
+    const colorFor = await mountColorFor();
     expect(colorFor('EUR')).toBe(ACCENT_COLOR);
   });
 
@@ -85,17 +80,7 @@ describe('useCurrencyColors', () => {
       error: { message: 'boom' },
       response: new Response(null, { status: 500 }),
     });
-    let colorFor!: ReturnType<typeof useCurrencyColors>;
-    mount(
-      defineComponent({
-        setup() {
-          colorFor = useCurrencyColors();
-          return () => h('div');
-        },
-      }),
-      withGlobalPlugins(),
-    );
-    await flushPromises();
+    const colorFor = await mountColorFor();
     expect(colorFor('EUR')).toBe(colorForCurrency('EUR'));
   });
 });
