@@ -77,6 +77,7 @@ describe('PasskeysPage', () => {
     apiClient.GET.mockReset();
     apiClient.POST.mockReset();
     apiClient.DELETE.mockReset();
+    apiClient.PATCH.mockReset();
     vi.mocked(startRegistration).mockReset();
     vi.mocked(startAuthentication)
       .mockReset()
@@ -181,6 +182,47 @@ describe('PasskeysPage', () => {
     expect(wrapper.find('#passkey-device-name').attributes('maxlength')).toBe(
       String(FIELD_LIMITS.DEVICE_NAME),
     );
+  });
+
+  it('renames a passkey without a step-up, then reloads the list', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    apiClient.PATCH.mockResolvedValue(jsonResult(200, {}));
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    const input = wrapper.find('tbody input');
+    expect((input.element as HTMLInputElement).value).toBe('MacBook');
+    await input.setValue('  Bitwarden ');
+    await wrapper.find('tbody form').trigger('submit');
+    await flushPromises();
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/webauthn/credentials/{id}', {
+      params: { path: { id: 'p1' } },
+      body: { deviceName: 'Bitwarden' },
+    });
+    expect(postedPaths()).toEqual([]);
+    expect(useToast().toasts[0]?.text).toBe('Passkey renamed');
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+  });
+
+  it('keeps the editor open with an error toast when the rename fails', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    apiClient.PATCH.mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 500 }),
+    });
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    await wrapper.find('tbody input').setValue('Bitwarden');
+    await wrapper.find('tbody form').trigger('submit');
+    await flushPromises();
+
+    expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
+    expect(wrapper.find('tbody input').exists()).toBe(true);
   });
 
   it('steps up first, then registers a passkey end to end and reloads the list', async () => {

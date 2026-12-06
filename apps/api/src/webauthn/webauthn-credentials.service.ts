@@ -50,6 +50,22 @@ export class WebauthnCredentialsService {
     return rows;
   }
 
+  async rename(req: Request, id: string, deviceName: string): Promise<WebauthnCredentialSummary> {
+    const memberId = requireMemberId(req);
+    const [row] = await this.db
+      .update(webauthnCredential)
+      .set({ deviceName })
+      .where(and(eq(webauthnCredential.id, id), eq(webauthnCredential.memberId, memberId)))
+      .returning({
+        id: webauthnCredential.id,
+        deviceName: webauthnCredential.deviceName,
+        createdAt: webauthnCredential.createdAt,
+        lastUsedAt: webauthnCredential.lastUsedAt,
+      });
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
   // Step-up gated and alerted like registration: a hijacked session could
   // otherwise plant its own passkey, then delete the owner's.
   async remove(req: Request, id: string): Promise<void> {

@@ -519,6 +519,9 @@ export default {
       added: 'Clé d’accès ajoutée',
       remove: 'Supprimer',
       removed: 'Clé d’accès supprimée',
+      rename: 'Renommer',
+      save: 'Enregistrer',
+      renamed: 'Clé d’accès renommée',
       confirmRemove:
         'Supprimer la clé d’accès « {name} » ? Vous ne pourrez plus vous connecter avec, et vos autres sessions seront déconnectées.',
       lastPasskeyError:

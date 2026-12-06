@@ -127,6 +127,29 @@ describe('ActivatePage', () => {
     expect(useToast().toasts[0]?.text).toBe('Account created. You are now signed in.');
   });
 
+  it('sends the optional passkey name typed before clicking', async () => {
+    apiClient.POST.mockImplementation(async (path: string) => {
+      if (path === '/webauthn/signup/options') return jsonResult(200, {});
+      if (path === '/webauthn/signup/verify') return jsonResult(200);
+      return jsonResult(404);
+    });
+    vi.mocked(startRegistration).mockResolvedValueOnce(
+      {} as unknown as Awaited<ReturnType<typeof startRegistration>>,
+    );
+    apiClient.GET.mockResolvedValue(jsonResult(200, { email: 'member@example.com' }));
+
+    await router.push({ name: 'activate', query: { key: 'abc123' } });
+    const wrapper = mount(ActivatePage, withGlobalPlugins());
+    await wrapper.vm.$nextTick();
+    await wrapper.find('#passkey-device-name').setValue(' Bitwarden ');
+    await wrapper.find('button.btn-primary').trigger('click');
+    await waitForRouteName(router, 'home');
+
+    expect(apiClient.POST).toHaveBeenCalledWith('/webauthn/signup/verify', {
+      body: { response: {}, deviceName: 'Bitwarden' },
+    });
+  });
+
   it('shows an error toast and redirects to register when the key is rejected', async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(400));
     await router.push({ name: 'activate', query: { key: 'expired' } });

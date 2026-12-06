@@ -76,6 +76,30 @@ async function addPasskey() {
   }
 }
 
+const renamingId = ref<string | null>(null);
+const renameValue = ref('');
+
+function startRename(credential: Credential) {
+  renamingId.value = credential.id;
+  renameValue.value = credential.deviceName ?? '';
+}
+
+async function saveRename(credential: Credential) {
+  const deviceName = renameValue.value.trim();
+  if (!deviceName) return;
+  const { error, response } = await apiClient.PATCH('/webauthn/credentials/{id}', {
+    params: { path: { id: credential.id } },
+    body: { deviceName },
+  });
+  if (!response.ok) {
+    toast(errorMessage(error) ?? t('settings.passkeys.genericError'), 'error');
+    return;
+  }
+  renamingId.value = null;
+  toast(t('settings.passkeys.renamed'), 'success');
+  await reload();
+}
+
 async function removePasskey(credential: Credential) {
   // The button is already disabled in that case — this only guards against
   // the list going stale (e.g. another tab removed a passkey meanwhile).
@@ -170,7 +194,38 @@ function passkeyActionLabel(action: string, credential: Credential): string {
             </thead>
             <tbody>
               <tr v-for="credential in credentials" :key="credential.id">
-                <td>{{ credential.deviceName || $t('settings.passkeys.unnamed') }}</td>
+                <td>
+                  <form
+                    v-if="renamingId === credential.id"
+                    class="d-flex gap-1"
+                    @submit.prevent="saveRename(credential)"
+                    @keydown.esc="renamingId = null"
+                  >
+                    <input
+                      v-model="renameValue"
+                      type="text"
+                      class="form-control form-control-sm"
+                      :aria-label="$t('settings.passkeys.deviceNameLabel')"
+                      :maxlength="FIELD_LIMITS.DEVICE_NAME"
+                      autofocus
+                    />
+                    <IconButton
+                      type="submit"
+                      icon="check"
+                      :disabled="!renameValue.trim()"
+                      :label="$t('settings.passkeys.save')"
+                      :aria-label="passkeyActionLabel($t('settings.passkeys.save'), credential)"
+                    />
+                    <IconButton
+                      icon="close"
+                      :label="$t('common.cancel')"
+                      @click="renamingId = null"
+                    />
+                  </form>
+                  <template v-else>
+                    {{ credential.deviceName || $t('settings.passkeys.unnamed') }}
+                  </template>
+                </td>
                 <td>{{ formatTimestampDate(credential.createdAt) }}</td>
                 <td>
                   {{
@@ -179,7 +234,13 @@ function passkeyActionLabel(action: string, credential: Credential): string {
                       : $t('settings.passkeys.neverUsed')
                   }}
                 </td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
+                  <IconButton
+                    icon="edit"
+                    :label="$t('settings.passkeys.rename')"
+                    :aria-label="passkeyActionLabel($t('settings.passkeys.rename'), credential)"
+                    @click="startRename(credential)"
+                  />
                   <IconButton
                     icon="trash"
                     danger
