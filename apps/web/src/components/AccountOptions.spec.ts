@@ -8,6 +8,22 @@ describe('AccountOptions', () => {
     { label: '', options: [{ value: 'a2', label: 'Orphan' }] },
   ];
 
+  it('renders two groups with the same label side by side', () => {
+    const twins = [
+      { label: 'Chase', options: [{ value: 'a1', label: 'One' }] },
+      { label: 'Chase', options: [{ value: 'a2', label: 'Two' }] },
+    ];
+    const wrapper = mount(
+      {
+        components: { AccountOptions },
+        props: ['groups'],
+        template: '<select><AccountOptions :groups="groups" /></select>',
+      },
+      { props: { groups: twins } },
+    );
+    expect(wrapper.findAll('optgroup')).toHaveLength(2);
+  });
+
   it('renders one optgroup per bank and leaves an unlabelled group loose', () => {
     const wrapper = mount(
       {
