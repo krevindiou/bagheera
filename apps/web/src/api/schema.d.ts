@@ -1236,6 +1236,9 @@ export interface components {
         VerifyRegistrationDto: {
             response: Record<string, never>;
         };
+        RegisteredCredentialDto: {
+            id: string;
+        };
         VerifyAuthenticationDto: {
             response: Record<string, never>;
         };
@@ -2239,7 +2242,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponseDto"];
+                    "application/json": components["schemas"]["RegisteredCredentialDto"];
                 };
             };
         };

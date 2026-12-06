@@ -236,7 +236,7 @@ describe('PasskeysPage', () => {
   });
 
   it('steps up first, then registers a passkey end to end and reloads the list', async () => {
-    mockPost();
+    mockPost({ registrationVerify: jsonResult(200, { id: 'p3' }) });
     vi.mocked(startRegistration).mockResolvedValueOnce(
       {} as unknown as Awaited<ReturnType<typeof startRegistration>>,
     );
