@@ -203,11 +203,11 @@ function passkeyActionLabel(action: string, credential: Credential): string {
                     @keydown.esc="renamingId = null"
                   >
                     <input
+                      ref="renameInput"
                       v-model="renameValue"
                       type="text"
                       class="form-control form-control-sm"
                       :aria-label="$t('settings.passkeys.deviceNameLabel')"
-                      ref="renameInput"
                       :maxlength="FIELD_LIMITS.DEVICE_NAME"
                     />
                     <IconButton
