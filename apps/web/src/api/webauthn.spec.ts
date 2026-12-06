@@ -115,22 +115,19 @@ describe('runAuthentication', () => {
 });
 
 describe('runRegistration', () => {
-  it('sends optionsBody with options and merges verifyBody into verify', async () => {
+  it('sends optionsBody with options and the attestation alone to verify', async () => {
     optionsThen(200);
     vi.mocked(startRegistration).mockResolvedValueOnce(CREDENTIAL as never);
 
     await expect(
-      runRegistration('/webauthn/signup', {
-        optionsBody: { key: 'k' },
-        verifyBody: { deviceName: 'phone' },
-      }),
+      runRegistration('/webauthn/signup', { optionsBody: { key: 'k' } }),
     ).resolves.toEqual({ ok: true });
     expect(apiClient.POST).toHaveBeenNthCalledWith(1, '/webauthn/signup/options', {
       body: { key: 'k' },
     });
     expect(startRegistration).toHaveBeenCalledWith({ optionsJSON: OPTIONS });
     expect(apiClient.POST).toHaveBeenLastCalledWith('/webauthn/signup/verify', {
-      body: { response: CREDENTIAL, deviceName: 'phone' },
+      body: { response: CREDENTIAL },
     });
   });
 

@@ -27,10 +27,13 @@ import { verifyRegistrationResponse } from '@simplewebauthn/server';
 
 const mockVerify = vi.mocked(verifyRegistrationResponse);
 
-function verifiedResult(credentialId: string): VerifiedRegistrationResponse {
+const BITWARDEN_AAGUID = 'd548826e-79b4-db40-a3d8-11116f7e8349';
+
+function verifiedResult(credentialId: string, aaguid?: string): VerifiedRegistrationResponse {
   return {
     verified: true,
     registrationInfo: {
+      aaguid,
       credential: {
         id: credentialId,
         publicKey: new Uint8Array([1, 2, 3, 4]),
@@ -119,10 +122,9 @@ describe('webauthn registration', () => {
       const fixture = await seedSignedInMember(app);
       await steppedUpOptions(fixture);
 
-      mockVerify.mockResolvedValueOnce(verifiedResult('cred-1'));
+      mockVerify.mockResolvedValueOnce(verifiedResult('cred-1', BITWARDEN_AAGUID));
       const res = await fixture.mutate('post', '/webauthn/registration/verify', {
         response: FAKE_RESPONSE,
-        deviceName: 'Test device',
       });
       expect(res.status).toBe(200);
 
@@ -131,7 +133,7 @@ describe('webauthn registration', () => {
         .from(webauthnCredential)
         .where(eq(webauthnCredential.credentialId, 'cred-1'));
       expect(row.memberId).toBe(fixture.memberId);
-      expect(row.deviceName).toBe('Test device');
+      expect(row.deviceName).toBe('Bitwarden');
 
       expect(fakeEmailQueue.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({ to: fixture.email }),

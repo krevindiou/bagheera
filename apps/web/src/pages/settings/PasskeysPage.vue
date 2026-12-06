@@ -47,7 +47,6 @@ const failureMessage: Record<RegistrationFailure, string | null> = {
   rejected: 'settings.passkeys.genericError',
 };
 
-const deviceName = ref('');
 const adding = ref(false);
 
 async function addPasskey() {
@@ -59,18 +58,20 @@ async function addPasskey() {
       return;
     }
 
-    const result = await runRegistration('/webauthn/registration', {
-      verifyBody: { deviceName: deviceName.value.trim() || undefined },
-    });
+    const knownIds = new Set(credentials.value.map((credential) => credential.id));
+    const result = await runRegistration('/webauthn/registration');
     if (!result.ok) {
       const message = failureMessage[result.reason];
       if (message) toast(t(message), 'error');
       return;
     }
 
-    deviceName.value = '';
     toast(t('settings.passkeys.added'), 'success');
     await reload();
+    // The API names it after the authenticator when it can; open the editor
+    // on that name so the member keeps or changes it.
+    const added = credentials.value.find((credential) => !knownIds.has(credential.id));
+    if (added) await startRename(added);
   } finally {
     adding.value = false;
   }
@@ -165,30 +166,15 @@ function passkeyActionLabel(action: string, credential: Credential): string {
     </p>
 
     <div style="max-width: 460px">
-      <div class="d-flex gap-2 align-items-end mb-3">
-        <div class="flex-grow-1">
-          <label class="form-label" for="passkey-device-name">
-            {{ $t('settings.passkeys.deviceNameLabel') }}
-          </label>
-          <input
-            id="passkey-device-name"
-            v-model="deviceName"
-            type="text"
-            class="form-control"
-            :maxlength="FIELD_LIMITS.DEVICE_NAME"
-            :placeholder="$t('settings.passkeys.deviceNamePlaceholder')"
-          />
-        </div>
-        <button
-          type="button"
-          class="btn btn-primary d-inline-flex align-items-center gap-1"
-          :disabled="adding"
-          @click="addPasskey"
-        >
-          <AppIcon name="plus" :size="16" />
-          {{ $t('settings.passkeys.add') }}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="btn btn-primary d-inline-flex align-items-center gap-1 mb-3"
+        :disabled="adding"
+        @click="addPasskey"
+      >
+        <AppIcon name="plus" :size="16" />
+        {{ $t('settings.passkeys.add') }}
+      </button>
 
       <ListState
         :error="credentialsError"

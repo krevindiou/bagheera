@@ -116,7 +116,7 @@ export class WebauthnRegistrationService {
         const locked = await lockMemberAtSessionEpoch(tx, memberId, req.session);
         await tx
           .insert(webauthnCredential)
-          .values(credentialInsertValues(memberId, registrationInfo, dto.deviceName));
+          .values(credentialInsertValues(memberId, registrationInfo));
         return locked;
       });
     } catch (err) {

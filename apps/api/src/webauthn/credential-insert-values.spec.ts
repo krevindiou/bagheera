@@ -3,8 +3,10 @@ import { credentialInsertValues } from './credential-insert-values';
 
 function fakeRegistrationInfo(
   transports?: string[],
+  aaguid = '00000000-0000-0000-0000-000000000000',
 ): NonNullable<VerifiedRegistrationResponse['registrationInfo']> {
   return {
+    aaguid,
     credential: {
       id: 'credential-1',
       publicKey: new Uint8Array([1, 2, 3]),
@@ -26,13 +28,19 @@ describe('credentialInsertValues', () => {
   });
 
   it('base64-encodes the public key and carries the rest through as-is', () => {
-    const values = credentialInsertValues('member-1', fakeRegistrationInfo(), 'My phone');
+    const values = credentialInsertValues('member-1', fakeRegistrationInfo());
     expect(values).toMatchObject({
       memberId: 'member-1',
       credentialId: 'credential-1',
       publicKey: Buffer.from([1, 2, 3]).toString('base64'),
       counter: 0,
-      deviceName: 'My phone',
+      deviceName: null,
     });
+  });
+
+  it('names the credential after a known authenticator AAGUID', () => {
+    const bitwarden = 'd548826e-79b4-db40-a3d8-11116f7e8349';
+    const values = credentialInsertValues('member-1', fakeRegistrationInfo(undefined, bitwarden));
+    expect(values.deviceName).toBe('Bitwarden');
   });
 });

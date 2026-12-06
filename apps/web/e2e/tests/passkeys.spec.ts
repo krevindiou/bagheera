@@ -14,11 +14,15 @@ test('register a second passkey, sign in with it, then remove it', async ({ sign
   await page.goto('/en/settings/passkeys');
   await expect(page.getByRole('cell', { name: 'E2E test device', exact: true })).not.toBeVisible();
 
-  await page
-    .getByLabel(en.settings.passkeys.deviceNameLabel, { exact: true })
-    .fill('E2E test device');
   await page.getByRole('button', { name: en.settings.passkeys.add, exact: true }).click();
   await expect(alertWithText(page, en.settings.passkeys.added)).toBeVisible();
+  // The new passkey's name editor opens by itself (empty: a virtual
+  // authenticator has no known AAGUID).
+  await page
+    .getByRole('textbox', { name: en.settings.passkeys.deviceNameLabel })
+    .fill('E2E test device');
+  await page.getByRole('button', { name: en.settings.passkeys.save, exact: false }).click();
+  await expect(alertWithText(page, en.settings.passkeys.renamed)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'E2E test device', exact: true })).toBeVisible();
 
   await signOut(page);
