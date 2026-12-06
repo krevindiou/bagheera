@@ -201,15 +201,18 @@ const amountLabel = computed(() => {
             >
               {{ choices.methodName(method.id) }}
             </option>
-            <optgroup :label="$t('operations.import.preview.transfers')">
-              <option
-                v-for="option in choices.transferOptions(row)"
-                :key="option.value"
-                :value="option.value"
-              >
+            <optgroup
+              v-for="group in choices.transferOptions(row).banks"
+              :key="group.bank"
+              :label="group.bank"
+            >
+              <option v-for="option in group.options" :key="option.value" :value="option.value">
                 {{ option.label }}
               </option>
             </optgroup>
+            <option :value="choices.transferOptions(row).outside.value">
+              {{ choices.transferOptions(row).outside.label }}
+            </option>
           </select>
           <SuggestionMark
             v-if="row.transferAccountOrigin === 'history' && !choices.transferPicked(row.line)"

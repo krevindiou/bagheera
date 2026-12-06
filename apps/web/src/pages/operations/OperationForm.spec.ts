@@ -271,6 +271,32 @@ describe('OperationForm', () => {
     );
   });
 
+  it('groups the transfer accounts under their bank', async () => {
+    const wrapper = mount(OperationForm, {
+      ...withGlobalPlugins(),
+      props: {
+        accountId: ACCOUNT_CHECKING,
+        categories,
+        paymentMethods,
+        accounts: [
+          ...accounts,
+          { ...accounts[1], id: 'a3', bankId: 'b2', name: 'Savings' },
+          { ...accounts[1], id: 'a4', bankId: 'b1', name: 'Joint' },
+        ],
+        banks: [...banks, { id: 'b2', name: 'Second Bank', closed: false, deleted: false }],
+      },
+    });
+    await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.TRANSFER_DEBIT);
+
+    const groups = wrapper
+      .findAll('#operation-transfer-account optgroup')
+      .map((g) => [g.attributes('label'), g.findAll('option').map((o) => o.text())]);
+    expect(groups).toEqual([
+      ['Chase', ['Chase — Savings', 'Chase — Joint']],
+      ['Second Bank', ['Second Bank — Savings']],
+    ]);
+  });
+
   it('drops the transfer account from the body once switched back to a non-transfer method', async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mountForm();

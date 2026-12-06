@@ -954,11 +954,13 @@ describe('ImportPage', () => {
         return startPreview();
       }
 
-      it('offers the other active accounts of the same currency, in a group of their own', async () => {
+      it('offers the other active accounts of the same currency, in a group per bank', async () => {
         const wrapper = await startTransferPreview();
         const select = methodSelect(wrapper, 'import');
 
-        expect(select.find('optgroup').attributes('label')).toBe('Transfers');
+        expect(select.findAll('optgroup').map((group) => group.attributes('label'))).toEqual([
+          bank.name,
+        ]);
         expect(select.findAll('option').map((option) => option.text())).toEqual([
           'Credit card',
           'Check',
@@ -968,7 +970,8 @@ describe('ImportPage', () => {
         expect(select.findAll('optgroup option')[0].text()).toContain('Savings');
         expect(
           methodSelect(wrapper, 'skipped')
-            .findAll('optgroup option')
+            .findAll('option')
+            .slice(-2)
             .map((option) => option.text()),
         ).toEqual([expect.stringMatching(/^Transfer from .*Savings/), 'Transfer from outside']);
       });
@@ -999,10 +1002,14 @@ describe('ImportPage', () => {
         previewAnswers(transferPreview);
         const wrapper = await startPreview();
 
-        const options = methodSelect(wrapper, 'import')
-          .findAll('optgroup option')
-          .map((option) => option.text());
+        const select = methodSelect(wrapper, 'import');
+        const options = select.findAll('optgroup option').map((option) => option.text());
 
+        expect(select.findAll('optgroup').map((group) => group.attributes('label'))).toEqual([
+          'Alpha Bank',
+          'Chase',
+          'zeta bank',
+        ]);
         expect(options).toEqual([
           expect.stringContaining('Alpha Bank — Avenue'),
           expect.stringContaining('Alpha Bank — Zoo'),
@@ -1010,7 +1017,6 @@ describe('ImportPage', () => {
           expect.stringContaining('Chase — Account 10'),
           expect.stringContaining('Chase — Savings'),
           expect.stringContaining('zeta bank — Main'),
-          'Transfer to outside',
         ]);
       });
 

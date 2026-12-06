@@ -7,7 +7,7 @@ import {
   useCategoriesQuery,
   usePaymentMethodsQuery,
 } from '../../composables/useReferenceQueries';
-import { accountLabel } from '../../domain/accounts';
+import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
 import {
   categoryLabel,
   groupCategories,
@@ -183,19 +183,24 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
     );
   }
 
-  // The transfer entries of the row's list: each account, then an account that
-  // is none of the Member's.
-  function transferOptions(row: PreviewRow): { value: string; label: string }[] {
-    return [
-      ...sortedTransferTargets.value.map((target) => ({
-        value: `${TRANSFER_CHOICE}${target.id}`,
-        label: transferChoiceLabel(row, accountLabel(target, banks.value)),
-      })),
-      {
+  // The transfer entries of the row's list: each account under its bank, then
+  // an account that is none of the Member's.
+  function transferOptions(row: PreviewRow) {
+    return {
+      banks: groupAccountsByBank(sortedTransferTargets.value, banks.value).map(
+        ({ bank, accounts: targets }) => ({
+          bank,
+          options: targets.map((target) => ({
+            value: `${TRANSFER_CHOICE}${target.id}`,
+            label: transferChoiceLabel(row, accountLabel(target, banks.value)),
+          })),
+        }),
+      ),
+      outside: {
         value: `${TRANSFER_CHOICE}${OUTSIDE_ACCOUNT}`,
         label: transferChoiceLabel(row, null),
       },
-    ];
+    };
   }
 
   function methodName(id: string): string {
