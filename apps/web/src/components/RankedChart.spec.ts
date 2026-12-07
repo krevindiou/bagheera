@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { Bar } from 'vue-chartjs';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
-import RankedChart, { type RankedChartFacet } from './RankedChart.vue';
+import RankedChart from './RankedChart.vue';
+import type { RankedChartFacet } from './rankedChart.types';
 
 describe('RankedChart', () => {
   it('renders nothing when every facet is empty', () => {

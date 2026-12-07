@@ -13,10 +13,10 @@ import {
   type ChartOptions,
   type TooltipItem,
 } from 'chart.js';
-import type { PeriodGrouping } from '@bagheera/reference-data';
 import { formatDisplayMoney } from '../domain/money';
 import { formatPeriodLabel } from './periodLabel';
 import type { Locale } from '../i18n/locales';
+import type { RankedChartBar, RankedChartFacet } from './rankedChart.types';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip);
 
@@ -31,38 +31,6 @@ function emphasizeZero(ctx: { tick: { value: number } }): string {
 function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
   return ctx.tick.value === 0 ? 2 : 1;
 }
-
-export interface RankedChartBar {
-  label: string;
-  // Decimal amount: credit positive, debit negative, diverging from zero.
-  value: number;
-  color: string;
-}
-
-export interface RankedChartStackedPoint {
-  period: string;
-  value: number;
-}
-
-export interface RankedChartStackedSeries {
-  label: string;
-  color: string;
-  // Signed like RankedChartBar.value: Chart.js stacks negatives downward.
-  points: RankedChartStackedPoint[];
-}
-
-// One diverging chart per currency. A single period renders as horizontal
-// ranked bars ('snapshot'); several as bars stacked over time ('temporal'),
-// with the ranking as fixed segments. toDistributionFacets picks the kind.
-export type RankedChartFacet =
-  | { kind: 'snapshot'; title: string; currency: string; bars: RankedChartBar[] }
-  | {
-      kind: 'temporal';
-      title: string;
-      currency: string;
-      periodGrouping: PeriodGrouping;
-      series: RankedChartStackedSeries[];
-    };
 
 // `reportTitle`: this component only sees per-currency facets, not the
 // report itself, so the caller passes its title in for the aria-label.

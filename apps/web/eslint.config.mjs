@@ -53,9 +53,11 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    // ESLint can't see through .vue imports or Vite's env typing (vue-tsc
-    // does, and `pnpm build` runs it), so these resolve to `any`/error
-    // types and would flag correct code.
+    // ESLint can't resolve .vue imports (vue-tsc does, and `pnpm build` runs
+    // it), so types from them become `any` in .vue files, in specs that mount
+    // components and in main.ts (imports App.vue); other .ts files stay
+    // checked, as in the API.
+    files: ['**/*.vue', '**/*.spec.ts', 'src/main.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
