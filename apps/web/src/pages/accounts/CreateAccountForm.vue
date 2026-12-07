@@ -70,7 +70,7 @@ const onSubmit = handleSubmit(async (values) => {
       body: {
         name: values.name,
         bankId: props.account.bankId,
-        currency: props.account.currency as CurrencyCode,
+        currency: props.account.currency,
       },
     });
     if (!response.ok) {

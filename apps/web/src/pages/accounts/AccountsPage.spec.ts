@@ -41,7 +41,7 @@ const account = (
   id: string,
   bankId: string,
   name: string,
-  currency = 'USD',
+  currency: Account['currency'] = 'USD',
   closed = false,
   deleted = false,
   balance = 0,

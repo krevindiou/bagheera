@@ -8,7 +8,12 @@ const bank = (id: string, closed = false): Bank => ({
   closed,
   deleted: false,
 });
-const account = (id: string, bankId: string, currency: string, closed = false): Account => ({
+const account = (
+  id: string,
+  bankId: string,
+  currency: Account['currency'],
+  closed = false,
+): Account => ({
   id,
   bankId,
   name: `Account ${id}`,
