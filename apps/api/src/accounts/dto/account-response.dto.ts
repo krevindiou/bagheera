@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { CURRENCY_CODES } from '../../common/currency';
 import { AxisBoundsDto, ChartPointDto } from '../../common/dto/chart-response.dto';
 import type { Assert, SameKeys } from '../../common/dto/same-keys';
 import type { account } from '../../db/schema';
@@ -6,6 +8,7 @@ export class AccountDto {
   id!: string;
   bankId!: string;
   name!: string;
+  @ApiProperty({ enum: CURRENCY_CODES })
   currency!: string;
   closed!: boolean;
   deleted!: boolean;
@@ -30,6 +33,7 @@ export class AccountBalanceDto {
 }
 
 export class AccountChartDto {
+  @ApiProperty({ enum: CURRENCY_CODES })
   currency!: string;
   axisBounds!: AxisBoundsDto | null;
   points!: ChartPointDto[];
