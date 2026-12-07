@@ -7,7 +7,7 @@
 # Pinned by digest so a floated `node:26-alpine` retag can't silently
 # change what this builds against; Renovate's docker:pinDigests preset
 # (renovate.json) keeps this current as the tag moves.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS deps
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS deps
 # Node 25+ no longer bundles corepack. Installed from a lockfile (integrity
 # hashes) rather than `npm install -g`, so the version is pinned by hash.
 COPY docker/corepack/package.json docker/corepack/package-lock.json /opt/corepack/
