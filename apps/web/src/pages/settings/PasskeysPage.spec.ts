@@ -235,6 +235,77 @@ describe('PasskeysPage', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
   });
 
+  it('closes the editor on Escape or Cancel without saving', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    await wrapper.find('tbody form').trigger('keydown.esc');
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    await wrapper.find('tbody form button[title="Cancel"]').trigger('click');
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+    expect(apiClient.PATCH).not.toHaveBeenCalled();
+  });
+
+  it('opens the editor empty for an unnamed passkey and refuses a blank name', async () => {
+    mockCredentials([{ ...TWO_PASSKEYS[0], deviceName: null }, TWO_PASSKEYS[1]]);
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button[title="Rename"]').trigger('click');
+    const input = wrapper.get('tbody input');
+    expect((input.element as HTMLInputElement).value).toBe('');
+    await input.setValue('   ');
+    await wrapper.find('tbody form').trigger('submit');
+    await flushPromises();
+
+    expect(apiClient.PATCH).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 404])(
+    "keeps another row's editor open when a rename answering %i arrives late",
+    async (status) => {
+      mockCredentials(TWO_PASSKEYS);
+      let answer!: (value: unknown) => void;
+      apiClient.PATCH.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const wrapper = mount(PasskeysPage, withGlobalPlugins());
+      await flushPromises();
+
+      const renameButtons = () => wrapper.findAll('button[title="Rename"]');
+      await renameButtons()[0].trigger('click');
+      await wrapper.find('tbody form').trigger('submit');
+      await wrapper.find('tbody form button[title="Cancel"]').trigger('click');
+      await renameButtons()[1].trigger('click');
+      await wrapper.get('tbody input').setValue('Typed meanwhile');
+
+      answer({ data: {}, error: undefined, response: new Response(null, { status }) });
+      await flushPromises();
+
+      expect((wrapper.get('tbody input').element as HTMLInputElement).value).toBe(
+        'Typed meanwhile',
+      );
+    },
+  );
+
+  it('opens no editor when the added passkey is missing from the reloaded list', async () => {
+    mockPost({ registrationVerify: jsonResult(200, {}) });
+    vi.mocked(startRegistration).mockResolvedValueOnce(
+      {} as unknown as Awaited<ReturnType<typeof startRegistration>>,
+    );
+    mockCredentials([TWO_PASSKEYS[0]]);
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    await wrapper.find('button.btn-primary').trigger('click');
+    await flushPromises();
+
+    expect(useToast().toasts[0]?.text).toBe('Passkey added');
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+  });
+
   it('steps up first, then registers a passkey end to end and reloads the list', async () => {
     mockPost({ registrationVerify: jsonResult(200, { id: 'p3' }) });
     vi.mocked(startRegistration).mockResolvedValueOnce(
