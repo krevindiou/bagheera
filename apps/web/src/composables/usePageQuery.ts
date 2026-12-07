@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 // A ?page= query param that isn't a positive integer behaves like page 1.
 function pageFromQuery(raw: unknown): number {
-  const value = Array.isArray(raw) ? raw[0] : raw;
+  const value: unknown = Array.isArray(raw) ? raw[0] : raw;
   const parsed = typeof value === 'string' ? Number(value) : NaN;
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
 }

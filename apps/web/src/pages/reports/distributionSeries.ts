@@ -6,7 +6,7 @@ import type {
   RankedChartBar,
   RankedChartFacet,
   RankedChartStackedSeries,
-} from '../../components/RankedChart.vue';
+} from '../../components/rankedChart.types';
 import type { ReportDistribution, ReportDistributionLabelSeries } from './reports.types';
 
 // Neutral and outside the palette: "Other" isn't a real label. Still 3:1
