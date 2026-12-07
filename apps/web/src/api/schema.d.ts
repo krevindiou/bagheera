@@ -1234,13 +1234,17 @@ export interface components {
             deletedCount: number;
         };
         VerifyRegistrationDto: {
-            response: Record<string, never>;
+            response: {
+                [key: string]: unknown;
+            };
         };
         RegisteredCredentialDto: {
             id: string;
         };
         VerifyAuthenticationDto: {
-            response: Record<string, never>;
+            response: {
+                [key: string]: unknown;
+            };
         };
         WebauthnCredentialSummaryDto: {
             id: string;
@@ -2222,7 +2226,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -2264,7 +2270,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -2375,7 +2383,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -2417,7 +2427,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

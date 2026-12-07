@@ -1,5 +1,6 @@
 import { MessageResponseDto } from '../common/dto/message-response.dto';
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import { ApiOkResponse } from '@nestjs/swagger';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server';
 import type { Request } from 'express';
 import { RateLimit } from '../security/rate-limit.decorator';
@@ -16,6 +17,8 @@ export class WebauthnSignupController {
 
   @Post('options')
   @HttpCode(200)
+  // Free-form: Swagger can't describe @simplewebauthn's options type.
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } })
   @RateLimit({ points: 5, durationSeconds: 60, identifierField: 'key' })
   async options(
     @Req() req: Request,
