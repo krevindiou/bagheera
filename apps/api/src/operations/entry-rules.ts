@@ -19,12 +19,14 @@ export const OPENING_BALANCE_PAYMENT_METHOD_ID: string = PAYMENT_METHOD_ID.INITI
 // Rules shared by operations and schedulers, which are both "an entry on an
 // account with a type, a payment method and a category".
 
-// Required to create, edit, reconcile or delete an entry: one on a closed
-// account or bank stays listable-only.
-export function requireFullyActive(row: {
+type AccountBankRow = {
   account: { closed: boolean; deleted: boolean };
   bank: { closed: boolean; deleted: boolean };
-}): void {
+};
+
+// Required to create, edit, reconcile or delete an entry: one on a closed
+// account or bank stays listable-only.
+export function requireFullyActive(row: AccountBankRow): void {
   if (!isFullyActive(row.account, row.bank)) {
     throw new BusinessError(
       HttpStatus.UNPROCESSABLE_ENTITY,
@@ -96,10 +98,7 @@ export function transferAccountIdFor(
 export async function requireFullyActiveLocked(
   tx: Executor,
   accountId: AccountId,
-): Promise<{
-  account: { closed: boolean; deleted: boolean };
-  bank: { closed: boolean; deleted: boolean };
-}> {
+): Promise<AccountBankRow> {
   const [row] = await tx
     .select({ account, bank })
     .from(account)
@@ -111,13 +110,7 @@ export async function requireFullyActiveLocked(
     throw new BusinessError(HttpStatus.NOT_FOUND, 'account_not_found', 'Account not found.');
   }
 
-  if (!isFullyActive(row.account, row.bank)) {
-    throw new BusinessError(
-      HttpStatus.UNPROCESSABLE_ENTITY,
-      'account_not_active',
-      'Account is not active.',
-    );
-  }
+  requireFullyActive(row);
 
   return row;
 }
