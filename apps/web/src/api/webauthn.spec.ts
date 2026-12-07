@@ -143,6 +143,16 @@ describe('runRegistration', () => {
     });
   });
 
+  it('returns no credential id when the verify answer has none (sign-up)', async () => {
+    apiClient.POST.mockImplementation(async (path: string) =>
+      path.endsWith('/options') ? jsonResult(200, OPTIONS) : jsonResult(200, { message: 'ok' }),
+    );
+    vi.mocked(startRegistration).mockResolvedValueOnce(CREDENTIAL as never);
+
+    const result = await runRegistration('/webauthn/signup', { optionsBody: { key: 'k' } });
+    expect(result).toStrictEqual({ ok: true, credentialId: undefined });
+  });
+
   it('posts options without a body when none is given', async () => {
     optionsThen(200);
     vi.mocked(startRegistration).mockResolvedValueOnce(CREDENTIAL as never);
