@@ -4,6 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import { apiClient } from './client';
+import type { components } from './schema';
 
 // `rejected` is the server refusing; `prompt-failed` is the browser or
 // authenticator failing locally, which leaves the server-side state intact.
@@ -22,15 +23,6 @@ export type RegistrationResult =
 type AuthenticationPath = '/webauthn/authentication' | '/webauthn/step-up';
 type RegistrationPath = '/webauthn/registration' | '/webauthn/signup';
 
-// Swagger can't describe @simplewebauthn's types, so the generated client
-// has these bodies and responses untyped; the casts stay here. The path
-// unions above keep callers type-checked.
-type LooseResult = { data?: unknown; response: Response };
-const post = apiClient.POST as unknown as (
-  path: string,
-  init?: { body: unknown },
-) => Promise<LooseResult>;
-
 function errorName(error: unknown): unknown {
   return typeof error === 'object' && error !== null && 'name' in error ? error.name : undefined;
 }
@@ -48,20 +40,21 @@ function promptFailure(error: unknown): 'cancelled' | 'prompt-failed' {
  * POST `<base>/options` → passkey prompt → POST `<base>/verify`.
  */
 export async function runAuthentication(base: AuthenticationPath): Promise<CeremonyResult> {
-  const options = await post(`${base}/options`);
+  const options = await apiClient.POST(`${base}/options`);
   if (options.response.status === 429) return { ok: false, reason: 'rate-limited' };
   if (!options.response.ok || !options.data) return { ok: false, reason: 'rejected' };
 
   let assertion;
   try {
     assertion = await startAuthentication({
-      optionsJSON: options.data as PublicKeyCredentialRequestOptionsJSON,
+      optionsJSON: options.data as unknown as PublicKeyCredentialRequestOptionsJSON,
     });
   } catch (error) {
     return { ok: false, reason: promptFailure(error) };
   }
 
-  const verify = await post(`${base}/verify`, { body: { response: assertion } });
+  // Spread: the free-form body type's index signature rejects an interface.
+  const verify = await apiClient.POST(`${base}/verify`, { body: { response: { ...assertion } } });
   if (verify.response.status === 429) return { ok: false, reason: 'rate-limited' };
   return verify.response.ok ? { ok: true } : { ok: false, reason: 'rejected' };
 }
@@ -73,9 +66,9 @@ export async function runAuthentication(base: AuthenticationPath): Promise<Cerem
  */
 export async function runRegistration(
   base: RegistrationPath,
-  extra: { optionsBody?: object } = {},
+  extra: { optionsBody?: components['schemas']['SignupOptionsDto'] } = {},
 ): Promise<RegistrationResult> {
-  const options = await post(
+  const options = await apiClient.POST(
     `${base}/options`,
     extra.optionsBody ? { body: extra.optionsBody } : undefined,
   );
@@ -85,7 +78,7 @@ export async function runRegistration(
   let attestation;
   try {
     attestation = await startRegistration({
-      optionsJSON: options.data as PublicKeyCredentialCreationOptionsJSON,
+      optionsJSON: options.data as unknown as PublicKeyCredentialCreationOptionsJSON,
     });
   } catch (error) {
     // The authenticator matched the options' excludeCredentials.
@@ -94,10 +87,13 @@ export async function runRegistration(
     return { ok: false, reason: promptFailure(error) };
   }
 
-  const verify = await post(`${base}/verify`, {
-    body: { response: attestation },
+  const verify = await apiClient.POST(`${base}/verify`, {
+    body: { response: { ...attestation } },
   });
   if (verify.response.status === 429) return { ok: false, reason: 'rate-limited' };
   if (!verify.response.ok) return { ok: false, reason: 'rejected' };
-  return { ok: true, credentialId: (verify.data as { id?: string } | undefined)?.id };
+  return {
+    ok: true,
+    credentialId: verify.data && 'id' in verify.data ? verify.data.id : undefined,
+  };
 }
