@@ -1,7 +1,7 @@
 import type { Redis as IORedis } from 'ioredis';
 
 /**
- * connect-redis 10 only speaks node-redis's client API; this exposes the
+ * connect-redis (11) only speaks node-redis's client API; this exposes the
  * handful of calls it makes (see its dist/connect-redis.js) on top of the
  * shared ioredis client, so sessions don't need a second Valkey library.
  * Revisit when upgrading connect-redis: any new client call it makes has
