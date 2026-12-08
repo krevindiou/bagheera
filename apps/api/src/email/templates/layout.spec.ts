@@ -1,4 +1,4 @@
-import { emailButton, renderEmailLayout } from './layout';
+import { emailButton, renderEmailLayout } from './layout.js';
 
 describe('email/templates/layout', () => {
   describe('renderEmailLayout', () => {

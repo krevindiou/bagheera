@@ -1,13 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { BusinessError } from '../../common/filters/business-error';
+import { BusinessError } from '../../common/filters/business-error.js';
 import {
   OfxFormatError,
   OfxLimitError,
   OfxStatementError,
   parseOfx,
   type OfxStatement,
-} from './ofx';
+} from './ofx.js';
 
 export function invalidFile(message: string): BusinessError {
   return new BusinessError(HttpStatus.BAD_REQUEST, 'import_file_invalid', message);

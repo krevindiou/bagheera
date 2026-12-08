@@ -1,6 +1,6 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
-import { LOG_REDACT_PATHS } from './redact-paths';
+import { LOG_REDACT_PATHS } from './redact-paths.js';
 
 describe('LOG_REDACT_PATHS', () => {
   it('removes credentials and the CSRF token from a logged request', () => {

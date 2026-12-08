@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { WebauthnCredentialsService } from './webauthn-credentials.service';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
-import { WebauthnCredentialSummaryDto } from './dto/webauthn-credential-response.dto';
-import { RenameCredentialDto } from './dto/rename-credential.dto';
+import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { WebauthnCredentialsService } from './webauthn-credentials.service.js';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
+import { WebauthnCredentialSummaryDto } from './dto/webauthn-credential-response.dto.js';
+import { RenameCredentialDto } from './dto/rename-credential.dto.js';
 
 // Signed-in only; removal also consumes a step-up proof. Renaming doesn't: a
 // label grants nothing.

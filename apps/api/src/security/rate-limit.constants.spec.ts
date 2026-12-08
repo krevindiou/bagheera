@@ -1,4 +1,4 @@
-import { ipPointsFor } from './rate-limit.constants';
+import { ipPointsFor } from './rate-limit.constants.js';
 
 describe('ipPointsFor', () => {
   it('uses the explicit ipPoints override when given, ignoring identifierField/points', () => {

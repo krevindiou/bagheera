@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { eq } from 'drizzle-orm';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { insertAccount, insertBank, insertMember } from '../../test-support/db-fixtures';
-import { bank } from './bank';
-import { member } from './member';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { insertAccount, insertBank, insertMember } from '../../test-support/db-fixtures.js';
+import { bank } from './bank.js';
+import { member } from './member.js';
 
 describe('bank/account schema', () => {
   let app: INestApplication<Server>;

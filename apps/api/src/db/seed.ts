@@ -2,8 +2,8 @@ import 'dotenv/config';
 import { and, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { category, paymentMethod } from './schema';
-import { categorySeeds, paymentMethodSeeds, CategorySeed } from './seed-data';
+import { category, paymentMethod } from './schema/index.js';
+import { categorySeeds, paymentMethodSeeds, CategorySeed } from './seed-data.js';
 
 type Db = ReturnType<typeof drizzle>;
 
@@ -66,7 +66,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   main().catch((err) => {
     console.error(err);
     process.exitCode = 1;

@@ -2,12 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { asc, eq } from 'drizzle-orm';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { toMinorUnits } from '../../common/money';
-import { operation } from '../../db/schema';
-import { PAYMENT_METHOD_ID } from '../../db/seed-data';
-import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { categoryIdsOfType } from '../../test-support/db-fixtures';
+import { toMinorUnits } from '../../common/money.js';
+import { operation } from '../../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../../db/seed-data.js';
+import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { categoryIdsOfType } from '../../test-support/db-fixtures.js';
 import {
   FILE,
   NO_CHANGES,
@@ -15,7 +15,7 @@ import {
   confirmImport,
   createAccount,
   startImport,
-} from '../../test-support/import-fixtures';
+} from '../../test-support/import-fixtures.js';
 
 describe('bank file import: preview', () => {
   let app: INestApplication<Server>;

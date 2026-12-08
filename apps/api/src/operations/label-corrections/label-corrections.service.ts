@@ -2,11 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { DRIZZLE } from '../../db/db.constants';
-import { labelCorrection } from '../../db/schema';
-import { AuditService } from '../../security/audit.service';
-import { MemberId } from '../../security/ids';
-import { LabelCorrectionListDto } from './label-corrections.dto';
+import { DRIZZLE } from '../../db/db.constants.js';
+import { labelCorrection } from '../../db/schema/index.js';
+import { AuditService } from '../../security/audit.service.js';
+import { MemberId } from '../../security/ids.js';
+import { LabelCorrectionListDto } from './label-corrections.dto.js';
 
 /**
  * A Member's remembered label corrections. They are created by an

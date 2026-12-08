@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { MemberId } from '../security/ids';
-import { DRIZZLE } from '../db/db.constants';
-import { report, reportAccount, reportCategory } from '../db/schema';
-import { AuditService } from '../security/audit.service';
-import { OwnershipService } from '../security/ownership.service';
+import { MemberId } from '../security/ids.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { report, reportAccount, reportCategory } from '../db/schema/index.js';
+import { AuditService } from '../security/audit.service.js';
+import { OwnershipService } from '../security/ownership.service.js';
 
 /** Batch delete; foreign or unknown ids are silently dropped. */
 @Injectable()

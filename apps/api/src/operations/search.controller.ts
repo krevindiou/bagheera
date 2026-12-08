@@ -1,14 +1,14 @@
 import { Body, Controller, Delete, HttpCode, Post, Query } from '@nestjs/common';
-import { PageQueryDto } from '../common/dto/page-query.dto';
-import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe';
-import { MEMBER_SEARCH_LIMIT } from '../security/rate-limit.constants';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { SearchOperationsDto } from './dto/search-operations.dto';
-import { OperationSearchService } from './search.service';
-import { CurrentMember } from '../session/current-member.decorator';
-import type { MemberId } from '../security/ids';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
-import { OperationListDto } from './dto/operation-response.dto';
+import { PageQueryDto } from '../common/dto/page-query.dto.js';
+import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe.js';
+import { MEMBER_SEARCH_LIMIT } from '../security/rate-limit.constants.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { SearchOperationsDto } from './dto/search-operations.dto.js';
+import { OperationSearchService } from './search.service.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
+import { OperationListDto } from './dto/operation-response.dto.js';
 
 // The member+account's remembered search: POST sets it (and returns its
 // first page), DELETE clears it. Listing itself is GET /operations, which

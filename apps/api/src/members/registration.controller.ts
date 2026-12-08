@@ -1,12 +1,12 @@
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { REGISTRATION_LIMIT } from '../security/rate-limit.constants';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { Public } from '../session/public.decorator';
-import { RegisterDto } from './dto/register.dto';
-import { RegistrationService } from './registration.service';
-import { clientIp } from '../common/client-ip.decorator';
+import { REGISTRATION_LIMIT } from '../security/rate-limit.constants.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { Public } from '../session/public.decorator.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { RegistrationService } from './registration.service.js';
+import { clientIp } from '../common/client-ip.decorator.js';
 
 @Controller('members')
 @Public()

@@ -2,9 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { member, securityEvent } from '../db/schema';
-import { seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
+import { member, securityEvent } from '../db/schema/index.js';
+import { seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
 describe('GET /auth/me', () => {
   let app: INestApplication<Server>;

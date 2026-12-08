@@ -6,27 +6,27 @@ import type {
 } from '@simplewebauthn/server';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
-import { isUniqueViolation } from '../db/pg-errors';
-import { member, webauthnCredential } from '../db/schema';
-import { AuditService } from '../security/audit.service';
-import { CryptoService } from '../security/crypto.service';
-import { storeChallenge, takeChallenge } from '../session/challenge';
-import { recordSessionClient } from '../session/record-session-client';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { SessionRotationService } from '../session/session-rotation.service';
-import { SingleUseStore } from '../session/single-use-store';
-import { findMemberByEmail } from '../members/find-member-by-email';
-import { parseSignupToken } from '../members/signup-token';
-import { buildRegistrationOptions } from './build-registration-options';
-import { credentialInsertValues } from './credential-insert-values';
-import { SignupOptionsDto } from './dto/signup-options.dto';
-import { VerifyRegistrationDto } from './dto/verify-registration.dto';
-import { rpConfig } from './rp-config';
-import { verificationFailureReason } from './verification-failure';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
-import { clientIp } from '../common/client-ip.decorator';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { isUniqueViolation } from '../db/pg-errors.js';
+import { member, webauthnCredential } from '../db/schema/index.js';
+import { AuditService } from '../security/audit.service.js';
+import { CryptoService } from '../security/crypto.service.js';
+import { storeChallenge, takeChallenge } from '../session/challenge.js';
+import { recordSessionClient } from '../session/record-session-client.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { SessionRotationService } from '../session/session-rotation.service.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import { findMemberByEmail } from '../members/find-member-by-email.js';
+import { parseSignupToken } from '../members/signup-token.js';
+import { buildRegistrationOptions } from './build-registration-options.js';
+import { credentialInsertValues } from './credential-insert-values.js';
+import { SignupOptionsDto } from './dto/signup-options.dto.js';
+import { VerifyRegistrationDto } from './dto/verify-registration.dto.js';
+import { rpConfig } from './rp-config.js';
+import { verificationFailureReason } from './verification-failure.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
+import { clientIp } from '../common/client-ip.decorator.js';
 
 // One generic error for an invalid/expired key, a registered email and an
 // attestation failure alike.

@@ -4,7 +4,7 @@
 
 import type { PeriodGrouping } from '@bagheera/reference-data';
 
-import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date';
+import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date.js';
 
 export type BucketGrouping = Exclude<PeriodGrouping, 'all'>;
 

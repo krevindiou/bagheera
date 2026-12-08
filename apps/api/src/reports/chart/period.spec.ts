@@ -1,5 +1,5 @@
-import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date';
-import { addMonths, fillPeriodGaps, MAX_PERIODS, nextPeriodStart, periodStart } from './period';
+import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date.js';
+import { addMonths, fillPeriodGaps, MAX_PERIODS, nextPeriodStart, periodStart } from './period.js';
 
 describe('periodStart', () => {
   it('floors a date to the first of its month', () => {

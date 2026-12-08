@@ -1,9 +1,9 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { findMemberByEmail } from './find-member-by-email';
-import { raceSafeUniqueEmail } from './race-safe-unique-email';
+import { findMemberByEmail } from './find-member-by-email.js';
+import { raceSafeUniqueEmail } from './race-safe-unique-email.js';
 import { vi } from 'vitest';
 
-vi.mock('./find-member-by-email', () => ({ findMemberByEmail: vi.fn() }));
+vi.mock('./find-member-by-email.js', () => ({ findMemberByEmail: vi.fn() }));
 
 const db = {} as NodePgDatabase;
 

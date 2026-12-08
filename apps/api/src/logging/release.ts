@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // The root package.json, copied here by docker/Dockerfile.api's runtime stage.
-const RELEASE_FILE = join(__dirname, '../../release.json');
+const RELEASE_FILE = join(import.meta.dirname, '../../release.json');
 
 /** The Sentry release of this build; none outside the production image. */
 export function readRelease(file: string = RELEASE_FILE): string | undefined {

@@ -3,7 +3,7 @@ import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainer
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import { seedDatabase } from '../src/db/seed';
+import { seedDatabase } from '../src/db/seed.js';
 
 // Real Postgres/Valkey, started once for the whole `pnpm test:integration`
 // run.

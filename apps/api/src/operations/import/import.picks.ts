@@ -1,11 +1,11 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../../common/filters/business-error';
-import { DRIZZLE } from '../../db/db.constants';
-import { MemberId } from '../../security/ids';
-import { TransferService } from '../transfer.service';
-import { ImportHistory } from './import.history';
-import type { RowOutcome } from './rows/types';
+import { BusinessError } from '../../common/filters/business-error.js';
+import { DRIZZLE } from '../../db/db.constants.js';
+import { MemberId } from '../../security/ids.js';
+import { TransferService } from '../transfer.service.js';
+import { ImportHistory } from './import.history.js';
+import type { RowOutcome } from './rows/types.js';
 
 /** Checks what the Member picked in the preview against the rows it applies to. */
 @Injectable()

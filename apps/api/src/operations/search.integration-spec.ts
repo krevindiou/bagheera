@@ -1,10 +1,10 @@
 import type { EntryType } from '@bagheera/reference-data';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { categoryIdOfType } from '../test-support/db-fixtures';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { categoryIdOfType } from '../test-support/db-fixtures.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

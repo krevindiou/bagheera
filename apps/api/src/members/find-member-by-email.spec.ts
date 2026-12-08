@@ -1,5 +1,5 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { findMemberByEmail } from './find-member-by-email';
+import { findMemberByEmail } from './find-member-by-email.js';
 import { vi } from 'vitest';
 
 function fakeDb(rows: unknown[]): NodePgDatabase {

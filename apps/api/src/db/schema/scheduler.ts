@@ -13,12 +13,12 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { MinorUnits } from '../../common/money';
-import { account } from './account';
-import { category } from './category';
-import { frequencyUnitEnum } from './enums';
-import { uuidPk } from './id';
-import { paymentMethod } from './payment-method';
+import { MinorUnits } from '../../common/money.js';
+import { account } from './account.js';
+import { category } from './category.js';
+import { frequencyUnitEnum } from './enums.js';
+import { uuidPk } from './id.js';
+import { paymentMethod } from './payment-method.js';
 
 // Same operation-like fields (value date = first occurrence) plus recurrence
 // config. Mirrors Operation's debit/credit exclusivity CHECK.

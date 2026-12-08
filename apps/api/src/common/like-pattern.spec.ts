@@ -3,7 +3,7 @@
 // oxlint-disable-next-line no-restricted-imports
 import { ilike } from 'drizzle-orm';
 import { vi } from 'vitest';
-import { ilikeContains } from './like-pattern';
+import { ilikeContains } from './like-pattern.js';
 
 vi.mock('drizzle-orm', async () => {
   const actual = await vi.importActual<typeof import('drizzle-orm')>('drizzle-orm');

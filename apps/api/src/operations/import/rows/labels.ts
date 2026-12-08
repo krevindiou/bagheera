@@ -1,7 +1,7 @@
 import { FIELD_LIMITS, IMPORT_LIMITS } from '@bagheera/reference-data';
-import type { OfxRow } from '../ofx';
-import { withoutLeadingMethod } from './payment-method-wording';
-import type { InvalidReason, LabelOrigin } from './types';
+import type { OfxRow } from '../ofx.js';
+import { withoutLeadingMethod } from './payment-method-wording.js';
+import type { InvalidReason, LabelOrigin } from './types.js';
 
 // What the Member did to the labels in the preview.
 export interface LabelChange {

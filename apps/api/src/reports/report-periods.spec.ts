@@ -1,5 +1,5 @@
 import { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { currentYearStart, periodExpr } from './report-periods';
+import { currentYearStart, periodExpr } from './report-periods.js';
 
 describe('periodExpr', () => {
   it("emits a plain SQL null for the 'all' grouping, without touching the column", () => {

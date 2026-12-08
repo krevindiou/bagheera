@@ -1,7 +1,7 @@
 import { boolean, index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { bank } from './bank';
-import { uuidPk } from './id';
+import { bank } from './bank.js';
+import { uuidPk } from './id.js';
 
 // Bank and currency are immutable after creation (enforced by
 // AccountService, not the schema).

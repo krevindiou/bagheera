@@ -1,4 +1,4 @@
-import { categorize } from './error-response';
+import { categorize } from './error-response.js';
 
 describe('categorize', () => {
   it('maps 400 to validation_error', () => {

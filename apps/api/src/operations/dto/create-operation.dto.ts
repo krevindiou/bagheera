@@ -1,5 +1,10 @@
 import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
-import { AmountField, NotesField, ThirdPartyField, ValueDateField } from '../../common/dto-fields';
+import {
+  AmountField,
+  NotesField,
+  ThirdPartyField,
+  ValueDateField,
+} from '../../common/dto-fields.js';
 import { ENTRY_TYPES, type EntryType } from '@bagheera/reference-data';
 
 export class CreateOperationDto {

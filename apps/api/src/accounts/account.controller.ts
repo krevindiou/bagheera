@@ -1,20 +1,20 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ParseUuidV7Pipe, ParseUuidV7PipeOptional } from '../common/parse-uuid-v7.pipe';
-import { MEMBER_WRITE_LIMIT } from '../security/rate-limit.constants';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { AccountService } from './account.service';
-import { CreateAccountDto } from './dto/create-account.dto';
-import { UpdateAccountDto } from './dto/update-account.dto';
-import { CurrentMember } from '../session/current-member.decorator';
-import type { MemberId } from '../security/ids';
-import { ClientIp } from '../common/client-ip.decorator';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { ParseUuidV7Pipe, ParseUuidV7PipeOptional } from '../common/parse-uuid-v7.pipe.js';
+import { MEMBER_WRITE_LIMIT } from '../security/rate-limit.constants.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { AccountService } from './account.service.js';
+import { CreateAccountDto } from './dto/create-account.dto.js';
+import { UpdateAccountDto } from './dto/update-account.dto.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { ClientIp } from '../common/client-ip.decorator.js';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import {
   AccountBalanceDto,
   AccountChartDto,
   AccountSavedResponseDto,
   AccountWithBalanceDto,
-} from './dto/account-response.dto';
+} from './dto/account-response.dto.js';
 
 // Every write here draws on the member's shared write budget.
 @RateLimit(MEMBER_WRITE_LIMIT)

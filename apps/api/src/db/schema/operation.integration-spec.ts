@@ -3,11 +3,11 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { toMinorUnits } from '../../common/money';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { ANY_PAYMENT_METHOD_ID, insertMemberBankAccount } from '../../test-support/db-fixtures';
-import * as schema from './index';
-import { operation } from './operation';
+import { toMinorUnits } from '../../common/money.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { ANY_PAYMENT_METHOD_ID, insertMemberBankAccount } from '../../test-support/db-fixtures.js';
+import * as schema from './index.js';
+import { operation } from './operation.js';
 
 type Db = NodePgDatabase<typeof schema>;
 

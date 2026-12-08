@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { requireMemberId } from './require-member-id';
-import { fakeRequest } from '../test-support/fake-http-context';
+import { requireMemberId } from './require-member-id.js';
+import { fakeRequest } from '../test-support/fake-http-context.js';
 
 describe('requireMemberId', () => {
   it('returns the signed-in member id from the session', () => {

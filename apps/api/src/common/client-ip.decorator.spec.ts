@@ -1,6 +1,6 @@
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import type { Request } from 'express';
-import { ClientIp, clientIp } from './client-ip.decorator';
+import { ClientIp, clientIp } from './client-ip.decorator.js';
 
 function factoryOf(decorator: ParameterDecorator) {
   class Host {

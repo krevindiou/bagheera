@@ -1,11 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { eq } from 'drizzle-orm';
-import { toMinorUnits } from '../common/money';
-import { operation, scheduler } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
+import { toMinorUnits } from '../common/money.js';
+import { operation, scheduler } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

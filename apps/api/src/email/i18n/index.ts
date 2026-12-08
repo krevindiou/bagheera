@@ -1,6 +1,6 @@
-import type { Locale } from '../../common/locale';
-import en from './en';
-import fr from './fr';
+import type { Locale } from '../../common/locale.js';
+import en from './en.js';
+import fr from './fr.js';
 
 const catalogs = { en, fr } satisfies Record<Locale, typeof en>;
 

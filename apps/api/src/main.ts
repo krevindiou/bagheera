@@ -1,3 +1,4 @@
+import './instrument.js';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -5,14 +6,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
-import { initSentry } from './logging/sentry';
 
-initSentry();
-
-import { AppModule } from './app.module';
-import { apiResponseHeaders } from './common/api-response-headers';
-import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
-import { useJsonBodyLimit } from './common/json-body-limit';
+import { AppModule } from './app.module.js';
+import { apiResponseHeaders } from './common/api-response-headers.js';
+import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
+import { useJsonBodyLimit } from './common/json-body-limit.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

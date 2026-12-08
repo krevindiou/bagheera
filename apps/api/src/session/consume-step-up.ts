@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import type { Request } from 'express';
-import { BusinessError } from '../common/filters/business-error';
-import './session-data';
-import type { SingleUseStore } from './single-use-store';
+import { BusinessError } from '../common/filters/business-error.js';
+import './session-data.js';
+import type { SingleUseStore } from './single-use-store.js';
 
 // How long a verified step-up stays usable: long enough to finish the one
 // action it was requested for, short enough that a proof from earlier in

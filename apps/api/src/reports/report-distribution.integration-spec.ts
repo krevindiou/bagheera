@@ -1,12 +1,12 @@
-import { toMinorUnits } from '../common/money';
+import { toMinorUnits } from '../common/money.js';
 import { INestApplication } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
 import type { Server } from 'http';
-import { DRIZZLE } from '../db/db.constants';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp } from '../test-support/create-test-app';
+import { DRIZZLE } from '../db/db.constants.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

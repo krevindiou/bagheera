@@ -3,10 +3,10 @@ import { vi } from 'vitest';
 import type { Server } from 'http';
 import type { Pool } from 'pg';
 import request from 'supertest';
-import { PG_POOL } from '../db/db.constants';
-import type IORedis from 'ioredis';
-import { VALKEY_CLIENT } from '../session/session.constants';
-import { createTestApp } from '../test-support/create-test-app';
+import { PG_POOL } from '../db/db.constants.js';
+import type { Redis as IORedis } from 'ioredis';
+import { VALKEY_CLIENT } from '../session/session.constants.js';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 // Uncloud polls this (docker/compose.prod.yml) to decide when a new
 // container takes traffic.

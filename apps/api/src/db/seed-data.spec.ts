@@ -1,5 +1,5 @@
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { categorySeeds, CategorySeed, PAYMENT_METHOD_ID, paymentMethodSeeds } from './seed-data';
+import { categorySeeds, CategorySeed, PAYMENT_METHOD_ID, paymentMethodSeeds } from './seed-data.js';
 
 // The version/variant nibbles IsUUID('7') checks.
 const UUID_V7_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -4,29 +4,29 @@ import type { Server } from 'http';
 import { eq, inArray } from 'drizzle-orm';
 import type { Pool } from 'pg';
 import request from 'supertest';
-import { SIGN_IN_CATCH_UP_BUDGET } from '../auth/scheduler-catch-up.service';
-import { localIsoDate } from '../common/local-date';
-import { toMinorUnits } from '../common/money';
-import { PG_POOL } from '../db/db.constants';
-import { account, member, operation, scheduler } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { metrics } from '../logging/metrics';
+import { SIGN_IN_CATCH_UP_BUDGET } from '../auth/scheduler-catch-up.service.js';
+import { localIsoDate } from '../common/local-date.js';
+import { toMinorUnits } from '../common/money.js';
+import { PG_POOL } from '../db/db.constants.js';
+import { account, member, operation, scheduler } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { metrics } from '../logging/metrics.js';
 import {
   insertMemberWithCredential,
   seedSignedInMember,
   signInWithPasskey,
   SignedInFixture,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { insertAccount, insertBank } from '../test-support/db-fixtures';
-import { waitForSchedulerGeneration } from '../test-support/wait-for-scheduler-generation';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
+import { waitForSchedulerGeneration } from '../test-support/wait-for-scheduler-generation.js';
 import {
   GENERATION_QUEUE,
   GENERATION_WORKER,
   SWEEP_JOB_SCHEDULER_ID,
   SWEEP_PATTERN,
-} from './generation-queue.service';
-import { SchedulerGenerationService } from './generation.service';
+} from './generation-queue.service.js';
+import { SchedulerGenerationService } from './generation.service.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

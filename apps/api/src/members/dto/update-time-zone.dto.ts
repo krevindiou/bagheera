@@ -1,4 +1,4 @@
-import { TimeZoneField } from '../../common/dto-fields';
+import { TimeZoneField } from '../../common/dto-fields.js';
 
 export class UpdateTimeZoneDto {
   @TimeZoneField()

@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import request from 'supertest';
-import { csrfTokenFor, seedSignedInMember, uniqueEmail } from '../test-support/auth-fixture';
-import { createTestApp } from '../test-support/create-test-app';
+import { csrfTokenFor, seedSignedInMember, uniqueEmail } from '../test-support/auth-fixture.js';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 async function attemptRegister(
   agent: ReturnType<typeof request.agent>,

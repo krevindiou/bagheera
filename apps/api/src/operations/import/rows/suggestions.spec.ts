@@ -1,8 +1,8 @@
 import { PAYMENT_METHOD_ID } from '@bagheera/reference-data';
-import type { OfxRow } from '../ofx';
-import { type LabelRules } from './labels';
-import { readRows } from './read-rows';
-import { type ReadyRow, type RowOutcome } from './types';
+import type { OfxRow } from '../ofx.js';
+import { type LabelRules } from './labels.js';
+import { readRows } from './read-rows.js';
+import { type ReadyRow, type RowOutcome } from './types.js';
 import {
   withPaymentMethods,
   withCategories,
@@ -10,7 +10,7 @@ import {
   type MethodUse,
   type CategoryUse,
   type TransferUse,
-} from './suggestions';
+} from './suggestions.js';
 
 function ofxRow(overrides: Partial<OfxRow> = {}): OfxRow {
   return {

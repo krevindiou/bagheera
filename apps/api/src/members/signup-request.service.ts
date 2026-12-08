@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE } from '../db/db.constants';
-import { EmailQueueService } from '../email/email-queue.service';
-import type { SignupRequest } from '../email/email-message';
-import { accountExistsEmail } from '../email/templates/account-exists.template';
-import { AuditService } from '../security/audit.service';
-import { CryptoService } from '../security/crypto.service';
-import { findMemberByEmail } from './find-member-by-email';
-import { sendSignupEmail } from './send-signup-email';
-import { SignupMailThrottle } from './signup-mail-throttle';
+import { DRIZZLE } from '../db/db.constants.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import type { SignupRequest } from '../email/email-message.js';
+import { accountExistsEmail } from '../email/templates/account-exists.template.js';
+import { AuditService } from '../security/audit.service.js';
+import { CryptoService } from '../security/crypto.service.js';
+import { findMemberByEmail } from './find-member-by-email.js';
+import { sendSignupEmail } from './send-signup-email.js';
+import { SignupMailThrottle } from './signup-mail-throttle.js';
 
 /**
  * The worker half of registration (see RegistrationService): turns a queued

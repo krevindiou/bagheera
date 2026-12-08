@@ -1,6 +1,6 @@
 import { IsIn, IsOptional, IsUUID } from 'class-validator';
-import { AccountNameField, SignedAmountField } from '../../common/dto-fields';
-import { CURRENCY_CODES } from '../../common/currency';
+import { AccountNameField, SignedAmountField } from '../../common/dto-fields.js';
+import { CURRENCY_CODES } from '../../common/currency.js';
 
 export class CreateAccountDto {
   @IsUUID('7')

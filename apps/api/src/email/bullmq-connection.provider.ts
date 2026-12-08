@@ -1,7 +1,7 @@
 import { Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createBullmqConnection } from '../common/bullmq-connection';
-import { BULLMQ_CONNECTION, WORKER_BULLMQ_CONNECTION } from './email.constants';
+import { createBullmqConnection } from '../common/bullmq-connection.js';
+import { BULLMQ_CONNECTION, WORKER_BULLMQ_CONNECTION } from './email.constants.js';
 
 /**
  * The Queue and the Worker get separate connections: a Worker holds its

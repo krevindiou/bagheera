@@ -4,8 +4,8 @@
 // all-zero data gets [0, +1] currency units. Padding never pushes the axis
 // across zero when the data stays on one side of it. Minor-unit values.
 
-import { MONEY_SCALE } from './money';
-import { AxisBoundsDto } from './dto/chart-response.dto';
+import { MONEY_SCALE } from './money.js';
+import { AxisBoundsDto } from './dto/chart-response.dto.js';
 
 export type AxisBounds = AxisBoundsDto;
 

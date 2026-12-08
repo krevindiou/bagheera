@@ -3,19 +3,23 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import session from 'express-session';
-import type IORedis from 'ioredis';
-import { closeValkeyClient } from '../common/valkey-client';
-import { absoluteSessionTtl } from './absolute-session-ttl.middleware';
-import { buildCsrf } from './csrf';
-import { CsrfTokenController } from './csrf-token.controller';
-import { SessionAuthGuard } from './session-auth.guard';
-import { signedInImportBody } from './signed-in-import-body';
-import { SessionRegistryService } from './session-registry.service';
-import { SessionRotationService } from './session-rotation.service';
-import { SingleUseStore } from './single-use-store';
-import { SESSION_COOKIE_NAME, SESSION_IDLE_TTL_SECONDS, VALKEY_CLIENT } from './session.constants';
-import { SessionStore } from './session-store';
-import { valkeyClientProvider } from './valkey-client.provider';
+import type { Redis as IORedis } from 'ioredis';
+import { closeValkeyClient } from '../common/valkey-client.js';
+import { absoluteSessionTtl } from './absolute-session-ttl.middleware.js';
+import { buildCsrf } from './csrf.js';
+import { CsrfTokenController } from './csrf-token.controller.js';
+import { SessionAuthGuard } from './session-auth.guard.js';
+import { signedInImportBody } from './signed-in-import-body.js';
+import { SessionRegistryService } from './session-registry.service.js';
+import { SessionRotationService } from './session-rotation.service.js';
+import { SingleUseStore } from './single-use-store.js';
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_IDLE_TTL_SECONDS,
+  VALKEY_CLIENT,
+} from './session.constants.js';
+import { SessionStore } from './session-store.js';
+import { valkeyClientProvider } from './valkey-client.provider.js';
 
 @Module({
   imports: [ConfigModule],

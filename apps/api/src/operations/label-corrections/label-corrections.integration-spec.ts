@@ -3,9 +3,9 @@ import type { Server } from 'http';
 import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { labelCorrection, securityEvent } from '../../db/schema';
-import { csrfTokenFor, seedSignedInMember } from '../../test-support/auth-fixture';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
+import { labelCorrection, securityEvent } from '../../db/schema/index.js';
+import { csrfTokenFor, seedSignedInMember } from '../../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
 
 describe('label corrections', () => {
   let app: INestApplication<Server>;

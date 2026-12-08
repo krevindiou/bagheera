@@ -1,20 +1,23 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ClientIp } from '../common/client-ip.decorator';
-import { PageQueryDto } from '../common/dto/page-query.dto';
-import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe';
-import { MEMBER_SCHEDULER_READ_LIMIT, MEMBER_WRITE_LIMIT } from '../security/rate-limit.constants';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { CreateSchedulerDto } from './dto/create-scheduler.dto';
-import { UpdateSchedulerDto } from './dto/update-scheduler.dto';
-import { SchedulerService } from './scheduler.service';
-import { CurrentMember } from '../session/current-member.decorator';
-import type { MemberId } from '../security/ids';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { ClientIp } from '../common/client-ip.decorator.js';
+import { PageQueryDto } from '../common/dto/page-query.dto.js';
+import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe.js';
+import {
+  MEMBER_SCHEDULER_READ_LIMIT,
+  MEMBER_WRITE_LIMIT,
+} from '../security/rate-limit.constants.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { CreateSchedulerDto } from './dto/create-scheduler.dto.js';
+import { UpdateSchedulerDto } from './dto/update-scheduler.dto.js';
+import { SchedulerService } from './scheduler.service.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import {
   SchedulerListDto,
   SchedulerSavedResponseDto,
   SchedulerUpdatedResponseDto,
-} from './dto/scheduler-response.dto';
+} from './dto/scheduler-response.dto.js';
 
 // Every write here draws on the member's shared write budget; the listing
 // has its own read budget.

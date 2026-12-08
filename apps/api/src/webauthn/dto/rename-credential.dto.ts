@@ -1,6 +1,6 @@
 import { IsString, Matches, MaxLength } from 'class-validator';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { NoNul } from '../../common/dto-fields';
+import { NoNul } from '../../common/dto-fields.js';
 
 export class RenameCredentialDto {
   @IsString()

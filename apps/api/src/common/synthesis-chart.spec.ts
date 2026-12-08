@@ -4,9 +4,9 @@ import {
   latestValueDate,
   parseSynthesisChartWindow,
   SynthesisChartRow,
-} from './synthesis-chart';
-import { MinorUnits } from './money';
-import { MAX_PERIODS } from '../reports/chart/period';
+} from './synthesis-chart.js';
+import { MinorUnits } from './money.js';
+import { MAX_PERIODS } from '../reports/chart/period.js';
 
 // Fixed "today" so the 12-month trailing window is deterministic:
 // currentMonth = 2026-03-01, windowStart = 2025-04-01.

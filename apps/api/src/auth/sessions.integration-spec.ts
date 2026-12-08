@@ -2,20 +2,20 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq } from 'drizzle-orm';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import request from 'supertest';
-import { securityEvent } from '../db/schema';
-import type { SecurityEventType } from '../security/audit.service';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from '../session/session.constants';
+import { securityEvent } from '../db/schema/index.js';
+import type { SecurityEventType } from '../security/audit.service.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from '../session/session.constants.js';
 import {
   completeStepUp,
   seedSignedInMember,
   signInWithPasskey,
   type SignedInFixture,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import type { SessionSummaryDto } from './dto/session-summary.dto';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import type { SessionSummaryDto } from './dto/session-summary.dto.js';
 
 const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0';
 

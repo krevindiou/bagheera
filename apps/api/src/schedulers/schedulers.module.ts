@@ -1,12 +1,12 @@
 import { Inject, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
-import IORedis from 'ioredis';
-import { createBullmqConnection } from '../common/bullmq-connection';
-import { OperationsModule } from '../operations/operations.module';
-import { AuditService } from '../security/audit.service';
-import { SchedulerBatchController } from './batch.controller';
-import { SchedulerBatchService } from './batch.service';
+import { Redis as IORedis } from 'ioredis';
+import { createBullmqConnection } from '../common/bullmq-connection.js';
+import { OperationsModule } from '../operations/operations.module.js';
+import { AuditService } from '../security/audit.service.js';
+import { SchedulerBatchController } from './batch.controller.js';
+import { SchedulerBatchService } from './batch.service.js';
 import {
   GENERATION_QUEUE,
   GENERATION_QUEUE_CONNECTION,
@@ -14,11 +14,11 @@ import {
   GENERATION_WORKER,
   GENERATION_WORKER_CONNECTION,
   GenerationQueueService,
-} from './generation-queue.service';
-import { SchedulerGenerationService } from './generation.service';
-import { createGenerationWorker } from './generation.worker';
-import { SchedulerController } from './scheduler.controller';
-import { SchedulerService } from './scheduler.service';
+} from './generation-queue.service.js';
+import { SchedulerGenerationService } from './generation.service.js';
+import { createGenerationWorker } from './generation.worker.js';
+import { SchedulerController } from './scheduler.controller.js';
+import { SchedulerService } from './scheduler.service.js';
 
 @Module({
   imports: [OperationsModule],

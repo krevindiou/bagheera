@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { BatchIdsDto } from './batch-ids.dto';
+import { BatchIdsDto } from './batch-ids.dto.js';
 
 // A structurally valid UUIDv7 (version nibble '7', variant nibble '8') —
 // class-validator's IsUUID('7') only checks those bits, not real entropy.

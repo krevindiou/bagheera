@@ -1,9 +1,9 @@
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { Controller, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { Public } from '../session/public.decorator';
-import { SkipRateLimit } from '../security/skip-rate-limit.decorator';
-import { SignOutService } from './sign-out.service';
+import { Public } from '../session/public.decorator.js';
+import { SkipRateLimit } from '../security/skip-rate-limit.decorator.js';
+import { SignOutService } from './sign-out.service.js';
 
 @Controller('auth')
 export class SignOutController {

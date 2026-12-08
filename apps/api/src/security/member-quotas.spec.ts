@@ -1,5 +1,5 @@
-import { BusinessError } from '../common/filters/business-error';
-import { MEMBER_QUOTAS, requireBelowQuota } from './member-quotas';
+import { BusinessError } from '../common/filters/business-error.js';
+import { MEMBER_QUOTAS, requireBelowQuota } from './member-quotas.js';
 
 describe('requireBelowQuota', () => {
   it('lets a create through while the member holds fewer than the quota', () => {

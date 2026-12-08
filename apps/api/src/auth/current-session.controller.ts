@@ -1,12 +1,12 @@
 import { Controller, Get, Inject, UnauthorizedException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE } from '../db/db.constants';
-import { effectiveTimeZone } from '../common/member-today';
-import { member } from '../db/schema';
-import type { MemberId } from '../security/ids';
-import { CurrentMember } from '../session/current-member.decorator';
-import { CurrentMemberDto } from './dto/session-response.dto';
+import { DRIZZLE } from '../db/db.constants.js';
+import { effectiveTimeZone } from '../common/member-today.js';
+import { member } from '../db/schema/index.js';
+import type { MemberId } from '../security/ids.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import { CurrentMemberDto } from './dto/session-response.dto.js';
 
 @Controller('auth')
 export class CurrentSessionController {

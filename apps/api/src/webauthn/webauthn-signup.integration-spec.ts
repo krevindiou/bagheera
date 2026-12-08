@@ -4,19 +4,19 @@ import type { Server } from 'http';
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
 import { and, desc, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { Locale } from '../common/locale';
-import { member, securityEvent, webauthnCredential } from '../db/schema';
-import { buildSignupToken, SIGNUP_TOKEN_TTL_MS } from '../members/signup-token';
-import { CryptoService } from '../security/crypto.service';
+import { Locale } from '../common/locale.js';
+import { member, securityEvent, webauthnCredential } from '../db/schema/index.js';
+import { buildSignupToken, SIGNUP_TOKEN_TTL_MS } from '../members/signup-token.js';
+import { CryptoService } from '../security/crypto.service.js';
 import {
   csrfTokenFor,
   insertMemberWithCredential,
   uniqueEmail,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { withClockAhead } from '../test-support/with-clock-ahead';
-import { CHALLENGE_TTL_MS } from '../session/challenge';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { withClockAhead } from '../test-support/with-clock-ahead.js';
+import { CHALLENGE_TTL_MS } from '../session/challenge.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 // Only verification is stubbed (it needs a real authenticator), by spying
 // on the injected WebauthnCryptoService like auth-fixture.ts.

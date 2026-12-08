@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { uuidPk } from './id';
-import { member } from './member';
+import { uuidPk } from './id.js';
+import { member } from './member.js';
 
 // A Member's remembered replacement of a bank-file label by the third party
 // they would type.

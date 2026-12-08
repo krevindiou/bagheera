@@ -1,6 +1,6 @@
-import { testCryptoService } from '../test-support/test-crypto-service';
-import { buildEmailChangeToken, parseEmailChangeToken } from './email-change-token';
-import { buildSignupToken } from './signup-token';
+import { testCryptoService } from '../test-support/test-crypto-service.js';
+import { buildEmailChangeToken, parseEmailChangeToken } from './email-change-token.js';
+import { buildSignupToken } from './signup-token.js';
 
 describe('email-change-token', () => {
   const crypto = testCryptoService();

@@ -1,9 +1,9 @@
 import { Controller, Delete, Get, HttpCode, Param, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { SessionSummaryDto } from './dto/session-summary.dto';
-import { SessionsService } from './sessions.service';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { SessionSummaryDto } from './dto/session-summary.dto.js';
+import { SessionsService } from './sessions.service.js';
 
 // Signed-in only; both revocations also consume a step-up proof.
 @Controller('auth/sessions')

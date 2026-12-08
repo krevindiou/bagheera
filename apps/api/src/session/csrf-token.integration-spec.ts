@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import request from 'supertest';
-import { createTestApp } from '../test-support/create-test-app';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 describe('GET /auth/csrf-token', () => {
   let app: INestApplication<Server>;

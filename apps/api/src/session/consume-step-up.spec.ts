@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
-import { BusinessError } from '../common/filters/business-error';
-import { fakeRequest } from '../test-support/fake-http-context';
-import { FakeValkey } from '../test-support/fake-valkey';
-import { consumeStepUp, grantStepUp, STEP_UP_TTL_MS } from './consume-step-up';
-import { SingleUseStore } from './single-use-store';
+import { BusinessError } from '../common/filters/business-error.js';
+import { fakeRequest } from '../test-support/fake-http-context.js';
+import { FakeValkey } from '../test-support/fake-valkey.js';
+import { consumeStepUp, grantStepUp, STEP_UP_TTL_MS } from './consume-step-up.js';
+import { SingleUseStore } from './single-use-store.js';
 
 function setup(session: { memberId?: string } = { memberId: 'm1' }) {
   const store = new SingleUseStore(new FakeValkey().asClient());

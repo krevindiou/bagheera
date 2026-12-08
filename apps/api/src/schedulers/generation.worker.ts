@@ -1,15 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { Job, Worker } from 'bullmq';
-import IORedis from 'ioredis';
-import { errorMessage } from '../common/error-message';
-import { reportFinalJobFailure, withSafeJobErrors } from '../common/report-job-failure';
-import { AuditService } from '../security/audit.service';
+import { Redis as IORedis } from 'ioredis';
+import { errorMessage } from '../common/error-message.js';
+import { reportFinalJobFailure, withSafeJobErrors } from '../common/report-job-failure.js';
+import { AuditService } from '../security/audit.service.js';
 import {
   GENERATION_QUEUE_NAME,
   GenerationJob,
   GenerationQueueService,
-} from './generation-queue.service';
-import { SchedulerGenerationService } from './generation.service';
+} from './generation-queue.service.js';
+import { SchedulerGenerationService } from './generation.service.js';
 
 const logger = new Logger('SchedulerGenerationWorker');
 

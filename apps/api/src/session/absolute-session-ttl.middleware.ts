@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import { isNewSession } from './is-new-session';
-import './session-data';
-import { sessionMaxAgeMs } from './session-store';
+import { isNewSession } from './is-new-session.js';
+import './session-data.js';
+import { sessionMaxAgeMs } from './session-store.js';
 
 /**
  * The rolling cookie only enforces an idle timeout; this adds the absolute

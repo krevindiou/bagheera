@@ -1,19 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { localIsoDate } from '../common/local-date';
-import { effectiveTimeZone } from '../common/member-today';
-import { DRIZZLE } from '../db/db.constants';
-import type { Executor } from '../db/executor';
-import { account, bank, member, scheduler } from '../db/schema';
-import { metrics } from '../logging/metrics';
-import { TransferService } from '../operations/transfer.service';
-import { isFullyActive } from '../security/reachable';
+import { localIsoDate } from '../common/local-date.js';
+import { effectiveTimeZone } from '../common/member-today.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import type { Executor } from '../db/executor.js';
+import { account, bank, member, scheduler } from '../db/schema/index.js';
+import { metrics } from '../logging/metrics.js';
+import { TransferService } from '../operations/transfer.service.js';
+import { isFullyActive } from '../security/reachable.js';
 import {
   countDueOccurrences,
   dueOccurrences,
   MAX_OCCURRENCES_PER_RUN,
-} from './generation/interval';
+} from './generation/interval.js';
 
 type SchedulerRow = typeof scheduler.$inferSelect;
 

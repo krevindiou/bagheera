@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { insertMemberBankAccount } from '../../test-support/db-fixtures';
-import * as schema from './index';
-import { report, reportAccount } from './report';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { insertMemberBankAccount } from '../../test-support/db-fixtures.js';
+import * as schema from './index.js';
+import { report, reportAccount } from './report.js';
 
 type Db = NodePgDatabase<typeof schema>;
 

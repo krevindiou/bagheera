@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { rpConfig } from './rp-config';
+import { rpConfig } from './rp-config.js';
 import { vi } from 'vitest';
 
 function configWith(values: Record<string, string>): ConfigService {

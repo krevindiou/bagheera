@@ -1,4 +1,4 @@
-import { BankNameField } from '../../common/dto-fields';
+import { BankNameField } from '../../common/dto-fields.js';
 
 export class UpdateBankDto {
   @BankNameField()

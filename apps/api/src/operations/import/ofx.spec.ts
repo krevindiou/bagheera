@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
-import { ofxFile } from '../../test-support/ofx-files';
-import { OfxFormatError, OfxLimitError, OfxStatementError, parseOfx } from './ofx';
+import { ofxFile } from '../../test-support/ofx-files.js';
+import { OfxFormatError, OfxLimitError, OfxStatementError, parseOfx } from './ofx.js';
 
 const limits = { maxRows: 5000 };
 

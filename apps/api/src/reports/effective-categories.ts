@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { reportCategory } from '../db/schema';
+import { reportCategory } from '../db/schema/index.js';
 
 // The report's linked category ids; empty means no category filter.
 export async function effectiveCategoryIds(

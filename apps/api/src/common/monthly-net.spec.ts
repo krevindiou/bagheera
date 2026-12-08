@@ -1,6 +1,6 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { MinorUnits } from './money';
-import { monthlyNetByAccount, toSynthesisChartRow } from './monthly-net';
+import { MinorUnits } from './money.js';
+import { monthlyNetByAccount, toSynthesisChartRow } from './monthly-net.js';
 import { vi } from 'vitest';
 
 describe('monthlyNetByAccount', () => {

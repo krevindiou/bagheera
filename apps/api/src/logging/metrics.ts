@@ -1,5 +1,5 @@
-import type { SecurityEventType } from '../security/audit.service';
-import { Sentry } from './sentry';
+import type { SecurityEventType } from '../security/audit.service.js';
+import { Sentry } from './sentry.js';
 
 /**
  * Custom Sentry metrics, no-ops without SENTRY_DSN. Attributes stay

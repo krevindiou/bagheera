@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateReportDto } from './create-report.dto';
+import { CreateReportDto } from './create-report.dto.js';
 
 describe('CreateReportDto', () => {
   const valid = { type: 'sum', title: 'Groceries', periodGrouping: 'month' };

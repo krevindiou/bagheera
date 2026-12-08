@@ -1,21 +1,21 @@
 import { Global, Inject, Module, OnModuleDestroy, Provider } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Queue } from 'bullmq';
-import IORedis from 'ioredis';
-import { MembersModule } from '../members/members.module';
+import { Redis as IORedis } from 'ioredis';
+import { MembersModule } from '../members/members.module.js';
 import {
   bullmqConnectionProvider,
   workerBullmqConnectionProvider,
-} from './bullmq-connection.provider';
+} from './bullmq-connection.provider.js';
 import {
   BULLMQ_CONNECTION,
   EMAIL_PROVIDER,
   EMAIL_QUEUE,
   EMAIL_QUEUE_NAME,
-} from './email.constants';
-import { EmailQueueService } from './email-queue.service';
-import { EmailWorker } from './email.worker';
-import { SmtpEmailProvider } from './smtp-email.provider';
+} from './email.constants.js';
+import { EmailQueueService } from './email-queue.service.js';
+import { EmailWorker } from './email.worker.js';
+import { SmtpEmailProvider } from './smtp-email.provider.js';
 
 const emailQueueProvider: Provider = {
   provide: EMAIL_QUEUE,

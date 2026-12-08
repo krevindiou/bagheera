@@ -1,10 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
-import type { Executor } from '../db/executor';
-import type { MemberId } from './ids';
-import { MEMBER_QUOTAS } from './member-quotas';
-import { OwnershipService } from './ownership.service';
+import type { Executor } from '../db/executor.js';
+import type { MemberId } from './ids.js';
+import { MEMBER_QUOTAS } from './member-quotas.js';
+import { OwnershipService } from './ownership.service.js';
 
 describe('OwnershipService.requireBelowQuotaLocked', () => {
   const memberId = 'm1' as MemberId;

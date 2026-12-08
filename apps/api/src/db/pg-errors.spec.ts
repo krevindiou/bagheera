@@ -1,4 +1,4 @@
-import { isUniqueViolation } from './pg-errors';
+import { isUniqueViolation } from './pg-errors.js';
 
 describe('isUniqueViolation', () => {
   it('matches a query error caused by a unique violation', () => {

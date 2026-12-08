@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import type { SessionRegistryService } from '../session/session-registry.service';
-import { SignOutService } from './sign-out.service';
+import type { SessionRegistryService } from '../session/session-registry.service.js';
+import { SignOutService } from './sign-out.service.js';
 
 function build(memberId: string | undefined, destroyError?: Error) {
   const registry = { unregister: vi.fn().mockResolvedValue(undefined) };

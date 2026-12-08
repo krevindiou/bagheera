@@ -1,4 +1,4 @@
-import { isValidTimeZone } from '../common/local-date';
+import { isValidTimeZone } from '../common/local-date.js';
 
 const REQUIRED = [
   'DATABASE_URL',

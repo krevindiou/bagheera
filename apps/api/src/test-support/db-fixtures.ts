@@ -1,10 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { EntryType } from '@bagheera/reference-data';
-import { account, bank, category, member } from '../db/schema';
-import * as schema from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { uniqueEmail } from './auth-fixture';
+import { account, bank, category, member } from '../db/schema/index.js';
+import * as schema from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { uniqueEmail } from './auth-fixture.js';
 
 // Direct-insert helpers for specs that drive Drizzle rather than HTTP.
 

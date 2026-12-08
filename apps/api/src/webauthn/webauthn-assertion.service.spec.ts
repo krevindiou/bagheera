@@ -3,8 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
-import { WebauthnAssertionService, type WebauthnCredentialRow } from './webauthn-assertion.service';
-import type { WebauthnCryptoService } from './webauthn-crypto.service';
+import {
+  WebauthnAssertionService,
+  type WebauthnCredentialRow,
+} from './webauthn-assertion.service.js';
+import type { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 const CREDENTIAL = {
   id: 'row-1',

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import type IORedis from 'ioredis';
-import { RATE_LIMIT_VALKEY_CLIENT } from './rate-limit-valkey-client.provider';
+import type { Redis as IORedis } from 'ioredis';
+import { RATE_LIMIT_VALKEY_CLIENT } from './rate-limit-valkey-client.provider.js';
 
 // One sorted set per key: each member is a held slot, scored by when it
 // lapses. Lapsed slots are dropped first, so a process that dies holding one

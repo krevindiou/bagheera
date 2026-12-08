@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import './session-data';
+import './session-data.js';
 
 /**
  * Rotates the session id on sign-in and sign-up completion, to defeat

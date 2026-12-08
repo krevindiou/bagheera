@@ -10,8 +10,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { uuidPk } from './id';
-import { member } from './member';
+import { uuidPk } from './id.js';
+import { member } from './member.js';
 
 // One row per registered passkey; a member can hold several.
 export const webauthnCredential = pgTable(

@@ -1,4 +1,4 @@
-import type { Locale } from '../common/locale';
+import type { Locale } from '../common/locale.js';
 
 export interface EmailMessage {
   to: string;

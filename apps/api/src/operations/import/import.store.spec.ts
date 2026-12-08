@@ -1,13 +1,13 @@
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { afterEach, vi, type Mock } from 'vitest';
-import { testCryptoService } from '../../test-support/test-crypto-service';
-import type { OfxStatement } from './ofx';
+import { testCryptoService } from '../../test-support/test-crypto-service.js';
+import type { OfxStatement } from './ofx.js';
 import {
   IMPORT_HOLD_SECONDS,
   ImportStore,
   MAX_PENDING_IMPORTS,
   STATEMENT_VERSION,
-} from './import.store';
+} from './import.store.js';
 
 const MEMBER = 'member-1';
 const ACCOUNT = 'account-1';

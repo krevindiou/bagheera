@@ -1,6 +1,6 @@
-import { DEFAULT_LOCALE, type Locale } from '../../common/locale';
-import { EmailMessage } from '../email-message';
-import { emailCatalog } from '../i18n';
+import { DEFAULT_LOCALE, type Locale } from '../../common/locale.js';
+import { EmailMessage } from '../email-message.js';
+import { emailCatalog } from '../i18n/index.js';
 
 /** Confirmation link sent to the *new* address requested via a profile
  * email change — the change only takes effect once this is clicked. */

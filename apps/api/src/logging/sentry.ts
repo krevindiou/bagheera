@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/node';
 import type { ErrorEvent, EventHint, Log, NodeOptions } from '@sentry/node';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { errorMessage } from '../common/error-message';
-import { readRelease } from './release';
+import { errorMessage } from '../common/error-message.js';
+import { readRelease } from './release.js';
 
 // Drizzle appends a failed query's bound values after this; the SQL before it
 // is parametrised and carries none.

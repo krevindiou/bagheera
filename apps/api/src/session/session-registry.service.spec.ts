@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { vi } from 'vitest';
-import { SessionRegistryService } from './session-registry.service';
+import { SessionRegistryService } from './session-registry.service.js';
 
 function fakeValkey(members: string[] = []) {
   const chain = {

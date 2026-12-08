@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import type { Server } from 'http';
-import { GENERATION_QUEUE } from '../schedulers/generation-queue.service';
+import { GENERATION_QUEUE } from '../schedulers/generation-queue.service.js';
 
 /**
  * Scheduler generation runs on a queue (see GenerationQueueService), so a

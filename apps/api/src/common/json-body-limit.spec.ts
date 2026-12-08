@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { IncomingMessage } from 'node:http';
-import { isImportBodyUrl, useJsonBodyLimit } from './json-body-limit';
+import { isImportBodyUrl, useJsonBodyLimit } from './json-body-limit.js';
 
 describe('isImportBodyUrl', () => {
   it.each([

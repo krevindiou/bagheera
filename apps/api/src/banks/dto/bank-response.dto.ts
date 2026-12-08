@@ -1,5 +1,5 @@
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { bank } from '../../db/schema';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { bank } from '../../db/schema/index.js';
 export class BankDto {
   id!: string;
   memberId!: string;

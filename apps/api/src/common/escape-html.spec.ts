@@ -1,4 +1,4 @@
-import { safeHtml } from './escape-html';
+import { safeHtml } from './escape-html.js';
 
 describe('safeHtml', () => {
   it('leaves static template parts untouched', () => {

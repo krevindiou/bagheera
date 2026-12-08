@@ -1,9 +1,9 @@
 import { ConfigService } from '@nestjs/config';
-import { DEFAULT_LOCALE, type Locale } from '../common/locale';
-import { EmailQueueService } from '../email/email-queue.service';
-import { registrationEmail } from '../email/templates/registration.template';
-import { CryptoService } from '../security/crypto.service';
-import { buildSignupToken } from './signup-token';
+import { DEFAULT_LOCALE, type Locale } from '../common/locale.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import { registrationEmail } from '../email/templates/registration.template.js';
+import { CryptoService } from '../security/crypto.service.js';
+import { buildSignupToken } from './signup-token.js';
 
 /** Builds a sign-up confirmation link for the given email and enqueues the registration email. */
 export async function sendSignupEmail(

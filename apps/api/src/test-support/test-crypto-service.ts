@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { CryptoService } from '../security/crypto.service';
+import { CryptoService } from '../security/crypto.service.js';
 
 /**
  * Generated at load rather than hardcoded (no secret-shaped literal in the

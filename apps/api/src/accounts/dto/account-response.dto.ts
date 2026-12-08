@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CURRENCY_CODES } from '../../common/currency';
-import { AxisBoundsDto, ChartPointDto } from '../../common/dto/chart-response.dto';
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { account } from '../../db/schema';
+import { CURRENCY_CODES } from '../../common/currency.js';
+import { AxisBoundsDto, ChartPointDto } from '../../common/dto/chart-response.dto.js';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { account } from '../../db/schema/index.js';
 
 export class AccountDto {
   id!: string;

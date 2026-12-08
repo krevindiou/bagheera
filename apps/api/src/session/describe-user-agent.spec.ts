@@ -1,4 +1,4 @@
-import { describeUserAgent, sameDevice } from './describe-user-agent';
+import { describeUserAgent, sameDevice } from './describe-user-agent.js';
 
 describe('describeUserAgent', () => {
   it.each([

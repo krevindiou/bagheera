@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node';
 import { vi } from 'vitest';
-import { metrics } from './metrics';
+import { metrics } from './metrics.js';
 
 vi.mock('@sentry/node', () => ({ metrics: { count: vi.fn() } }));
 

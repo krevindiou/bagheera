@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { RegisterDto } from './register.dto';
+import { RegisterDto } from './register.dto.js';
 
 describe('RegisterDto', () => {
   const valid = { email: 'member@example.com', country: 'FR' };

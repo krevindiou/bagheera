@@ -1,4 +1,4 @@
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 
 /**
  * connect-redis 10 only speaks node-redis's client API; this exposes the

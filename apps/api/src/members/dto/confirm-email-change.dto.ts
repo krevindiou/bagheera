@@ -1,4 +1,4 @@
-import { SecretField } from '../../common/dto-fields';
+import { SecretField } from '../../common/dto-fields.js';
 
 export class ConfirmEmailChangeDto {
   @SecretField()

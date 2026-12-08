@@ -1,6 +1,6 @@
 import { FIELD_LIMITS, type EntryType } from '@bagheera/reference-data';
-import type { OfxRow } from '../ofx';
-import { parseAmount, parseDate } from './cell-values';
+import type { OfxRow } from '../ofx.js';
+import { parseAmount, parseDate } from './cell-values.js';
 import {
   NO_LABEL_RULES,
   notesWithMemo,
@@ -8,9 +8,9 @@ import {
   resolveLabel,
   truncateLabel,
   type LabelRules,
-} from './labels';
-import { paymentMethodOf } from './payment-method-wording';
-import type { InvalidReason, RowOutcome } from './types';
+} from './labels.js';
+import { paymentMethodOf } from './payment-method-wording.js';
+import type { InvalidReason, RowOutcome } from './types.js';
 
 function bankReferenceOf(row: OfxRow): string | null {
   return row.reference !== null && row.reference.length <= FIELD_LIMITS.BANK_REFERENCE

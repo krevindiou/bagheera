@@ -1,4 +1,4 @@
-import { CryptoService } from '../security/crypto.service';
+import { CryptoService } from '../security/crypto.service.js';
 
 // Short-lived: it proves control of the mailbox about to become the
 // account's contact address.

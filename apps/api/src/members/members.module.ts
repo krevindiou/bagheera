@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { SessionModule } from '../session/session.module';
-import { ProfileController } from './profile.controller';
-import { ProfileService } from './profile.service';
-import { RegistrationController } from './registration.controller';
-import { RegistrationService } from './registration.service';
-import { SignupMailThrottle } from './signup-mail-throttle';
-import { SignupRequestService } from './signup-request.service';
+import { SessionModule } from '../session/session.module.js';
+import { ProfileController } from './profile.controller.js';
+import { ProfileService } from './profile.service.js';
+import { RegistrationController } from './registration.controller.js';
+import { RegistrationService } from './registration.service.js';
+import { SignupMailThrottle } from './signup-mail-throttle.js';
+import { SignupRequestService } from './signup-request.service.js';
 
 @Module({
   imports: [SessionModule],

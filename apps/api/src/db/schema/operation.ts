@@ -14,13 +14,13 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { MinorUnits } from '../../common/money';
-import { thirdPartyKeyOf } from '../../common/third-party-key';
-import { account } from './account';
-import { category } from './category';
-import { uuidPk } from './id';
-import { paymentMethod } from './payment-method';
-import { scheduler } from './scheduler';
+import { MinorUnits } from '../../common/money.js';
+import { thirdPartyKeyOf } from '../../common/third-party-key.js';
+import { account } from './account.js';
+import { category } from './category.js';
+import { uuidPk } from './id.js';
+import { paymentMethod } from './payment-method.js';
+import { scheduler } from './scheduler.js';
 
 // Money columns are integers scaled by 10,000 (four decimal places).
 export const operation = pgTable(

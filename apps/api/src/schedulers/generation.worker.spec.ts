@@ -1,19 +1,19 @@
 import { Logger } from '@nestjs/common';
 import { Job, Worker } from 'bullmq';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { reportFinalJobFailure } from '../common/report-job-failure';
-import type { GenerationJob, GenerationQueueService } from './generation-queue.service';
-import type { AuditService } from '../security/audit.service';
-import type { SchedulerGenerationService } from './generation.service';
-import { createGenerationWorker } from './generation.worker';
+import { reportFinalJobFailure } from '../common/report-job-failure.js';
+import type { GenerationJob, GenerationQueueService } from './generation-queue.service.js';
+import type { AuditService } from '../security/audit.service.js';
+import type { SchedulerGenerationService } from './generation.service.js';
+import { createGenerationWorker } from './generation.worker.js';
 import { vi, type Mock } from 'vitest';
 
 // Capture what the Worker is handed. (`mock` prefix: vi.mock's hoisted
 // factory may reference it.)
 const mockWorker = { on: vi.fn() };
-vi.mock('../common/report-job-failure', async (importActual) => ({
-  ...(await importActual<typeof import('../common/report-job-failure')>()),
+vi.mock('../common/report-job-failure.js', async (importActual) => ({
+  ...(await importActual<typeof import('../common/report-job-failure.js')>()),
   reportFinalJobFailure: vi.fn(),
 }));
 vi.mock('bullmq', () => ({

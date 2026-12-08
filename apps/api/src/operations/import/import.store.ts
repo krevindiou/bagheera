@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type IORedis from 'ioredis';
-import { CryptoService } from '../../security/crypto.service';
-import { VALKEY_CLIENT } from '../../session/session.constants';
-import type { OfxStatement } from './ofx';
+import type { Redis as IORedis } from 'ioredis';
+import { CryptoService } from '../../security/crypto.service.js';
+import { VALKEY_CLIENT } from '../../session/session.constants.js';
+import type { OfxStatement } from './ofx.js';
 
 // How long an uploaded file is kept after its upload or latest preview, and the
 // result of its import after the confirmation.

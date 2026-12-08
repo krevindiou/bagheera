@@ -2,11 +2,11 @@ import { NotFoundException } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import type { AuditService } from '../security/audit.service';
-import type { SessionRegistryService, StoredSession } from '../session/session-registry.service';
-import { SESSION_IDLE_TTL_SECONDS, SESSION_MAX_AGE_MS } from '../session/session.constants';
-import type { SingleUseStore } from '../session/single-use-store';
-import { SessionsService } from './sessions.service';
+import type { AuditService } from '../security/audit.service.js';
+import type { SessionRegistryService, StoredSession } from '../session/session-registry.service.js';
+import { SESSION_IDLE_TTL_SECONDS, SESSION_MAX_AGE_MS } from '../session/session.constants.js';
+import type { SingleUseStore } from '../session/single-use-store.js';
+import { SessionsService } from './sessions.service.js';
 
 const NOW = Date.UTC(2026, 10, 10, 12);
 const MINUTE = 60_000;

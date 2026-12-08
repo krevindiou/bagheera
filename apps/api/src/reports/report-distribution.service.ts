@@ -1,22 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { MinorUnits } from '../common/money';
-import { DRIZZLE } from '../db/db.constants';
-import { account, category, operation, paymentMethod, report } from '../db/schema';
-import { MemberId, ReportId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { fillPeriodGaps } from './chart/period';
-import { effectiveAccounts } from './effective-accounts';
-import { effectiveCategoryIds } from './effective-categories';
-import { reportOperationConditions } from './report-filters';
+import { MinorUnits } from '../common/money.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { account, category, operation, paymentMethod, report } from '../db/schema/index.js';
+import { MemberId, ReportId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { fillPeriodGaps } from './chart/period.js';
+import { effectiveAccounts } from './effective-accounts.js';
+import { effectiveCategoryIds } from './effective-categories.js';
+import { reportOperationConditions } from './report-filters.js';
 import type { EntryType, PeriodGrouping } from '@bagheera/reference-data';
-import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods';
+import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods.js';
 import {
   ReportDistributionDto,
   ReportDistributionLabelSeriesDto,
   ReportDistributionSeriesDto,
-} from './dto/report-response.dto';
+} from './dto/report-response.dto.js';
 
 export type ReportDistributionLabelSeries = ReportDistributionLabelSeriesDto;
 

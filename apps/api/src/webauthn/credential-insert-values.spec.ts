@@ -1,5 +1,5 @@
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
-import { credentialInsertValues } from './credential-insert-values';
+import { credentialInsertValues } from './credential-insert-values.js';
 
 function fakeRegistrationInfo(
   transports?: string[],

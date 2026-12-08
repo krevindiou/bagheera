@@ -1,9 +1,9 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { vi } from 'vitest';
-import { BusinessError } from '../common/filters/business-error';
-import type { Executor } from '../db/executor';
-import type { AccountId } from '../security/ids';
+import { BusinessError } from '../common/filters/business-error.js';
+import type { Executor } from '../db/executor.js';
+import type { AccountId } from '../security/ids.js';
 import {
   accountCannotBeChanged,
   amountFields,
@@ -11,7 +11,7 @@ import {
   requireFullyActiveLocked,
   transferAccountIdFor,
   validateTypedRefs,
-} from './entry-rules';
+} from './entry-rules.js';
 
 const active = { closed: false, deleted: false };
 

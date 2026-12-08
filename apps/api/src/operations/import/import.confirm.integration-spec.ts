@@ -1,13 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, asc, eq } from 'drizzle-orm';
-import { category, labelCorrection, operation, securityEvent } from '../../db/schema';
-import { PAYMENT_METHOD_ID } from '../../db/seed-data';
-import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { AuditService } from '../../security/audit.service';
-import { ImportStore } from './import.store';
-import { ImportWriter } from './import.writer';
+import { category, labelCorrection, operation, securityEvent } from '../../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../../db/seed-data.js';
+import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { AuditService } from '../../security/audit.service.js';
+import { ImportStore } from './import.store.js';
+import { ImportWriter } from './import.writer.js';
 import {
   FILE,
   NO_CHANGES,
@@ -15,7 +15,7 @@ import {
   confirmImport,
   createAccount,
   startImport,
-} from '../../test-support/import-fixtures';
+} from '../../test-support/import-fixtures.js';
 
 describe('bank file import: confirmation', () => {
   let app: INestApplication<Server>;

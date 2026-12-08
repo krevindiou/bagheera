@@ -1,8 +1,8 @@
 import { and, eq, exists, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { Executor } from '../db/executor';
-import { account, bank } from '../db/schema';
-import { MemberId } from './ids';
+import type { Executor } from '../db/executor.js';
+import { account, bank } from '../db/schema/index.js';
+import { MemberId } from './ids.js';
 
 // The accounts a member can reach: theirs, nothing deleted along the
 // bank→account chain, closed included. Its own EXISTS against `bank` makes

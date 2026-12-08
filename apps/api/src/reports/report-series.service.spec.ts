@@ -1,15 +1,15 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
-import { computeAxisBounds } from '../common/chart-axis';
-import type { report } from '../db/schema';
-import type { OwnershipService } from '../security/ownership.service';
-import { ReportSeriesService } from './report-series.service';
-import { currentYearStart } from './report-periods';
+import { computeAxisBounds } from '../common/chart-axis.js';
+import type { report } from '../db/schema/index.js';
+import type { OwnershipService } from '../security/ownership.service.js';
+import { ReportSeriesService } from './report-series.service.js';
+import { currentYearStart } from './report-periods.js';
 
-vi.mock('./effective-accounts', () => ({
+vi.mock('./effective-accounts.js', () => ({
   effectiveAccounts: vi.fn().mockResolvedValue([{ id: 'account-1', currency: 'EUR' }]),
 }));
-vi.mock('./effective-categories', () => ({
+vi.mock('./effective-categories.js', () => ({
   effectiveCategoryIds: vi.fn().mockResolvedValue([]),
 }));
 

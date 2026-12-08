@@ -3,11 +3,11 @@
 // the dashboard and the per-account chart.
 
 import { SYNTHESIS_CHART_RANGES, type SynthesisChartRange } from '@bagheera/reference-data';
-import { computeAxisBounds } from './chart-axis';
-import { localIsoDate } from './local-date';
-import { MinorUnits } from './money';
-import { addMonths, fillPeriodGaps, periodStart } from '../reports/chart/period';
-import { SynthesisChartDto, SynthesisChartSeriesDto } from './dto/chart-response.dto';
+import { computeAxisBounds } from './chart-axis.js';
+import { localIsoDate } from './local-date.js';
+import { MinorUnits } from './money.js';
+import { addMonths, fillPeriodGaps, periodStart } from '../reports/chart/period.js';
+import { SynthesisChartDto, SynthesisChartSeriesDto } from './dto/chart-response.dto.js';
 
 const WINDOW_MONTHS = 12;
 

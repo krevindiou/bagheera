@@ -1,7 +1,7 @@
 import { PERIOD_GROUPINGS, type PeriodGrouping } from '@bagheera/reference-data';
 import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger';
-import { SynthesisChartDto } from '../../common/dto/chart-response.dto';
-import { ReportDistributionDto, ReportSeriesDto } from '../../reports/dto/report-response.dto';
+import { SynthesisChartDto } from '../../common/dto/chart-response.dto.js';
+import { ReportDistributionDto, ReportSeriesDto } from '../../reports/dto/report-response.dto.js';
 
 // Amounts and balances are minor units (real value × 10,000).
 export class TotalBalanceDto {

@@ -1,6 +1,6 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { operation } from '../db/schema';
-import { thirdPartyKeyOf, TRIMMED_CHARACTER_CODES } from './third-party-key';
+import { operation } from '../db/schema/index.js';
+import { thirdPartyKeyOf, TRIMMED_CHARACTER_CODES } from './third-party-key.js';
 
 describe('third-party key', () => {
   it('trims exactly what String.prototype.trim trims', () => {

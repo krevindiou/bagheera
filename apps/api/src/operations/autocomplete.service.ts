@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { ilikeContains } from '../common/like-pattern';
-import { MemberId } from '../security/ids';
-import { DRIZZLE } from '../db/db.constants';
-import { account, category, operation } from '../db/schema';
-import { AutocompleteThirdPartyDto } from './dto/autocomplete-third-party.dto';
-import { reachableAccountsOf } from '../security/reachable';
-import { ThirdPartySuggestionDto } from './dto/operation-response.dto';
+import { ilikeContains } from '../common/like-pattern.js';
+import { MemberId } from '../security/ids.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { account, category, operation } from '../db/schema/index.js';
+import { AutocompleteThirdPartyDto } from './dto/autocomplete-third-party.dto.js';
+import { reachableAccountsOf } from '../security/reachable.js';
+import { ThirdPartySuggestionDto } from './dto/operation-response.dto.js';
 
 const MAX_SUGGESTIONS = 20;
 

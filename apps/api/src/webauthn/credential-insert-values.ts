@@ -1,6 +1,6 @@
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
-import type { webauthnCredential } from '../db/schema';
-import { authenticatorName } from './authenticator-names';
+import type { webauthnCredential } from '../db/schema/index.js';
+import { authenticatorName } from './authenticator-names.js';
 
 /** A verified registration as a `webauthn_credential` row, for both ceremonies. */
 export function credentialInsertValues(

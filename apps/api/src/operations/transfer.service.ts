@@ -1,13 +1,13 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../common/filters/business-error';
-import { MinorUnits } from '../common/money';
-import type { Executor } from '../db/executor';
-import { account, bank, operation, scheduler } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { MemberId } from '../security/ids';
-import { isFullyActive, reachableAccountsOf } from '../security/reachable';
+import { BusinessError } from '../common/filters/business-error.js';
+import { MinorUnits } from '../common/money.js';
+import type { Executor } from '../db/executor.js';
+import { account, bank, operation, scheduler } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { MemberId } from '../security/ids.js';
+import { isFullyActive, reachableAccountsOf } from '../security/reachable.js';
 
 // The db handle or an open transaction, so callers can run pairing side
 // effects inside their own transaction.

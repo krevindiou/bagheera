@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateOperationDto } from './create-operation.dto';
-import { UpdateOperationDto } from './update-operation.dto';
+import { CreateOperationDto } from './create-operation.dto.js';
+import { UpdateOperationDto } from './update-operation.dto.js';
 
 const valid = {
   accountId: '018f1e1e-0000-7000-8000-000000000000',

@@ -1,5 +1,5 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { effectiveAccounts } from './effective-accounts';
+import { effectiveAccounts } from './effective-accounts.js';
 import { vi } from 'vitest';
 
 // Both query shapes effectiveAccounts issues end in a terminal `.where(...)`,

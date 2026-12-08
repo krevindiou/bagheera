@@ -1,11 +1,11 @@
 import { Controller, Get, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { isNewSession } from './is-new-session';
-import { Public } from './public.decorator';
-import './session-data';
-import { CsrfTokenResponseDto } from './dto/csrf-token-response.dto';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { isNewSession } from './is-new-session.js';
+import { Public } from './public.decorator.js';
+import './session-data.js';
+import { CsrfTokenResponseDto } from './dto/csrf-token-response.dto.js';
 
 /**
  * Mints a CSRF token for the caller's session. The CSRF cookie is httpOnly,

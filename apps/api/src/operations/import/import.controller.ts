@@ -14,17 +14,17 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { ClientIp } from '../../common/client-ip.decorator';
-import { MessageResponseDto } from '../../common/dto/message-response.dto';
-import type { MemberId } from '../../security/ids';
+import { ClientIp } from '../../common/client-ip.decorator.js';
+import { MessageResponseDto } from '../../common/dto/message-response.dto.js';
+import type { MemberId } from '../../security/ids.js';
 import {
   MEMBER_IMPORT_PREVIEW_LIMIT,
   MEMBER_WRITE_LIMIT,
-} from '../../security/rate-limit.constants';
-import { RateLimit } from '../../security/rate-limit.decorator';
-import { CurrentMember } from '../../session/current-member.decorator';
-import { PayloadTooLargeToBusinessError } from './file-too-large.filter';
-import { ImportListLimitGuard } from './import-list-limit.guard';
+} from '../../security/rate-limit.constants.js';
+import { RateLimit } from '../../security/rate-limit.decorator.js';
+import { CurrentMember } from '../../session/current-member.decorator.js';
+import { PayloadTooLargeToBusinessError } from './file-too-large.filter.js';
+import { ImportListLimitGuard } from './import-list-limit.guard.js';
 import {
   ConfirmImportDto,
   ImportPreviewDto,
@@ -32,8 +32,8 @@ import {
   ImportUploadDto,
   PreviewImportDto,
   StartImportDto,
-} from './import.dto';
-import { ImportService, type UploadedBankFile } from './import.service';
+} from './import.dto.js';
+import { ImportService, type UploadedBankFile } from './import.service.js';
 
 // integration-spec: covered per concern by the import.*.integration-spec.ts files
 // Providing the file and confirming draw on the member's shared write budget;

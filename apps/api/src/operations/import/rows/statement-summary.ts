@@ -1,4 +1,4 @@
-import type { RowOutcome } from './types';
+import type { RowOutcome } from './types.js';
 
 export interface StatementTotals {
   periodStart: string | null;

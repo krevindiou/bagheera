@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
-import type IORedis from 'ioredis';
-import { createValkeyClient } from './valkey-client';
+import type { Redis as IORedis } from 'ioredis';
+import { createValkeyClient } from './valkey-client.js';
 
 /**
  * A Valkey connection for BullMQ, with `maxRetriesPerRequest: null` as

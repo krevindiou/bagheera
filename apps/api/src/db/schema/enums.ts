@@ -6,7 +6,7 @@ import {
   PERIOD_GROUPINGS,
   REPORT_TYPES,
 } from '@bagheera/reference-data';
-import { SUPPORTED_LOCALES } from '../../common/locale';
+import { SUPPORTED_LOCALES } from '../../common/locale.js';
 
 // Shared debit/credit typing used by PaymentMethod, Category, Operation and
 // Scheduler.

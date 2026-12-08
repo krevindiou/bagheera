@@ -1,6 +1,6 @@
 import { getTableColumns } from 'drizzle-orm';
-import { columnsExcept } from './columns';
-import { scheduler } from './schema';
+import { columnsExcept } from './columns.js';
+import { scheduler } from './schema/index.js';
 
 describe('columnsExcept', () => {
   it("returns the table's own column objects, minus the excluded keys", () => {

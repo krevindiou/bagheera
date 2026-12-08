@@ -7,9 +7,9 @@ import {
   type ReportType,
 } from '@bagheera/reference-data';
 import { ApiProperty } from '@nestjs/swagger';
-import { AxisBoundsDto, ChartPointDto } from '../../common/dto/chart-response.dto';
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { report } from '../../db/schema';
+import { AxisBoundsDto, ChartPointDto } from '../../common/dto/chart-response.dto.js';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { report } from '../../db/schema/index.js';
 
 export class ReportDto {
   id!: string;

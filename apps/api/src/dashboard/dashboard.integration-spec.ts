@@ -1,12 +1,12 @@
-import { toMinorUnits } from '../common/money';
+import { toMinorUnits } from '../common/money.js';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { InFlightLimiter } from '../security/in-flight-limiter';
-import { MEMBER_DASHBOARD_LIMIT } from '../security/rate-limit.constants';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp } from '../test-support/create-test-app';
-import { DASHBOARD_IN_FLIGHT } from './dashboard.service';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { InFlightLimiter } from '../security/in-flight-limiter.js';
+import { MEMBER_DASHBOARD_LIMIT } from '../security/rate-limit.constants.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp } from '../test-support/create-test-app.js';
+import { DASHBOARD_IN_FLIGHT } from './dashboard.service.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

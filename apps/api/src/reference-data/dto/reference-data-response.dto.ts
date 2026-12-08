@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { category, paymentMethod } from '../../db/schema';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { category, paymentMethod } from '../../db/schema/index.js';
 import { ENTRY_TYPES, type EntryType } from '@bagheera/reference-data';
 
 export class CategoryDto {

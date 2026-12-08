@@ -15,8 +15,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { FIELD_LIMITS, IMPORT_LIMITS, type EntryType } from '@bagheera/reference-data';
-import { NoNul, UniqueWithin } from '../../common/dto-fields';
-import type { InvalidReason, LabelOrigin, SuggestionOrigin } from './rows/types';
+import { NoNul, UniqueWithin } from '../../common/dto-fields.js';
+import type { InvalidReason, LabelOrigin, SuggestionOrigin } from './rows/types.js';
 
 export class StartImportDto {
   @IsUUID('7')

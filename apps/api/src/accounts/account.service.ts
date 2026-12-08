@@ -1,26 +1,26 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { balancesByAccount, ZERO_BALANCE } from '../common/balances';
-import { BusinessError } from '../common/filters/business-error';
-import { MinorUnits, toMinorUnits } from '../common/money';
-import { monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net';
+import { balancesByAccount, ZERO_BALANCE } from '../common/balances.js';
+import { BusinessError } from '../common/filters/business-error.js';
+import { MinorUnits, toMinorUnits } from '../common/money.js';
+import { monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net.js';
 import {
   computeSynthesisChart,
   latestValueDate,
   parseSynthesisChartWindow,
-} from '../common/synthesis-chart';
-import { DRIZZLE } from '../db/db.constants';
-import { account, bank, operation } from '../db/schema';
-import { OPENING_BALANCE_PAYMENT_METHOD_ID } from '../operations/entry-rules';
-import { TransferService } from '../operations/transfer.service';
-import { AuditService } from '../security/audit.service';
-import { MemberId, AccountId, BankId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { CreateAccountDto } from './dto/create-account.dto';
-import { UpdateAccountDto } from './dto/update-account.dto';
-import { reachableAccountsOf } from '../security/reachable';
-import { AccountChartDto } from './dto/account-response.dto';
+} from '../common/synthesis-chart.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { account, bank, operation } from '../db/schema/index.js';
+import { OPENING_BALANCE_PAYMENT_METHOD_ID } from '../operations/entry-rules.js';
+import { TransferService } from '../operations/transfer.service.js';
+import { AuditService } from '../security/audit.service.js';
+import { MemberId, AccountId, BankId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { CreateAccountDto } from './dto/create-account.dto.js';
+import { UpdateAccountDto } from './dto/update-account.dto.js';
+import { reachableAccountsOf } from '../security/reachable.js';
+import { AccountChartDto } from './dto/account-response.dto.js';
 
 export type AccountChart = AccountChartDto;
 

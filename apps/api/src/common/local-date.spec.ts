@@ -1,4 +1,4 @@
-import { appTimeZone, isValidTimeZone, localIsoDate } from './local-date';
+import { appTimeZone, isValidTimeZone, localIsoDate } from './local-date.js';
 
 describe('localIsoDate', () => {
   // 23:30 UTC on 31 Dec is already 1 Jan in Paris.

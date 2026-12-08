@@ -1,4 +1,4 @@
-import { parseDate, parseAmount } from './cell-values';
+import { parseDate, parseAmount } from './cell-values.js';
 
 describe('parseDate', () => {
   it.each([

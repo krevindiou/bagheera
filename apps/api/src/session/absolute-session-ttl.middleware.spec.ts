@@ -1,7 +1,7 @@
 import type { Response } from 'express';
-import { absoluteSessionTtl } from './absolute-session-ttl.middleware';
-import { ANONYMOUS_SESSION_MAX_AGE_MS, SESSION_MAX_AGE_MS } from './session.constants';
-import { fakeRequest, fakeResponse } from '../test-support/fake-http-context';
+import { absoluteSessionTtl } from './absolute-session-ttl.middleware.js';
+import { ANONYMOUS_SESSION_MAX_AGE_MS, SESSION_MAX_AGE_MS } from './session.constants.js';
+import { fakeRequest, fakeResponse } from '../test-support/fake-http-context.js';
 import { vi } from 'vitest';
 
 // Never read by the middleware; only the signature needs a Response.

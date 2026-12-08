@@ -1,10 +1,10 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, desc, eq } from 'drizzle-orm';
-import { report, securityEvent } from '../db/schema';
-import { SecurityEventType } from '../security/audit.service';
-import { seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
+import { report, securityEvent } from '../db/schema/index.js';
+import { SecurityEventType } from '../security/audit.service.js';
+import { seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
 async function countEvents(
   app: INestApplication<Server>,

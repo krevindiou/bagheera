@@ -1,5 +1,5 @@
-import { LocaleField } from '../../common/dto-fields';
-import type { Locale } from '../../common/locale';
+import { LocaleField } from '../../common/dto-fields.js';
+import type { Locale } from '../../common/locale.js';
 
 export class UpdateLocaleDto {
   @LocaleField()

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { vi } from 'vitest';
-import { InFlightLimiter } from './in-flight-limiter';
+import { InFlightLimiter } from './in-flight-limiter.js';
 
 const limit = { max: 2, slotTtlMs: 60_000 };
 

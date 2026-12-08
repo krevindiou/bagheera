@@ -1,7 +1,7 @@
 // Shared by the bank file import integration specs.
-import type { SignedInFixture } from './auth-fixture';
+import type { SignedInFixture } from './auth-fixture.js';
 import type { Response } from 'supertest';
-import { ofxFile, type TestTransaction } from './ofx-files';
+import { ofxFile, type TestTransaction } from './ofx-files.js';
 
 export const NO_CHANGES = {};
 

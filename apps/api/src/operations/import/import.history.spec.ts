@@ -1,8 +1,8 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { BusinessError } from '../../common/filters/business-error';
-import { ImportHistory } from './import.history';
-import type { RowOutcome } from './rows/types';
+import { BusinessError } from '../../common/filters/business-error.js';
+import { ImportHistory } from './import.history.js';
+import type { RowOutcome } from './rows/types.js';
 
 describe('ImportHistory.recordedAround', () => {
   const row: RowOutcome = {

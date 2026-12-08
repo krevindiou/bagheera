@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { uniqueEmail } from '../../test-support/auth-fixture';
-import { insertMember } from '../../test-support/db-fixtures';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { uniqueEmail } from '../../test-support/auth-fixture.js';
+import { insertMember } from '../../test-support/db-fixtures.js';
 
 describe('member schema', () => {
   let app: INestApplication<Server>;

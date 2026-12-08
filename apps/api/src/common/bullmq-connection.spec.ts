@@ -1,9 +1,9 @@
 import { ConfigService } from '@nestjs/config';
-import IORedis from 'ioredis';
-import { createBullmqConnection } from './bullmq-connection';
+import { Redis as IORedis } from 'ioredis';
+import { createBullmqConnection } from './bullmq-connection.js';
 import { vi } from 'vitest';
 
-vi.mock('ioredis', () => ({ default: vi.fn() }));
+vi.mock('ioredis', () => ({ Redis: vi.fn() }));
 
 function configWith(values: Record<string, string | undefined>): ConfigService {
   return {

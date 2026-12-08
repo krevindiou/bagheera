@@ -3,10 +3,10 @@ import {
   TRANSFER_PAYMENT_METHOD_IDS,
   type EntryType,
 } from '@bagheera/reference-data';
-import type { OfxRow } from '../ofx';
-import { normalizeLabel } from './labels';
-import { readRows } from './read-rows';
-import { type ReadyRow, type RecordedMatch, type RowOutcome } from './types';
+import type { OfxRow } from '../ofx.js';
+import { normalizeLabel } from './labels.js';
+import { readRows } from './read-rows.js';
+import { type ReadyRow, type RecordedMatch, type RowOutcome } from './types.js';
 import {
   DETAILS_DATE_TOLERANCE_DAYS,
   REFERENCE_DATE_TOLERANCE_DAYS,
@@ -16,7 +16,7 @@ import {
   markRecorded,
   type RecordedOperation,
   recordedWindows,
-} from './recorded-match';
+} from './recorded-match.js';
 
 function ofxRow(overrides: Partial<OfxRow> = {}): OfxRow {
   return {

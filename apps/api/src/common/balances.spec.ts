@@ -1,5 +1,5 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { balancesByAccount, ZERO_BALANCE } from './balances';
+import { balancesByAccount, ZERO_BALANCE } from './balances.js';
 import { vi } from 'vitest';
 
 function dbReturning(rows: unknown[]) {

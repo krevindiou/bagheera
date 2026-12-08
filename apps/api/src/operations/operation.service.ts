@@ -1,8 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
 import {
   accountCannotBeChanged,
   amountFields,
@@ -11,13 +11,13 @@ import {
   requireFullyActiveLocked,
   transferAccountIdFor,
   validateTypedRefs,
-} from './entry-rules';
-import { operation } from '../db/schema';
-import { MemberId, AccountId, OperationId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { CreateOperationDto } from './dto/create-operation.dto';
-import { UpdateOperationDto } from './dto/update-operation.dto';
-import { TransferService } from './transfer.service';
+} from './entry-rules.js';
+import { operation } from '../db/schema/index.js';
+import { MemberId, AccountId, OperationId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { CreateOperationDto } from './dto/create-operation.dto.js';
+import { UpdateOperationDto } from './dto/update-operation.dto.js';
+import { TransferService } from './transfer.service.js';
 
 @Injectable()
 export class OperationService {

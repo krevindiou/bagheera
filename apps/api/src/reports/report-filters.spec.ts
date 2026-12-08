@@ -1,5 +1,5 @@
-import { reportOperationConditions } from './report-filters';
-import { report } from '../db/schema';
+import { reportOperationConditions } from './report-filters.js';
+import { report } from '../db/schema/index.js';
 
 type ReportPick = Pick<
   typeof report.$inferSelect,

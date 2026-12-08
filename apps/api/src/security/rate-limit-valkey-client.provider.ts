@@ -1,6 +1,6 @@
 import { Logger, Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createValkeyClient } from '../common/valkey-client';
+import { createValkeyClient } from '../common/valkey-client.js';
 
 export const RATE_LIMIT_VALKEY_CLIENT = Symbol('RATE_LIMIT_VALKEY_CLIENT');
 

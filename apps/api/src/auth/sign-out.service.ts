@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { SessionRegistryService } from '../session/session-registry.service';
+import { SessionRegistryService } from '../session/session-registry.service.js';
 
 @Injectable()
 export class SignOutService {

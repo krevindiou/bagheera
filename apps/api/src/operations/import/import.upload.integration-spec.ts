@@ -2,14 +2,14 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { asc, eq } from 'drizzle-orm';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import type IORedis from 'ioredis';
-import { VALKEY_CLIENT } from '../../session/session.constants';
-import { labelCorrection, operation } from '../../db/schema';
-import { seedSignedInMember } from '../../test-support/auth-fixture';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { CryptoService } from '../../security/crypto.service';
-import { ImportStore, MAX_PENDING_IMPORTS, STATEMENT_VERSION } from './import.store';
-import { ofxFile } from '../../test-support/ofx-files';
+import type { Redis as IORedis } from 'ioredis';
+import { VALKEY_CLIENT } from '../../session/session.constants.js';
+import { labelCorrection, operation } from '../../db/schema/index.js';
+import { seedSignedInMember } from '../../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { CryptoService } from '../../security/crypto.service.js';
+import { ImportStore, MAX_PENDING_IMPORTS, STATEMENT_VERSION } from './import.store.js';
+import { ofxFile } from '../../test-support/ofx-files.js';
 import {
   FILE,
   NO_CHANGES,
@@ -19,7 +19,7 @@ import {
   createAccount,
   startImport,
   upload,
-} from '../../test-support/import-fixtures';
+} from '../../test-support/import-fixtures.js';
 
 // What the store holds of an upload, once decrypted.
 interface HeldStatement {

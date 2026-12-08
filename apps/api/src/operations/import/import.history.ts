@@ -2,10 +2,10 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { and, eq, inArray, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../../common/filters/business-error';
-import { balancesByAccount, ZERO_BALANCE } from '../../common/balances';
-import { thirdPartyKeyOf } from '../../common/third-party-key';
-import { DRIZZLE } from '../../db/db.constants';
+import { BusinessError } from '../../common/filters/business-error.js';
+import { balancesByAccount, ZERO_BALANCE } from '../../common/balances.js';
+import { thirdPartyKeyOf } from '../../common/third-party-key.js';
+import { DRIZZLE } from '../../db/db.constants.js';
 import {
   account,
   accountStatement,
@@ -14,15 +14,15 @@ import {
   labelCorrection,
   operation,
   paymentMethod,
-} from '../../db/schema';
-import { MemberId } from '../../security/ids';
-import { reachableAccountsOf } from '../../security/reachable';
-import { OPENING_BALANCE_PAYMENT_METHOD_ID } from '../entry-rules';
-import type { StatementSummaryDto } from './import.dto';
-import { labelKey, normalizeLabel } from './rows/labels';
-import { recordedWindows } from './rows/recorded-match';
-import type { CategoryUse, MethodUse, TransferUse } from './rows/suggestions';
-import type { ReadyRow, RowOutcome } from './rows/types';
+} from '../../db/schema/index.js';
+import { MemberId } from '../../security/ids.js';
+import { reachableAccountsOf } from '../../security/reachable.js';
+import { OPENING_BALANCE_PAYMENT_METHOD_ID } from '../entry-rules.js';
+import type { StatementSummaryDto } from './import.dto.js';
+import { labelKey, normalizeLabel } from './rows/labels.js';
+import { recordedWindows } from './rows/recorded-match.js';
+import type { CategoryUse, MethodUse, TransferUse } from './rows/suggestions.js';
+import type { ReadyRow, RowOutcome } from './rows/types.js';
 
 // A SQL array of dates; a JS array would be spread into a list of parameters.
 // Operations are looked up by third party with the database's twin of

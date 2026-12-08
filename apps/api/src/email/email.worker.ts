@@ -1,21 +1,21 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import IORedis from 'ioredis';
+import { Redis as IORedis } from 'ioredis';
 import { Job, Worker } from 'bullmq';
-import { errorMessage } from '../common/error-message';
+import { errorMessage } from '../common/error-message.js';
 import {
   isFinalAttempt,
   reportFinalJobFailure,
   withSafeJobErrors,
-} from '../common/report-job-failure';
-import { metrics } from '../logging/metrics';
-import { SignupRequestService } from '../members/signup-request.service';
+} from '../common/report-job-failure.js';
+import { metrics } from '../logging/metrics.js';
+import { SignupRequestService } from '../members/signup-request.service.js';
 import {
   EMAIL_PROVIDER,
   EMAIL_QUEUE_NAME,
   SIGNUP_REQUEST_JOB,
   WORKER_BULLMQ_CONNECTION,
-} from './email.constants';
-import { EmailMessage, type EmailProvider, SignupRequest } from './email-message';
+} from './email.constants.js';
+import { EmailMessage, type EmailProvider, SignupRequest } from './email-message.js';
 
 /**
  * Consumes jobs enqueued by `EmailQueueService`: hands a ready message to

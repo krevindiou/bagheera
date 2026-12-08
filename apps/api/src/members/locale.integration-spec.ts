@@ -2,9 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { member } from '../db/schema';
-import { csrfTokenFor, seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
+import { member } from '../db/schema/index.js';
+import { csrfTokenFor, seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
 describe('POST /members/locale', () => {
   let app: INestApplication<Server>;

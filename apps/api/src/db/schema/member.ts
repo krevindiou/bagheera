@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { integer, pgTable, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { TIME_ZONE_MAX_LENGTH } from '../../common/local-date';
-import { DEFAULT_LOCALE } from '../../common/locale';
-import { localeEnum } from './enums';
-import { uuidPk } from './id';
+import { TIME_ZONE_MAX_LENGTH } from '../../common/local-date.js';
+import { DEFAULT_LOCALE } from '../../common/locale.js';
+import { localeEnum } from './enums.js';
+import { uuidPk } from './id.js';
 
 // No password and no "not yet activated" state: a member row is only
 // inserted once its first passkey exists (see WebauthnSignupService).

@@ -1,26 +1,26 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { balancesByAccount } from '../common/balances';
-import { BusinessError } from '../common/filters/business-error';
-import { mapWithConcurrency } from '../common/map-with-concurrency';
-import { memberToday } from '../common/member-today';
-import { MonthlyNet, monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net';
+import { balancesByAccount } from '../common/balances.js';
+import { BusinessError } from '../common/filters/business-error.js';
+import { mapWithConcurrency } from '../common/map-with-concurrency.js';
+import { memberToday } from '../common/member-today.js';
+import { MonthlyNet, monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net.js';
 import {
   computeSynthesisChart,
   latestValueDate,
   parseSynthesisChartWindow,
   SynthesisChart,
-} from '../common/synthesis-chart';
-import { MemberId } from '../security/ids';
-import { InFlightLimit, InFlightLimiter } from '../security/in-flight-limiter';
-import { isFullyActive, reachableAccountsOf } from '../security/reachable';
-import { OwnershipService } from '../security/ownership.service';
-import { DRIZZLE } from '../db/db.constants';
-import { account, operation, report } from '../db/schema';
-import { MinorUnits } from '../common/money';
-import { ReportDistributionService } from '../reports/report-distribution.service';
-import { ReportSeriesService } from '../reports/report-series.service';
+} from '../common/synthesis-chart.js';
+import { MemberId } from '../security/ids.js';
+import { InFlightLimit, InFlightLimiter } from '../security/in-flight-limiter.js';
+import { isFullyActive, reachableAccountsOf } from '../security/reachable.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { account, operation, report } from '../db/schema/index.js';
+import { MinorUnits } from '../common/money.js';
+import { ReportDistributionService } from '../reports/report-distribution.service.js';
+import { ReportSeriesService } from '../reports/report-series.service.js';
 import {
   AccountsOverviewBankDto,
   DashboardIndicatorDto,
@@ -28,7 +28,7 @@ import {
   DistributionHomepageReportDto,
   SeriesHomepageReportDto,
   TotalBalanceDto,
-} from './dto/dashboard-response.dto';
+} from './dto/dashboard-response.dto.js';
 
 export type OnboardingTip = DashboardResponseDto['onboarding'];
 

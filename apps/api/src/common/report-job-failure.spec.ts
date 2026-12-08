@@ -1,10 +1,10 @@
 import type { Job } from 'bullmq';
-import { Sentry } from '../logging/sentry';
+import { Sentry } from '../logging/sentry.js';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { isFinalAttempt, reportFinalJobFailure, withSafeJobErrors } from './report-job-failure';
+import { isFinalAttempt, reportFinalJobFailure, withSafeJobErrors } from './report-job-failure.js';
 import { vi } from 'vitest';
 
-vi.mock('../logging/sentry', () => ({ Sentry: { captureException: vi.fn() } }));
+vi.mock('../logging/sentry.js', () => ({ Sentry: { captureException: vi.fn() } }));
 
 function job(attemptsMade: number, attempts?: number): Job {
   return { id: '9', name: 'send', queueName: 'email', attemptsMade, opts: { attempts } } as Job;

@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { BusinessError } from '../common/filters/business-error';
+import { BusinessError } from '../common/filters/business-error.js';
 
 /**
  * The most of each thing one member can hold — deleted ones aside, closed

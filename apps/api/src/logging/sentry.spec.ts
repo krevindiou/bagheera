@@ -2,8 +2,8 @@ import * as Sentry from '@sentry/node';
 import type { ErrorEvent } from '@sentry/node';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { vi } from 'vitest';
-import { readRelease } from './release';
-import { initSentry, scrubEvent, scrubLog, scrubSpan } from './sentry';
+import { readRelease } from './release.js';
+import { initSentry, scrubEvent, scrubLog, scrubSpan } from './sentry.js';
 
 vi.mock('@sentry/node', () => ({
   init: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock('@sentry/node', () => ({
   nodeRuntimeMetricsIntegration: vi.fn(() => ({ name: 'NodeRuntimeMetrics' })),
 }));
 
-vi.mock('./release', () => ({ readRelease: vi.fn() }));
+vi.mock('./release.js', () => ({ readRelease: vi.fn() }));
 
 type StreamedSpan = Parameters<typeof scrubSpan>[0];
 

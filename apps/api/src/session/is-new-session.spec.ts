@@ -1,5 +1,5 @@
-import { isNewSession } from './is-new-session';
-import { fakeRequest } from '../test-support/fake-http-context';
+import { isNewSession } from './is-new-session.js';
+import { fakeRequest } from '../test-support/fake-http-context.js';
 
 describe('isNewSession', () => {
   it('is true for a session holding nothing but its cookie', () => {

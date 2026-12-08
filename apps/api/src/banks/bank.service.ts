@@ -1,16 +1,16 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
-import { bank } from '../db/schema';
-import { TransferService } from '../operations/transfer.service';
-import { AuditService } from '../security/audit.service';
-import { MemberId, BankId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { ChooseBankDto } from './dto/choose-bank.dto';
-import { UpdateBankDto } from './dto/update-bank.dto';
-import { ChooseBankResponseDto } from './dto/bank-response.dto';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { bank } from '../db/schema/index.js';
+import { TransferService } from '../operations/transfer.service.js';
+import { AuditService } from '../security/audit.service.js';
+import { MemberId, BankId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { ChooseBankDto } from './dto/choose-bank.dto.js';
+import { UpdateBankDto } from './dto/update-bank.dto.js';
+import { ChooseBankResponseDto } from './dto/bank-response.dto.js';
 
 export type ChooseBankResult = ChooseBankResponseDto;
 

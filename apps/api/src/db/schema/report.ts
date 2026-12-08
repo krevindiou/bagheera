@@ -10,11 +10,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { account } from './account';
-import { category } from './category';
-import { uuidPk } from './id';
-import { member } from './member';
-import { dataGroupingEnum, periodGroupingEnum, reportTypeEnum } from './enums';
+import { account } from './account.js';
+import { category } from './category.js';
+import { uuidPk } from './id.js';
+import { member } from './member.js';
+import { dataGroupingEnum, periodGroupingEnum, reportTypeEnum } from './enums.js';
 
 export const report = pgTable(
   'report',

@@ -1,7 +1,7 @@
 import { Logger, Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createValkeyClient } from '../common/valkey-client';
-import { VALKEY_CLIENT } from './session.constants';
+import { createValkeyClient } from '../common/valkey-client.js';
+import { VALKEY_CLIENT } from './session.constants.js';
 
 const logger = new Logger('SessionModule');
 

@@ -1,12 +1,12 @@
-import type { OfxRow } from '../ofx';
-import { readRows } from './read-rows';
+import type { OfxRow } from '../ofx.js';
+import { readRows } from './read-rows.js';
 import {
   cleanLabel,
   labelKey,
   planLabelIntents,
   rememberedLabels,
   type LabelRules,
-} from './labels';
+} from './labels.js';
 
 function ofxRow(overrides: Partial<OfxRow> = {}): OfxRow {
   return {

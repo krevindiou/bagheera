@@ -5,7 +5,7 @@ import {
   NotesField,
   ThirdPartyField,
   ValueDateField,
-} from '../../common/dto-fields';
+} from '../../common/dto-fields.js';
 import {
   ENTRY_TYPES,
   FIELD_LIMITS,

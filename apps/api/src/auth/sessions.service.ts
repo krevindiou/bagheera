@@ -3,18 +3,18 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { clientIp } from '../common/client-ip.decorator';
-import { DRIZZLE } from '../db/db.constants';
-import { member } from '../db/schema';
-import { AuditService } from '../security/audit.service';
-import { consumeStepUp } from '../session/consume-step-up';
-import { requireMemberId } from '../session/require-member-id';
-import { sessionEpochOf } from '../session/session-epoch';
-import { SessionRegistryService, type StoredSession } from '../session/session-registry.service';
-import { SESSION_IDLE_TTL_SECONDS, SESSION_MAX_AGE_MS } from '../session/session.constants';
-import { SingleUseStore } from '../session/single-use-store';
-import { describeUserAgent } from '../session/describe-user-agent';
-import { SessionSummaryDto } from './dto/session-summary.dto';
+import { clientIp } from '../common/client-ip.decorator.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { member } from '../db/schema/index.js';
+import { AuditService } from '../security/audit.service.js';
+import { consumeStepUp } from '../session/consume-step-up.js';
+import { requireMemberId } from '../session/require-member-id.js';
+import { sessionEpochOf } from '../session/session-epoch.js';
+import { SessionRegistryService, type StoredSession } from '../session/session-registry.service.js';
+import { SESSION_IDLE_TTL_SECONDS, SESSION_MAX_AGE_MS } from '../session/session.constants.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import { describeUserAgent } from '../session/describe-user-agent.js';
+import { SessionSummaryDto } from './dto/session-summary.dto.js';
 
 // The session id is the cookie's secret, so the client only ever sees a
 // digest of it: enough to name a session back, useless as a cookie.

@@ -1,7 +1,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { operation } from '../db/schema';
-import { MinorUnits } from './money';
+import { operation } from '../db/schema/index.js';
+import { MinorUnits } from './money.js';
 
 export interface AccountBalance {
   /** Sum of credits minus sum of debits over all the account's operations. */

@@ -23,7 +23,7 @@ import {
   type PeriodGrouping,
   type ReportType,
 } from '@bagheera/reference-data';
-import { IsOnOrAfter, NoNul, ReportTitleField, ValueDateField } from '../../common/dto-fields';
+import { IsOnOrAfter, NoNul, ReportTitleField, ValueDateField } from '../../common/dto-fields.js';
 
 export class CreateReportDto {
   @IsIn(REPORT_TYPES)

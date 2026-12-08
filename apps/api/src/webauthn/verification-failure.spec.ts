@@ -1,4 +1,4 @@
-import { verificationFailureReason } from './verification-failure';
+import { verificationFailureReason } from './verification-failure.js';
 
 describe('verificationFailureReason', () => {
   it('keeps an origin mismatch readable, so a misconfigured RP_ORIGIN shows in logs', () => {

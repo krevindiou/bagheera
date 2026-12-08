@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import { recordSessionClient } from './record-session-client';
+import { recordSessionClient } from './record-session-client.js';
 
 function fakeRequest(userAgent: string | undefined): Request {
   return {

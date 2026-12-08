@@ -1,6 +1,6 @@
 import { eq, gte, lte, SQL, inArray } from 'drizzle-orm';
-import { ilikeContains } from '../common/like-pattern';
-import { operation, report } from '../db/schema';
+import { ilikeContains } from '../common/like-pattern.js';
+import { operation, report } from '../db/schema/index.js';
 
 // Operation filters shared by every report aggregation, scoped to
 // `accountIds`.

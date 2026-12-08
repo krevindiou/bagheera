@@ -4,25 +4,25 @@ import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/serv
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { SchedulerCatchUpService } from '../auth/scheduler-catch-up.service';
-import { BusinessError } from '../common/filters/business-error';
-import { effectiveTimeZone } from '../common/member-today';
-import { DRIZZLE } from '../db/db.constants';
-import { member } from '../db/schema';
-import { EmailQueueService } from '../email/email-queue.service';
-import { enqueueAlert } from '../email/enqueue-alert';
-import { signInEmail } from '../email/templates/sign-in.template';
-import { AuditService } from '../security/audit.service';
-import { storeChallenge, takeChallenge } from '../session/challenge';
-import { recordSessionClient } from '../session/record-session-client';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { SessionRotationService } from '../session/session-rotation.service';
-import { SingleUseStore } from '../session/single-use-store';
-import { VerifyAuthenticationDto } from './dto/verify-authentication.dto';
-import { rpConfig } from './rp-config';
-import { WebauthnAssertionService } from './webauthn-assertion.service';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
-import { clientIp } from '../common/client-ip.decorator';
+import { SchedulerCatchUpService } from '../auth/scheduler-catch-up.service.js';
+import { BusinessError } from '../common/filters/business-error.js';
+import { effectiveTimeZone } from '../common/member-today.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { member } from '../db/schema/index.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import { enqueueAlert } from '../email/enqueue-alert.js';
+import { signInEmail } from '../email/templates/sign-in.template.js';
+import { AuditService } from '../security/audit.service.js';
+import { storeChallenge, takeChallenge } from '../session/challenge.js';
+import { recordSessionClient } from '../session/record-session-client.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { SessionRotationService } from '../session/session-rotation.service.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import { VerifyAuthenticationDto } from './dto/verify-authentication.dto.js';
+import { rpConfig } from './rp-config.js';
+import { WebauthnAssertionService } from './webauthn-assertion.service.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
+import { clientIp } from '../common/client-ip.decorator.js';
 
 // Unknown/removed credential and a bad signature are indistinguishable —
 // one generic error path for both. A bare 401 here is safe: this only ever
