@@ -12,6 +12,13 @@
       "automergeStrategy": "rebase"
     },
     {
+      "description": "Digest bumps and pins keep one PR each and automerge too, but Renovate merges them itself rather than GitHub: it waits for every status check, including image-age, which is not a required check",
+      "matchUpdateTypes": ["digest", "pin", "pinDigest"],
+      "automerge": true,
+      "automergeStrategy": "rebase",
+      "platformAutomerge": false
+    },
+    {
       "description": "Majors get their own PR, one per package",
       "matchUpdateTypes": ["major"],
       "groupName": null
