@@ -138,8 +138,9 @@ export function scrubLog(log: Log): Log {
 const TRACES_SAMPLE_RATE = 1;
 
 /**
- * No-op without SENTRY_DSN. Called in main.ts before AppModule is
- * imported, so instrumentation is in place first.
+ * No-op without SENTRY_DSN. Called from instrument.ts, which the production
+ * launch preloads (`node --import`) and main.ts imports first, so
+ * instrumentation is in place before AppModule loads.
  */
 export function initSentry(): void {
   const dsn = process.env.SENTRY_DSN;
