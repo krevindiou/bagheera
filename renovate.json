@@ -17,7 +17,8 @@
       "matchUpdateTypes": ["digest", "pin", "pinDigest"],
       "automerge": true,
       "automergeStrategy": "rebase",
-      "platformAutomerge": false
+      "platformAutomerge": false,
+      "rebaseWhen": "conflicted"
     },
     {
       "description": "Majors get their own PR, one per package",
