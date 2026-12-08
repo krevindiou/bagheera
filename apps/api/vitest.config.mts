@@ -67,7 +67,6 @@ export default defineConfig({
         '**/db/schema/**',
         ...allExcept('.provider.ts', ['email/smtp-email.provider.ts']),
         'main.ts',
-        'instrument.ts',
         'db/db.constants.ts',
         'db/migrate.ts',
         'db/seed.ts',

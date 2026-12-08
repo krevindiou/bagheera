@@ -10,7 +10,7 @@
     "start": "nest start",
     "start:dev": "LOG_PRETTY=true nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node --import ./dist/instrument.js dist/main.js",
     "lint": "oxlint --fix src test",
     "lint:check": "oxlint --max-warnings 0 --report-unused-disable-directives src test",
     "format:check": "oxfmt --check \"src/**/*.ts\" \"test/**/*.ts\"",
