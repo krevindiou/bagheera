@@ -4,8 +4,12 @@ import {
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { IMPORT_JSON_BODY_LIMIT_BYTES, isImportBodyUrl, isJson } from '../common/json-body-limit';
-import './session-data';
+import {
+  IMPORT_JSON_BODY_LIMIT_BYTES,
+  isImportBodyUrl,
+  isJson,
+} from '../common/json-body-limit.js';
+import './session-data.js';
 
 // Import bodies are parsed only for a signed-in session, and only after the
 // CSRF check. Anonymous callers never get the 2 MB allowance: they skip the

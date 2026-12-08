@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { reportFinalJobFailure } from '../common/report-job-failure';
-import type { SignupRequestService } from '../members/signup-request.service';
-import type { EmailMessage, SignupRequest } from './email-message';
-import { EmailWorker } from './email.worker';
-import { metrics } from '../logging/metrics';
+import { reportFinalJobFailure } from '../common/report-job-failure.js';
+import type { SignupRequestService } from '../members/signup-request.service.js';
+import type { EmailMessage, SignupRequest } from './email-message.js';
+import { EmailWorker } from './email.worker.js';
+import { metrics } from '../logging/metrics.js';
 import { vi } from 'vitest';
 
 // Capture the processor the Worker is handed and drive it directly.
@@ -14,11 +14,11 @@ import { vi } from 'vitest';
 type Processor = (job: Job<EmailMessage | SignupRequest>) => Promise<void>;
 const mockWorker = { on: vi.fn(), close: vi.fn().mockResolvedValue(undefined) };
 let mockProcessor: Processor | undefined;
-vi.mock('../common/report-job-failure', async (importActual) => ({
-  ...(await importActual<typeof import('../common/report-job-failure')>()),
+vi.mock('../common/report-job-failure.js', async (importActual) => ({
+  ...(await importActual<typeof import('../common/report-job-failure.js')>()),
   reportFinalJobFailure: vi.fn(),
 }));
-vi.mock('../logging/metrics', () => ({ metrics: { emailJob: vi.fn() } }));
+vi.mock('../logging/metrics.js', () => ({ metrics: { emailJob: vi.fn() } }));
 vi.mock('bullmq', () => ({
   Worker: vi.fn().mockImplementation(function Worker(_queue: string, processor: Processor) {
     mockProcessor = processor;

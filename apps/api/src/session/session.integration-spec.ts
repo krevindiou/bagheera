@@ -3,19 +3,19 @@ import { vi } from 'vitest';
 import type { Server } from 'http';
 import type { VerifiedAuthenticationResponse } from '@simplewebauthn/server';
 import request from 'supertest';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { eq, sql } from 'drizzle-orm';
-import { member } from '../db/schema';
+import { member } from '../db/schema/index.js';
 import {
   csrfTokenFor,
   insertMemberWithCredential,
   seedSignedInMember,
   signInWithPasskey,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service';
-import { SessionRegistryService } from './session-registry.service';
-import { withClockAhead } from '../test-support/with-clock-ahead';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service.js';
+import { SessionRegistryService } from './session-registry.service.js';
+import { withClockAhead } from '../test-support/with-clock-ahead.js';
 import {
   ANONYMOUS_SESSION_MAX_AGE_MS,
   CSRF_COOKIE_NAME,
@@ -23,7 +23,7 @@ import {
   SESSION_IDLE_TTL_SECONDS,
   SESSION_MAX_AGE_MS,
   VALKEY_CLIENT,
-} from './session.constants';
+} from './session.constants.js';
 
 interface StoredSession {
   memberId?: string;

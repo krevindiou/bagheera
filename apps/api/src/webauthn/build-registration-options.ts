@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server';
-import { rpConfig } from './rp-config';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+import { rpConfig } from './rp-config.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 /** Options for both registration ceremonies: adding a passkey, and sign-up. */
 export function buildRegistrationOptions(

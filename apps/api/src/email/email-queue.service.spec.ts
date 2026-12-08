@@ -1,6 +1,6 @@
 import type { Queue } from 'bullmq';
-import type { EmailMessage, SignupRequest } from './email-message';
-import { EmailQueueService } from './email-queue.service';
+import type { EmailMessage, SignupRequest } from './email-message.js';
+import { EmailQueueService } from './email-queue.service.js';
 import { vi, type Mock } from 'vitest';
 
 const JOB_OPTIONS = {

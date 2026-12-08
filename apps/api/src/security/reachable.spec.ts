@@ -1,4 +1,4 @@
-import { isFullyActive } from './reachable';
+import { isFullyActive } from './reachable.js';
 
 function pair(
   overrides: Partial<{

@@ -1,29 +1,33 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
-import type { report } from '../db/schema';
-import type { MemberId } from '../security/ids';
-import type { InFlightLimiter } from '../security/in-flight-limiter';
-import type { OwnershipService } from '../security/ownership.service';
+import type { report } from '../db/schema/index.js';
+import type { MemberId } from '../security/ids.js';
+import type { InFlightLimiter } from '../security/in-flight-limiter.js';
+import type { OwnershipService } from '../security/ownership.service.js';
 import type {
   ReportDistribution,
   ReportDistributionService,
-} from '../reports/report-distribution.service';
-import type { ReportSeries, ReportSeriesService } from '../reports/report-series.service';
+} from '../reports/report-distribution.service.js';
+import type { ReportSeries, ReportSeriesService } from '../reports/report-series.service.js';
 import {
   DASHBOARD_IN_FLIGHT,
   DashboardService,
   HOMEPAGE_REPORT_CONCURRENCY,
-} from './dashboard.service';
+} from './dashboard.service.js';
 
 // Everything the dashboard reads besides its homepage reports comes back empty.
-vi.mock('../common/balances', () => ({ balancesByAccount: vi.fn().mockResolvedValue(new Map()) }));
-vi.mock('../common/member-today', () => ({ memberToday: vi.fn().mockResolvedValue('2026-06-15') }));
-vi.mock('../common/monthly-net', () => ({
+vi.mock('../common/balances.js', () => ({
+  balancesByAccount: vi.fn().mockResolvedValue(new Map()),
+}));
+vi.mock('../common/member-today.js', () => ({
+  memberToday: vi.fn().mockResolvedValue('2026-06-15'),
+}));
+vi.mock('../common/monthly-net.js', () => ({
   monthlyNetByAccount: vi.fn().mockResolvedValue([]),
   toSynthesisChartRow: vi.fn(),
 }));
-vi.mock('../security/reachable', () => ({
+vi.mock('../security/reachable.js', () => ({
   reachableAccountsOf: vi.fn(),
   isFullyActive: vi.fn().mockReturnValue(true),
 }));

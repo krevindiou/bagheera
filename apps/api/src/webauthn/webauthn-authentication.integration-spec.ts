@@ -4,22 +4,22 @@ import type { Server } from 'http';
 import { and, desc, eq } from 'drizzle-orm';
 import type { VerifiedAuthenticationResponse } from '@simplewebauthn/server';
 import request from 'supertest';
-import type IORedis from 'ioredis';
-import { member, securityEvent, webauthnCredential } from '../db/schema';
+import type { Redis as IORedis } from 'ioredis';
+import { member, securityEvent, webauthnCredential } from '../db/schema/index.js';
 import {
   completeStepUp,
   csrfTokenFor,
   insertMemberWithCredential,
   seedSignedInMember,
   signInWithPasskey,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { withClockAhead } from '../test-support/with-clock-ahead';
-import { CHALLENGE_TTL_MS } from '../session/challenge';
-import { SchedulerCatchUpService } from '../auth/scheduler-catch-up.service';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from '../session/session.constants';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { withClockAhead } from '../test-support/with-clock-ahead.js';
+import { CHALLENGE_TTL_MS } from '../session/challenge.js';
+import { SchedulerCatchUpService } from '../auth/scheduler-catch-up.service.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from '../session/session.constants.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 function verifiedResult(newCounter: number): VerifiedAuthenticationResponse {
   return {

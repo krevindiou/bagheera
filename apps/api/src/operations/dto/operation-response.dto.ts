@@ -1,7 +1,7 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
-import { SearchOperationsDto } from './search-operations.dto';
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { operation } from '../../db/schema';
+import { SearchOperationsDto } from './search-operations.dto.js';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { operation } from '../../db/schema/index.js';
 
 export class OperationDto {
   id!: string;

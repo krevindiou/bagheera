@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { vi } from 'vitest';
 import * as nodemailer from 'nodemailer';
-import { SmtpEmailProvider, smtpTransportOptions } from './smtp-email.provider';
+import { SmtpEmailProvider, smtpTransportOptions } from './smtp-email.provider.js';
 
 const mockSendMail = vi.fn();
 vi.mock('nodemailer', () => ({

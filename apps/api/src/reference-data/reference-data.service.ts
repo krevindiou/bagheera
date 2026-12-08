@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { asc } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE } from '../db/db.constants';
-import { category, paymentMethod } from '../db/schema';
+import { DRIZZLE } from '../db/db.constants.js';
+import { category, paymentMethod } from '../db/schema/index.js';
 
 @Injectable()
 export class ReferenceDataService {

@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import IORedis, { type RedisOptions } from 'ioredis';
+import { Redis as IORedis, type RedisOptions } from 'ioredis';
 
 /**
  * The one Valkey client library (ioredis — BullMQ requires it, and

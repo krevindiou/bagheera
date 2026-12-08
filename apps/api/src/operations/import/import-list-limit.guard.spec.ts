@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { fakeExecutionContext, fakeRequest } from '../../test-support/fake-http-context';
-import { ImportListLimitGuard, MAX_KEYS } from './import-list-limit.guard';
+import { fakeExecutionContext, fakeRequest } from '../../test-support/fake-http-context.js';
+import { ImportListLimitGuard, MAX_KEYS } from './import-list-limit.guard.js';
 
 const guard = new ImportListLimitGuard();
 

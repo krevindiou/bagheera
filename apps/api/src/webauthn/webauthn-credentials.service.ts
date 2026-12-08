@@ -2,20 +2,20 @@ import { HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nest
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
-import { member, webauthnCredential } from '../db/schema';
-import { EmailQueueService } from '../email/email-queue.service';
-import { enqueueAlert } from '../email/enqueue-alert';
-import { passkeyRemovedEmail } from '../email/templates/passkey-removed.template';
-import { AuditService } from '../security/audit.service';
-import { consumeStepUp } from '../session/consume-step-up';
-import { bumpedSessionEpoch, keepThroughBump } from '../session/session-epoch';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { requireMemberId } from '../session/require-member-id';
-import { SingleUseStore } from '../session/single-use-store';
-import { WebauthnCredentialSummaryDto } from './dto/webauthn-credential-response.dto';
-import { clientIp } from '../common/client-ip.decorator';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { member, webauthnCredential } from '../db/schema/index.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import { enqueueAlert } from '../email/enqueue-alert.js';
+import { passkeyRemovedEmail } from '../email/templates/passkey-removed.template.js';
+import { AuditService } from '../security/audit.service.js';
+import { consumeStepUp } from '../session/consume-step-up.js';
+import { bumpedSessionEpoch, keepThroughBump } from '../session/session-epoch.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { requireMemberId } from '../session/require-member-id.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import { WebauthnCredentialSummaryDto } from './dto/webauthn-credential-response.dto.js';
+import { clientIp } from '../common/client-ip.decorator.js';
 
 export type WebauthnCredentialSummary = WebauthnCredentialSummaryDto;
 

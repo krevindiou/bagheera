@@ -2,21 +2,21 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
-import type IORedis from 'ioredis';
-import { member, securityEvent } from '../db/schema';
-import type { EmailMessage, SignupRequest } from '../email/email-message';
-import { RATE_LIMIT_VALKEY_CLIENT } from '../security/rate-limit-valkey-client.provider';
+import type { Redis as IORedis } from 'ioredis';
+import { member, securityEvent } from '../db/schema/index.js';
+import type { EmailMessage, SignupRequest } from '../email/email-message.js';
+import { RATE_LIMIT_VALKEY_CLIENT } from '../security/rate-limit-valkey-client.provider.js';
 import {
   completeStepUp,
   csrfTokenFor,
   insertMemberWithCredential,
   seedSignedInMember,
   uniqueEmail,
-} from '../test-support/auth-fixture';
-import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app';
-import { SIGNUP_MAIL_DAILY_CAP } from './signup-mail-throttle';
-import { SignupRequestService } from './signup-request.service';
-import { SIGNUP_TOKEN_TTL_MS } from './signup-token';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app.js';
+import { SIGNUP_MAIL_DAILY_CAP } from './signup-mail-throttle.js';
+import { SignupRequestService } from './signup-request.service.js';
+import { SIGNUP_TOKEN_TTL_MS } from './signup-token.js';
 
 function messageOf(res: request.Response): string {
   return (res.body as { message: string }).message;

@@ -1,4 +1,4 @@
-import { computeAxisBounds } from './chart-axis';
+import { computeAxisBounds } from './chart-axis.js';
 
 describe('computeAxisBounds', () => {
   it('defaults to zero up to one currency unit for all-zero flat data', () => {

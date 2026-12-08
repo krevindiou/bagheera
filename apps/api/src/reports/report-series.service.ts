@@ -1,19 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { computeAxisBounds } from '../common/chart-axis';
-import { MinorUnits } from '../common/money';
-import { DRIZZLE } from '../db/db.constants';
-import { account, operation, report } from '../db/schema';
-import { MemberId, ReportId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { fillPeriodGaps } from './chart/period';
-import { effectiveAccounts } from './effective-accounts';
-import { effectiveCategoryIds } from './effective-categories';
-import { reportOperationConditions } from './report-filters';
-import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods';
-import { ChartPointDto } from '../common/dto/chart-response.dto';
-import { ReportSeriesDto, ReportSeriesEntryDto } from './dto/report-response.dto';
+import { computeAxisBounds } from '../common/chart-axis.js';
+import { MinorUnits } from '../common/money.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { account, operation, report } from '../db/schema/index.js';
+import { MemberId, ReportId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { fillPeriodGaps } from './chart/period.js';
+import { effectiveAccounts } from './effective-accounts.js';
+import { effectiveCategoryIds } from './effective-categories.js';
+import { reportOperationConditions } from './report-filters.js';
+import { ALL_PERIOD_KEY, currentYearStart, periodExpr } from './report-periods.js';
+import { ChartPointDto } from '../common/dto/chart-response.dto.js';
+import { ReportSeriesDto, ReportSeriesEntryDto } from './dto/report-response.dto.js';
 
 export type ReportSeriesPoint = ChartPointDto;
 

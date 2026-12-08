@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
-import { Sentry } from '../logging/sentry';
-import { withoutQueryValues } from './error-message';
+import { Sentry } from '../logging/sentry.js';
+import { withoutQueryValues } from './error-message.js';
 
 // BullMQ keeps the thrown error's message and stack in Valkey as the job's
 // failure; a failed query's bound values must not end up there.

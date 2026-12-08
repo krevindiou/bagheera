@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, desc, eq } from 'drizzle-orm';
-import { bank, securityEvent } from '../db/schema';
-import { seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
+import { bank, securityEvent } from '../db/schema/index.js';
+import { seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
 function messageOf(res: { body: unknown }): string {
   return (res.body as { message: string }).message;

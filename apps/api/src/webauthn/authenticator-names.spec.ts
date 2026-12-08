@@ -1,4 +1,4 @@
-import { authenticatorName } from './authenticator-names';
+import { authenticatorName } from './authenticator-names.js';
 
 describe('authenticatorName', () => {
   it('names a known passkey manager', () => {

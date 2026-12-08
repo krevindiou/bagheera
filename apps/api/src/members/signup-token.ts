@@ -1,6 +1,6 @@
-import { isValidTimeZone } from '../common/local-date';
-import { Locale, SUPPORTED_LOCALES } from '../common/locale';
-import { CryptoService } from '../security/crypto.service';
+import { isValidTimeZone } from '../common/local-date.js';
+import { Locale, SUPPORTED_LOCALES } from '../common/locale.js';
+import { CryptoService } from '../security/crypto.service.js';
 
 // No member row exists yet, so no version counter: a resubmitted sign-up
 // mints a second valid token, bounded only by this TTL. Replay is stopped

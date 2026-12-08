@@ -1,12 +1,12 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { BatchIdsDto } from '../../common/batch-ids.dto';
-import { ClientIp } from '../../common/client-ip.decorator';
-import type { MemberId } from '../../security/ids';
-import { MEMBER_WRITE_LIMIT } from '../../security/rate-limit.constants';
-import { RateLimit } from '../../security/rate-limit.decorator';
-import { CurrentMember } from '../../session/current-member.decorator';
-import { LabelCorrectionListDto, LabelCorrectionsDeletedDto } from './label-corrections.dto';
-import { LabelCorrectionService } from './label-corrections.service';
+import { BatchIdsDto } from '../../common/batch-ids.dto.js';
+import { ClientIp } from '../../common/client-ip.decorator.js';
+import type { MemberId } from '../../security/ids.js';
+import { MEMBER_WRITE_LIMIT } from '../../security/rate-limit.constants.js';
+import { RateLimit } from '../../security/rate-limit.decorator.js';
+import { CurrentMember } from '../../session/current-member.decorator.js';
+import { LabelCorrectionListDto, LabelCorrectionsDeletedDto } from './label-corrections.dto.js';
+import { LabelCorrectionService } from './label-corrections.service.js';
 
 @Controller('label-corrections')
 export class LabelCorrectionController {

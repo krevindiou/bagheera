@@ -1,4 +1,4 @@
-import en from './en';
+import en from './en.js';
 
 // Pins that every templated body routes its interpolated value through
 // safeHtml.

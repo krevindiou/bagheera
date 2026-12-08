@@ -1,7 +1,7 @@
-import type { OfxRow } from '../ofx';
-import { parseBalance } from './cell-values';
-import { readRows } from './read-rows';
-import { totalsOf, importedNetUpTo } from './statement-summary';
+import type { OfxRow } from '../ofx.js';
+import { parseBalance } from './cell-values.js';
+import { readRows } from './read-rows.js';
+import { totalsOf, importedNetUpTo } from './statement-summary.js';
 
 function ofxRow(overrides: Partial<OfxRow> = {}): OfxRow {
   return {

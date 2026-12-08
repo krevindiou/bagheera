@@ -2,13 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DataGrouping } from '@bagheera/reference-data';
-import { DRIZZLE } from '../db/db.constants';
-import { category, report, reportAccount, reportCategory } from '../db/schema';
-import { AuditService } from '../security/audit.service';
-import { MemberId, ReportId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { CreateReportDto } from './dto/create-report.dto';
-import { UpdateReportDto } from './dto/update-report.dto';
+import { DRIZZLE } from '../db/db.constants.js';
+import { category, report, reportAccount, reportCategory } from '../db/schema/index.js';
+import { AuditService } from '../security/audit.service.js';
+import { MemberId, ReportId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { CreateReportDto } from './dto/create-report.dto.js';
+import { UpdateReportDto } from './dto/update-report.dto.js';
 
 @Injectable()
 export class ReportService {

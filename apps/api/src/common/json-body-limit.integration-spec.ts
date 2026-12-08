@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import type { Server } from 'http';
 import request from 'supertest';
-import { csrfTokenFor, seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp } from '../test-support/create-test-app';
+import { csrfTokenFor, seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 // A body of the given size, with a key the import DTO does not know, which
 // ValidationPipe strips rather than rejects.

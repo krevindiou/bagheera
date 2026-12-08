@@ -3,7 +3,7 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { PageQueryDto } from './page-query.dto';
+import { PageQueryDto } from './page-query.dto.js';
 
 async function validatePage(query: Record<string, unknown>) {
   const dto = plainToInstance(PageQueryDto, query);

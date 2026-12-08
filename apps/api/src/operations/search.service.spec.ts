@@ -1,9 +1,9 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { vi } from 'vitest';
-import type { MemberId } from '../security/ids';
-import type { OwnershipService } from '../security/ownership.service';
-import { OperationSearchService } from './search.service';
+import type { MemberId } from '../security/ids.js';
+import type { OwnershipService } from '../security/ownership.service.js';
+import { OperationSearchService } from './search.service.js';
 
 function setup(queryError?: Error) {
   const rows = queryError ? Promise.reject(queryError) : Promise.resolve([]);

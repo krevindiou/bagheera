@@ -1,7 +1,7 @@
 import { BadRequestException, CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import type { ConfirmImportDto } from './import.dto';
+import type { ConfirmImportDto } from './import.dto.js';
 
 // Above the nine fields of a confirmation and the three of a change.
 export const MAX_KEYS = 16;

@@ -2,14 +2,14 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import type { Pool } from 'pg';
 import { eq } from 'drizzle-orm';
-import { toMinorUnits } from '../common/money';
-import { PG_POOL } from '../db/db.constants';
-import { account, bank, report, scheduler } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { insertAccount, insertBank } from '../test-support/db-fixtures';
-import { MEMBER_QUOTAS } from './member-quotas';
+import { toMinorUnits } from '../common/money.js';
+import { PG_POOL } from '../db/db.constants.js';
+import { account, bank, report, scheduler } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
+import { MEMBER_QUOTAS } from './member-quotas.js';
 
 function messageOf(res: { body: unknown }): string {
   return (res.body as { message: string }).message;

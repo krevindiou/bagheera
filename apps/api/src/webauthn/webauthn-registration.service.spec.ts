@@ -4,14 +4,14 @@ import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import type { EmailQueueService } from '../email/email-queue.service';
-import type { AuditService } from '../security/audit.service';
-import { storeChallenge } from '../session/challenge';
-import { SingleUseStore } from '../session/single-use-store';
-import { FakeValkey } from '../test-support/fake-valkey';
-import type { VerifyRegistrationDto } from './dto/verify-registration.dto';
-import type { WebauthnCryptoService } from './webauthn-crypto.service';
-import { WebauthnRegistrationService } from './webauthn-registration.service';
+import type { EmailQueueService } from '../email/email-queue.service.js';
+import type { AuditService } from '../security/audit.service.js';
+import { storeChallenge } from '../session/challenge.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import { FakeValkey } from '../test-support/fake-valkey.js';
+import type { VerifyRegistrationDto } from './dto/verify-registration.dto.js';
+import type { WebauthnCryptoService } from './webauthn-crypto.service.js';
+import { WebauthnRegistrationService } from './webauthn-registration.service.js';
 
 const VERIFIED = {
   verified: true,

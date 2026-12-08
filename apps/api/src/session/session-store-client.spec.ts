@@ -1,5 +1,5 @@
-import type IORedis from 'ioredis';
-import { sessionStoreClient } from './session-store-client';
+import type { Redis as IORedis } from 'ioredis';
+import { sessionStoreClient } from './session-store-client.js';
 import { vi } from 'vitest';
 
 function fakeClient() {

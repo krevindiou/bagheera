@@ -1,7 +1,7 @@
 import type { Request } from 'express';
-import { clientIp } from '../common/client-ip.decorator';
-import { USER_AGENT_MAX_LENGTH } from './describe-user-agent';
-import './session-data';
+import { clientIp } from '../common/client-ip.decorator.js';
+import { USER_AGENT_MAX_LENGTH } from './describe-user-agent.js';
+import './session-data.js';
 
 /** Records which browser signed in, for the member's sessions list. Call right after setting memberId. */
 export function recordSessionClient(req: Request): void {

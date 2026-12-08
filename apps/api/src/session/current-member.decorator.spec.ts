@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
-import { CurrentMember } from './current-member.decorator';
+import { CurrentMember } from './current-member.decorator.js';
 
 // Param decorators only expose their factory through route-arg metadata.
 function factoryOf(decorator: ParameterDecorator) {

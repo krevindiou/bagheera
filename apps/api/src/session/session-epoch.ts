@@ -1,9 +1,9 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import type { Request } from 'express';
-import type { Executor } from '../db/executor';
-import { member } from '../db/schema';
-import './session-data';
+import type { Executor } from '../db/executor.js';
+import { member } from '../db/schema/index.js';
+import './session-data.js';
 
 export function sessionEpochOf(session: { sessionEpoch?: number }): number {
   return session.sessionEpoch ?? 0;

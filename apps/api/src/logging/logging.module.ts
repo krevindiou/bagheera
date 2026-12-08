@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
-import { LOG_REDACT_PATHS } from './redact-paths';
+import { LOG_REDACT_PATHS } from './redact-paths.js';
 
 /**
  * JSON logs on stdout; pretty-printed when LOG_PRETTY=true (start:dev).

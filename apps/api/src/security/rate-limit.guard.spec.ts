@@ -1,14 +1,14 @@
 import { vi, type Mock } from 'vitest';
 /* oxlint-disable typescript/unbound-method -- vitest matchers on mocked client methods */
 import { Reflector } from '@nestjs/core';
-import type IORedis from 'ioredis';
-import { RateLimitGuard } from './rate-limit.guard';
-import { RATE_LIMIT_OPTIONS, RateLimitOptions } from './rate-limit.constants';
-import { SKIP_RATE_LIMIT_KEY } from './skip-rate-limit.decorator';
-import { fakeExecutionContext, fakeRequest } from '../test-support/fake-http-context';
-import { metrics } from '../logging/metrics';
+import type { Redis as IORedis } from 'ioredis';
+import { RateLimitGuard } from './rate-limit.guard.js';
+import { RATE_LIMIT_OPTIONS, RateLimitOptions } from './rate-limit.constants.js';
+import { SKIP_RATE_LIMIT_KEY } from './skip-rate-limit.decorator.js';
+import { fakeExecutionContext, fakeRequest } from '../test-support/fake-http-context.js';
+import { metrics } from '../logging/metrics.js';
 
-vi.mock('../logging/metrics', () => ({ metrics: { rateLimited: vi.fn() } }));
+vi.mock('../logging/metrics.js', () => ({ metrics: { rateLimited: vi.fn() } }));
 
 // Shared by every RateLimiterRedis the guard creates. (`mock` prefix:
 // vi.mock's hoisted factory may reference it; typed so `.mock.calls` isn't

@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
-import type IORedis from 'ioredis';
-import { normalizeEmail } from '../common/email-address';
-import { RATE_LIMIT_VALKEY_CLIENT } from '../security/rate-limit-valkey-client.provider';
-import { SIGNUP_TOKEN_TTL_MS } from './signup-token';
+import type { Redis as IORedis } from 'ioredis';
+import { normalizeEmail } from '../common/email-address.js';
+import { RATE_LIMIT_VALKEY_CLIENT } from '../security/rate-limit-valkey-client.provider.js';
+import { SIGNUP_TOKEN_TTL_MS } from './signup-token.js';
 
 /**
  * At most one sign-up email per address in this window. No longer than a

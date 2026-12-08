@@ -2,10 +2,10 @@ import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server';
 import type { Request } from 'express';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { RegisteredCredentialDto } from './dto/registered-credential.dto';
-import { VerifyRegistrationDto } from './dto/verify-registration.dto';
-import { WebauthnRegistrationService } from './webauthn-registration.service';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { RegisteredCredentialDto } from './dto/registered-credential.dto.js';
+import { VerifyRegistrationDto } from './dto/verify-registration.dto.js';
+import { WebauthnRegistrationService } from './webauthn-registration.service.js';
 
 // Signed-in only, plus a step-up proof consumed by options().
 @Controller('webauthn/registration')

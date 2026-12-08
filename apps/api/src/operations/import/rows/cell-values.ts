@@ -1,6 +1,6 @@
 import { AMOUNT_CEILING, MONEY_SCALE } from '@bagheera/money';
-import { isValueDate } from '../../../common/value-date';
-import type { InvalidReason } from './types';
+import { isValueDate } from '../../../common/value-date.js';
+import type { InvalidReason } from './types.js';
 
 const MAX_MINOR = Math.round(AMOUNT_CEILING * MONEY_SCALE);
 // DTPOSTED: the day, then an optional time, fraction and zone.

@@ -5,15 +5,15 @@ import { gunzipSync } from 'node:zlib';
 import { INestApplication, Logger } from '@nestjs/common';
 import type { Server } from 'http';
 import { pino } from 'pino';
-import { bank } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { ImportStore } from '../operations/import/import.store';
-import { OperationService } from '../operations/operation.service';
-import { seedSignedInMember } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { categoryIdOfType } from '../test-support/db-fixtures';
-import { bankFile, createAccount, upload } from '../test-support/import-fixtures';
-import { initSentry, Sentry } from './sentry';
+import { bank } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { ImportStore } from '../operations/import/import.store.js';
+import { OperationService } from '../operations/operation.service.js';
+import { seedSignedInMember } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { categoryIdOfType } from '../test-support/db-fixtures.js';
+import { bankFile, createAccount, upload } from '../test-support/import-fixtures.js';
+import { initSentry, Sentry } from './sentry.js';
 
 interface SentryEvent {
   exception?: unknown;

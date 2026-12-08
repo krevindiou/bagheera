@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { SingleUseSlots, SingleUseStore } from './single-use-store';
+import type { SingleUseSlots, SingleUseStore } from './single-use-store.js';
 
 /**
  * How long a WebAuthn challenge stays answerable after its options were

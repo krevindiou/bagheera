@@ -1,5 +1,5 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
-import { HealthController } from './health.controller';
+import { HealthController } from './health.controller.js';
 import { vi, type MockInstance } from 'vitest';
 
 describe('HealthController', () => {

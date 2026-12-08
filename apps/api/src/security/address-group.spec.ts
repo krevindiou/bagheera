@@ -1,4 +1,4 @@
-import { rateLimitAddress, sameAddressGroup } from './address-group';
+import { rateLimitAddress, sameAddressGroup } from './address-group.js';
 
 describe('rateLimitAddress', () => {
   it.each(['203.0.113.7', '127.0.0.1', 'unknown'])('keeps %s as is', (address) => {

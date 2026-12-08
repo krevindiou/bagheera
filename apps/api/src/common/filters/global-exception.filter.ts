@@ -7,9 +7,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { Sentry } from '../../logging/sentry';
-import { errorStack } from '../error-message';
-import { categorize, ErrorResponseBody } from './error-response';
+import { Sentry } from '../../logging/sentry.js';
+import { errorStack } from '../error-message.js';
+import { categorize, ErrorResponseBody } from './error-response.js';
 
 const INVALID_TEXT_ENCODING = '22021';
 

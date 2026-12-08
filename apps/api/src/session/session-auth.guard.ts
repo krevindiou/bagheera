@@ -9,16 +9,16 @@ import { Reflector } from '@nestjs/core';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { clientIp } from '../common/client-ip.decorator';
-import { DRIZZLE } from '../db/db.constants';
-import { member } from '../db/schema';
-import { sameAddressGroup } from '../security/address-group';
-import { AuditService } from '../security/audit.service';
-import { describeUserAgent, sameDevice } from './describe-user-agent';
-import { IS_PUBLIC_KEY } from './public.decorator';
-import { sessionEpochOf } from './session-epoch';
-import { SessionRegistryService } from './session-registry.service';
-import './session-data';
+import { clientIp } from '../common/client-ip.decorator.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { member } from '../db/schema/index.js';
+import { sameAddressGroup } from '../security/address-group.js';
+import { AuditService } from '../security/audit.service.js';
+import { describeUserAgent, sameDevice } from './describe-user-agent.js';
+import { IS_PUBLIC_KEY } from './public.decorator.js';
+import { sessionEpochOf } from './session-epoch.js';
+import { SessionRegistryService } from './session-registry.service.js';
+import './session-data.js';
 
 /**
  * Global backstop for the "must be signed in" check. Services still read

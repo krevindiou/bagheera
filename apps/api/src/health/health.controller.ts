@@ -1,12 +1,12 @@
 import { Controller, Get, Inject, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type IORedis from 'ioredis';
-import { errorMessage } from '../common/error-message';
-import { DRIZZLE } from '../db/db.constants';
-import { Public } from '../session/public.decorator';
-import { VALKEY_CLIENT } from '../session/session.constants';
-import { HealthResponseDto } from './dto/health-response.dto';
+import type { Redis as IORedis } from 'ioredis';
+import { errorMessage } from '../common/error-message.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { Public } from '../session/public.decorator.js';
+import { VALKEY_CLIENT } from '../session/session.constants.js';
+import { HealthResponseDto } from './dto/health-response.dto.js';
 
 @Controller('health')
 @Public()

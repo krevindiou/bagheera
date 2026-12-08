@@ -1,4 +1,4 @@
-import { signInEmail, type SignInDetails } from './sign-in.template';
+import { signInEmail, type SignInDetails } from './sign-in.template.js';
 
 const DETAILS: SignInDetails = {
   at: new Date('2026-11-10T08:30:00Z'),

@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
 import { vi, type MockInstance } from 'vitest';
-import { FakeValkey } from '../test-support/fake-valkey';
+import { FakeValkey } from '../test-support/fake-valkey.js';
 import {
   SIGNUP_MAIL_COOLDOWN_MS,
   SIGNUP_MAIL_DAILY_CAP,
   SignupMailThrottle,
-} from './signup-mail-throttle';
-import { SIGNUP_TOKEN_TTL_MS } from './signup-token';
+} from './signup-mail-throttle.js';
+import { SIGNUP_TOKEN_TTL_MS } from './signup-token.js';
 
 const MINUTE = 60 * 1000;
 

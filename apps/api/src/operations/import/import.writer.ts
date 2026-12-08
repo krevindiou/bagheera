@@ -2,14 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { MinorUnits } from '../../common/money';
-import { DRIZZLE } from '../../db/db.constants';
-import { accountStatement, labelCorrection, operation } from '../../db/schema';
-import { AccountId, MemberId } from '../../security/ids';
-import { requireFullyActiveLocked } from '../entry-rules';
-import { TransferService } from '../transfer.service';
-import { planLabelIntents, type LabelIntent } from './rows/labels';
-import type { ReadyRow } from './rows/types';
+import { MinorUnits } from '../../common/money.js';
+import { DRIZZLE } from '../../db/db.constants.js';
+import { accountStatement, labelCorrection, operation } from '../../db/schema/index.js';
+import { AccountId, MemberId } from '../../security/ids.js';
+import { requireFullyActiveLocked } from '../entry-rules.js';
+import { TransferService } from '../transfer.service.js';
+import { planLabelIntents, type LabelIntent } from './rows/labels.js';
+import type { ReadyRow } from './rows/types.js';
 
 // Operations adopting the identity of a row per statement.
 const ADOPT_CHUNK = 500;

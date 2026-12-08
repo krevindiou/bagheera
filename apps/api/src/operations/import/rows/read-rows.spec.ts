@@ -1,8 +1,8 @@
 import { FIELD_LIMITS, PAYMENT_METHOD_ID } from '@bagheera/reference-data';
-import type { OfxRow } from '../ofx';
-import { NO_LABEL_RULES } from './labels';
-import { type ReadyRow } from './types';
-import { readRows } from './read-rows';
+import type { OfxRow } from '../ofx.js';
+import { NO_LABEL_RULES } from './labels.js';
+import { type ReadyRow } from './types.js';
+import { readRows } from './read-rows.js';
 
 function ofxRow(overrides: Partial<OfxRow> = {}): OfxRow {
   return {

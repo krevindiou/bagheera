@@ -1,12 +1,12 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq } from 'drizzle-orm';
-import { operation, scheduler, securityEvent } from '../db/schema';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { MEMBER_SCHEDULER_READ_LIMIT } from '../security/rate-limit.constants';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { waitForSchedulerGeneration } from '../test-support/wait-for-scheduler-generation';
+import { operation, scheduler, securityEvent } from '../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { MEMBER_SCHEDULER_READ_LIMIT } from '../security/rate-limit.constants.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { waitForSchedulerGeneration } from '../test-support/wait-for-scheduler-generation.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

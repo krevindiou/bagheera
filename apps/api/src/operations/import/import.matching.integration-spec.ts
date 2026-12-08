@@ -1,18 +1,18 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { asc, eq } from 'drizzle-orm';
-import { operation } from '../../db/schema';
-import { PAYMENT_METHOD_ID } from '../../db/seed-data';
-import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { ofxFile, type TestTransaction } from '../../test-support/ofx-files';
+import { operation } from '../../db/schema/index.js';
+import { PAYMENT_METHOD_ID } from '../../db/seed-data.js';
+import { seedSignedInMember, type SignedInFixture } from '../../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { ofxFile, type TestTransaction } from '../../test-support/ofx-files.js';
 import {
   NO_CHANGES,
   type Preview,
   confirmImport,
   createAccount,
   startImport,
-} from '../../test-support/import-fixtures';
+} from '../../test-support/import-fixtures.js';
 
 describe('bank file import: matching and reconciliation', () => {
   let app: INestApplication<Server>;

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { createTestApp, getDb } from '../../test-support/create-test-app';
-import { insertMemberBankAccount } from '../../test-support/db-fixtures';
-import { labelCorrection } from './label-correction';
+import { createTestApp, getDb } from '../../test-support/create-test-app.js';
+import { insertMemberBankAccount } from '../../test-support/db-fixtures.js';
+import { labelCorrection } from './label-correction.js';
 
 describe('label_correction schema', () => {
   let app: INestApplication<Server>;

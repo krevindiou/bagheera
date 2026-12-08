@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { BusinessError } from './business-error';
+import { BusinessError } from './business-error.js';
 
 describe('BusinessError', () => {
   it('carries the status, code and message the filter reads', () => {

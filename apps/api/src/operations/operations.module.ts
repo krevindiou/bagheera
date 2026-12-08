@@ -1,22 +1,22 @@
 import { Module } from '@nestjs/common';
-import { SessionModule } from '../session/session.module';
-import { OperationAutocompleteController } from './autocomplete.controller';
-import { OperationAutocompleteService } from './autocomplete.service';
-import { OperationBatchController } from './batch.controller';
-import { OperationBatchService } from './batch.service';
-import { ImportController } from './import/import.controller';
-import { ImportHistory } from './import/import.history';
-import { ImportPicks } from './import/import.picks';
-import { ImportService } from './import/import.service';
-import { ImportStore } from './import/import.store';
-import { ImportWriter } from './import/import.writer';
-import { LabelCorrectionController } from './label-corrections/label-corrections.controller';
-import { LabelCorrectionService } from './label-corrections/label-corrections.service';
-import { OperationController } from './operation.controller';
-import { OperationService } from './operation.service';
-import { OperationSearchController } from './search.controller';
-import { OperationSearchService } from './search.service';
-import { TransferService } from './transfer.service';
+import { SessionModule } from '../session/session.module.js';
+import { OperationAutocompleteController } from './autocomplete.controller.js';
+import { OperationAutocompleteService } from './autocomplete.service.js';
+import { OperationBatchController } from './batch.controller.js';
+import { OperationBatchService } from './batch.service.js';
+import { ImportController } from './import/import.controller.js';
+import { ImportHistory } from './import/import.history.js';
+import { ImportPicks } from './import/import.picks.js';
+import { ImportService } from './import/import.service.js';
+import { ImportStore } from './import/import.store.js';
+import { ImportWriter } from './import/import.writer.js';
+import { LabelCorrectionController } from './label-corrections/label-corrections.controller.js';
+import { LabelCorrectionService } from './label-corrections/label-corrections.service.js';
+import { OperationController } from './operation.controller.js';
+import { OperationService } from './operation.service.js';
+import { OperationSearchController } from './search.controller.js';
+import { OperationSearchService } from './search.service.js';
+import { TransferService } from './transfer.service.js';
 
 @Module({
   imports: [SessionModule],

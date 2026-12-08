@@ -1,16 +1,16 @@
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { ClientIp } from '../common/client-ip.decorator';
-import type { MemberId } from '../security/ids';
-import { CurrentMember } from '../session/current-member.decorator';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { Public } from '../session/public.decorator';
-import { ConfirmEmailChangeDto } from './dto/confirm-email-change.dto';
-import { UpdateLocaleDto } from './dto/update-locale.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { UpdateTimeZoneDto } from './dto/update-time-zone.dto';
-import { ProfileService } from './profile.service';
+import { ClientIp } from '../common/client-ip.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { Public } from '../session/public.decorator.js';
+import { ConfirmEmailChangeDto } from './dto/confirm-email-change.dto.js';
+import { UpdateLocaleDto } from './dto/update-locale.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { UpdateTimeZoneDto } from './dto/update-time-zone.dto.js';
+import { ProfileService } from './profile.service.js';
 
 @Controller('members')
 export class ProfileController {

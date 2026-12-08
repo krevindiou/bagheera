@@ -3,12 +3,12 @@ import type { Server } from 'http';
 import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { member, securityEvent } from '../db/schema';
-import type { EmailMessage } from '../email/email-message';
-import fr from '../email/i18n/fr';
-import { AuditService } from '../security/audit.service';
-import { CryptoService } from '../security/crypto.service';
-import { SessionRegistryService } from '../session/session-registry.service';
+import { member, securityEvent } from '../db/schema/index.js';
+import type { EmailMessage } from '../email/email-message.js';
+import fr from '../email/i18n/fr.js';
+import { AuditService } from '../security/audit.service.js';
+import { CryptoService } from '../security/crypto.service.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
 import {
   completeStepUp,
   csrfTokenFor,
@@ -16,9 +16,9 @@ import {
   seedSignedInMember,
   signInWithPasskey,
   uniqueEmail,
-} from '../test-support/auth-fixture';
-import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app';
-import { buildEmailChangeToken } from './email-change-token';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app.js';
+import { buildEmailChangeToken } from './email-change-token.js';
 
 function messageOf(res: request.Response): string {
   return (res.body as { message: string }).message;

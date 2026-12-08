@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 // apps/api/src -> apps/api -> apps -> repo root.
-const REPO_ROOT = path.join(__dirname, '..', '..', '..');
-const API_ROOT = path.join(__dirname, '..');
+const REPO_ROOT = path.join(import.meta.dirname, '..', '..', '..');
+const API_ROOT = path.join(import.meta.dirname, '..');
 
 // The api dev container doesn't mount apps/web; only a full checkout (CI)
 // can run this.

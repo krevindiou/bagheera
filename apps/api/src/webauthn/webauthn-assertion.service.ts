@@ -6,11 +6,11 @@ import type {
 } from '@simplewebauthn/server';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE } from '../db/db.constants';
-import { webauthnCredential } from '../db/schema';
-import { rpConfig } from './rp-config';
-import { verificationFailureReason } from './verification-failure';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+import { DRIZZLE } from '../db/db.constants.js';
+import { webauthnCredential } from '../db/schema/index.js';
+import { rpConfig } from './rp-config.js';
+import { verificationFailureReason } from './verification-failure.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 

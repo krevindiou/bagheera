@@ -1,12 +1,12 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
-import { errorMessage } from '../../common/error-message';
-import { BusinessError } from '../../common/filters/business-error';
-import { MinorUnits, MONEY_SCALE, toMajorUnits } from '../../common/money';
-import { AuditService } from '../../security/audit.service';
-import { CryptoService } from '../../security/crypto.service';
-import { AccountId, MemberId } from '../../security/ids';
-import { OwnershipService } from '../../security/ownership.service';
+import { errorMessage } from '../../common/error-message.js';
+import { BusinessError } from '../../common/filters/business-error.js';
+import { MinorUnits, MONEY_SCALE, toMajorUnits } from '../../common/money.js';
+import { AuditService } from '../../security/audit.service.js';
+import { CryptoService } from '../../security/crypto.service.js';
+import { AccountId, MemberId } from '../../security/ids.js';
+import { OwnershipService } from '../../security/ownership.service.js';
 import {
   ConfirmImportDto,
   ImportPreviewDto,
@@ -15,21 +15,21 @@ import {
   ImportUploadDto,
   PreviewImportDto,
   StatementSummaryDto,
-} from './import.dto';
-import { invalidFile, readStatement } from './import.file';
-import { ImportHistory } from './import.history';
-import { ImportPicks } from './import.picks';
-import { ImportStore } from './import.store';
-import { ImportWriter } from './import.writer';
-import type { OfxRow, OfxStatement } from './ofx';
-import { parseBalance } from './rows/cell-values';
-import { rememberedLabels, type LabelRules } from './rows/labels';
-import { readRows } from './rows/read-rows';
-import { markRecorded } from './rows/recorded-match';
-import { accountMarkOf, revisionOf } from './rows/revision';
-import { importedNetUpTo, totalsOf } from './rows/statement-summary';
-import { withCategories, withPaymentMethods, withTransfers } from './rows/suggestions';
-import type { ReadyRow, RowOutcome } from './rows/types';
+} from './import.dto.js';
+import { invalidFile, readStatement } from './import.file.js';
+import { ImportHistory } from './import.history.js';
+import { ImportPicks } from './import.picks.js';
+import { ImportStore } from './import.store.js';
+import { ImportWriter } from './import.writer.js';
+import type { OfxRow, OfxStatement } from './ofx.js';
+import { parseBalance } from './rows/cell-values.js';
+import { rememberedLabels, type LabelRules } from './rows/labels.js';
+import { readRows } from './rows/read-rows.js';
+import { markRecorded } from './rows/recorded-match.js';
+import { accountMarkOf, revisionOf } from './rows/revision.js';
+import { importedNetUpTo, totalsOf } from './rows/statement-summary.js';
+import { withCategories, withPaymentMethods, withTransfers } from './rows/suggestions.js';
+import type { ReadyRow, RowOutcome } from './rows/types.js';
 
 export interface UploadedBankFile {
   buffer: Buffer;

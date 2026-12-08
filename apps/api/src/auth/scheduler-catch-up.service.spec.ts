@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type { GenerationQueueService } from '../schedulers/generation-queue.service';
-import type { SchedulerGenerationService } from '../schedulers/generation.service';
-import { SchedulerCatchUpService, SIGN_IN_CATCH_UP_BUDGET } from './scheduler-catch-up.service';
+import type { GenerationQueueService } from '../schedulers/generation-queue.service.js';
+import type { SchedulerGenerationService } from '../schedulers/generation.service.js';
+import { SchedulerCatchUpService, SIGN_IN_CATCH_UP_BUDGET } from './scheduler-catch-up.service.js';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { vi } from 'vitest';
 

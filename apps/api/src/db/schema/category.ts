@@ -1,6 +1,6 @@
 import { AnyPgColumn, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
-import { entryTypeEnum } from './enums';
-import { uuidPk } from './id';
+import { entryTypeEnum } from './enums.js';
+import { uuidPk } from './id.js';
 
 // Two-level hierarchy.
 export const category = pgTable('category', {

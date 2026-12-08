@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { OperationAutocompleteService } from './autocomplete.service';
-import { AutocompleteThirdPartyDto } from './dto/autocomplete-third-party.dto';
-import { CurrentMember } from '../session/current-member.decorator';
-import type { MemberId } from '../security/ids';
-import { ThirdPartySuggestionDto } from './dto/operation-response.dto';
+import { OperationAutocompleteService } from './autocomplete.service.js';
+import { AutocompleteThirdPartyDto } from './dto/autocomplete-third-party.dto.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { ThirdPartySuggestionDto } from './dto/operation-response.dto.js';
 
 @Controller('operations/autocomplete')
 export class OperationAutocompleteController {

@@ -1,8 +1,8 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import type { Executor } from '../db/executor';
-import { keepThroughBump, lockMemberAtSessionEpoch, sessionEpochOf } from './session-epoch';
+import type { Executor } from '../db/executor.js';
+import { keepThroughBump, lockMemberAtSessionEpoch, sessionEpochOf } from './session-epoch.js';
 
 function session(data: Record<string, unknown>): Request['session'] {
   return data as unknown as Request['session'];

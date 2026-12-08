@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { PAYMENT_METHOD_ID } from '../db/seed-data';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp } from '../test-support/create-test-app';
+import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp } from '../test-support/create-test-app.js';
 
 /**
  * Sweeps update/close/delete on another member's existing resources, for

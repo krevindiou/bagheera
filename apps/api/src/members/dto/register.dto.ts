@@ -1,9 +1,9 @@
 import { COUNTRY_CODES } from '@bagheera/reference-data';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { EmailField, LocaleField } from '../../common/dto-fields';
-import { TIME_ZONE_MAX_LENGTH } from '../../common/local-date';
-import type { Locale } from '../../common/locale';
+import { EmailField, LocaleField } from '../../common/dto-fields.js';
+import { TIME_ZONE_MAX_LENGTH } from '../../common/local-date.js';
+import type { Locale } from '../../common/locale.js';
 
 export class RegisterDto {
   @EmailField()

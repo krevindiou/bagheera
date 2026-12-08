@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { lt, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { errorMessage } from '../common/error-message';
-import { DRIZZLE } from '../db/db.constants';
-import type { Executor } from '../db/executor';
-import { securityEvent } from '../db/schema';
-import { securityEventTypeEnum } from '../db/schema/enums';
-import { metrics } from '../logging/metrics';
+import { errorMessage } from '../common/error-message.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import type { Executor } from '../db/executor.js';
+import { securityEvent } from '../db/schema/index.js';
+import { securityEventTypeEnum } from '../db/schema/enums.js';
+import { metrics } from '../logging/metrics.js';
 
 export type SecurityEventType = (typeof securityEventTypeEnum.enumValues)[number];
 

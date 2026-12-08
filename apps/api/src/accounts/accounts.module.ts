@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { OperationsModule } from '../operations/operations.module';
-import { AccountController } from './account.controller';
-import { AccountService } from './account.service';
+import { OperationsModule } from '../operations/operations.module.js';
+import { AccountController } from './account.controller.js';
+import { AccountService } from './account.service.js';
 
 @Module({
   imports: [OperationsModule],

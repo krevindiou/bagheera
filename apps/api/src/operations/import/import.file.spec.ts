@@ -1,9 +1,9 @@
-import { BusinessError } from '../../common/filters/business-error';
-import { OfxFormatError, OfxLimitError, OfxStatementError, parseOfx } from './ofx';
-import { invalidFile, readStatement } from './import.file';
+import { BusinessError } from '../../common/filters/business-error.js';
+import { OfxFormatError, OfxLimitError, OfxStatementError, parseOfx } from './ofx.js';
+import { invalidFile, readStatement } from './import.file.js';
 
-vi.mock('./ofx', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./ofx')>()),
+vi.mock('./ofx.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ofx.js')>()),
   parseOfx: vi.fn(),
 }));
 

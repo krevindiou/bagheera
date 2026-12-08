@@ -1,5 +1,5 @@
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { NoNul } from '../../common/dto-fields';
+import { NoNul } from '../../common/dto-fields.js';
 import { ENTRY_TYPES, FIELD_LIMITS, type EntryType } from '@bagheera/reference-data';
 
 export class AutocompleteThirdPartyDto {

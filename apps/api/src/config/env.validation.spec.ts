@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateEnv } from './env.validation';
+import { validateEnv } from './env.validation.js';
 
 const valid = {
   DATABASE_URL: 'postgres://x',
@@ -81,7 +81,7 @@ describe('validateEnv', () => {
     });
 
     it('rejects every secret shipped in .env.example, so the file can never go live', () => {
-      const example = readFileSync(join(__dirname, '../../.env.example'), 'utf8');
+      const example = readFileSync(join(import.meta.dirname, '../../.env.example'), 'utf8');
       const read = (name: string) => new RegExp(`^${name}=(.*)$`, 'm').exec(example)?.[1] ?? '';
       const shipped = {
         ...strong,

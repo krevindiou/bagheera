@@ -1,13 +1,17 @@
 import { BadRequestException, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { BusinessError } from './business-error';
-import { GlobalExceptionFilter } from './global-exception.filter';
-import { fakeArgumentsHost, fakeRequest, fakeResponse } from '../../test-support/fake-http-context';
+import { BusinessError } from './business-error.js';
+import { GlobalExceptionFilter } from './global-exception.filter.js';
+import {
+  fakeArgumentsHost,
+  fakeRequest,
+  fakeResponse,
+} from '../../test-support/fake-http-context.js';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { vi, type Mock, type MockInstance } from 'vitest';
 
 // @sentry/node's exports are read-only bindings, so not spy-able in place.
 vi.mock('@sentry/node');
-import { Sentry } from '../../logging/sentry';
+import { Sentry } from '../../logging/sentry.js';
 
 describe('GlobalExceptionFilter', () => {
   const filter = new GlobalExceptionFilter();

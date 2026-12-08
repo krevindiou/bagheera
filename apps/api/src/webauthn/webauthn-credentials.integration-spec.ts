@@ -4,11 +4,11 @@ import type { Server } from 'http';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
 import request from 'supertest';
-import { member, securityEvent, webauthnCredential } from '../db/schema';
-import { buildEmailChangeToken } from '../members/email-change-token';
-import { AuditService } from '../security/audit.service';
-import { CryptoService } from '../security/crypto.service';
-import { SessionRegistryService } from '../session/session-registry.service';
+import { member, securityEvent, webauthnCredential } from '../db/schema/index.js';
+import { buildEmailChangeToken } from '../members/email-change-token.js';
+import { AuditService } from '../security/audit.service.js';
+import { CryptoService } from '../security/crypto.service.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
 import {
   completeStepUp,
   csrfTokenFor,
@@ -16,9 +16,9 @@ import {
   signInWithPasskey,
   SignedInFixture,
   uniqueEmail,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 import { vi } from 'vitest';
 
 // A v4 id would 400 at ParseUuidV7Pipe before the existence check.

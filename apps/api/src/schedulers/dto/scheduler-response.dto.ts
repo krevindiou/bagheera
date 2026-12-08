@@ -1,7 +1,7 @@
 import { FREQUENCY_UNITS, type FrequencyUnit } from '@bagheera/reference-data';
 import { ApiProperty } from '@nestjs/swagger';
-import type { Assert, SameKeys } from '../../common/dto/same-keys';
-import type { scheduler } from '../../db/schema';
+import type { Assert, SameKeys } from '../../common/dto/same-keys.js';
+import type { scheduler } from '../../db/schema/index.js';
 
 export class SchedulerDto {
   id!: string;

@@ -1,14 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { EmailQueueService } from '../email/email-queue.service';
-import type { EmailMessage, SignupRequest } from '../email/email-message';
-import fr from '../email/i18n/fr';
-import type { AuditService } from '../security/audit.service';
-import { FakeValkey } from '../test-support/fake-valkey';
-import { testCryptoService } from '../test-support/test-crypto-service';
-import { SIGNUP_MAIL_COOLDOWN_MS, SignupMailThrottle } from './signup-mail-throttle';
-import { SignupRequestService } from './signup-request.service';
-import { parseSignupToken } from './signup-token';
+import type { EmailQueueService } from '../email/email-queue.service.js';
+import type { EmailMessage, SignupRequest } from '../email/email-message.js';
+import fr from '../email/i18n/fr.js';
+import type { AuditService } from '../security/audit.service.js';
+import { FakeValkey } from '../test-support/fake-valkey.js';
+import { testCryptoService } from '../test-support/test-crypto-service.js';
+import { SIGNUP_MAIL_COOLDOWN_MS, SignupMailThrottle } from './signup-mail-throttle.js';
+import { SignupRequestService } from './signup-request.service.js';
+import { parseSignupToken } from './signup-token.js';
 import { vi } from 'vitest';
 
 const REQUEST: SignupRequest = {

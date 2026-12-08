@@ -7,13 +7,13 @@ import {
 } from '@nestjs/common';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
-import type { Executor } from '../db/executor';
-import { account, bank, member, operation, report, scheduler } from '../db/schema';
-import { AccountId, BankId, MemberId, OperationId, ReportId, SchedulerId } from './ids';
-import { QuotaKind, requireBelowQuota } from './member-quotas';
-import { isFullyActive, reachableAccountsOf } from './reachable';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import type { Executor } from '../db/executor.js';
+import { account, bank, member, operation, report, scheduler } from '../db/schema/index.js';
+import { AccountId, BankId, MemberId, OperationId, ReportId, SchedulerId } from './ids.js';
+import { QuotaKind, requireBelowQuota } from './member-quotas.js';
+import { isFullyActive, reachableAccountsOf } from './reachable.js';
 
 async function total(query: PromiseLike<{ total: number }[]>): Promise<number> {
   const [row] = await query;

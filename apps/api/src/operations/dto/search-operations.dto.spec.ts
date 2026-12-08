@@ -4,7 +4,7 @@ import 'reflect-metadata';
 import { AMOUNT_CEILING } from '@bagheera/money';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { SearchOperationsDto } from './search-operations.dto';
+import { SearchOperationsDto } from './search-operations.dto.js';
 
 const UUID_V7 = '00000000-0000-7000-8000-000000000001';
 

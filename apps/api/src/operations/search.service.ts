@@ -1,16 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type IORedis from 'ioredis';
-import { ilikeContains } from '../common/like-pattern';
-import { toMinorUnits } from '../common/money';
-import { PAGE_SIZE } from '../common/pagination';
-import { DRIZZLE } from '../db/db.constants';
-import { operation } from '../db/schema';
-import { MemberId, AccountId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { SESSION_IDLE_TTL_SECONDS, VALKEY_CLIENT } from '../session/session.constants';
-import { SearchOperationsDto } from './dto/search-operations.dto';
+import type { Redis as IORedis } from 'ioredis';
+import { ilikeContains } from '../common/like-pattern.js';
+import { toMinorUnits } from '../common/money.js';
+import { PAGE_SIZE } from '../common/pagination.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { operation } from '../db/schema/index.js';
+import { MemberId, AccountId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { SESSION_IDLE_TTL_SECONDS, VALKEY_CLIENT } from '../session/session.constants.js';
+import { SearchOperationsDto } from './dto/search-operations.dto.js';
 
 // The subset of SearchOperationsDto that gets remembered across requests —
 // accountId is the Valkey key's scope, not part of the stored payload.

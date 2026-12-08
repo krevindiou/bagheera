@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
-import { EmailMessage, EmailProvider } from './email-message';
+import { EmailMessage, EmailProvider } from './email-message.js';
 
 /**
  * Mail carries sign-up and email-change links, so production never sends in

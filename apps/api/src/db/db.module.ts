@@ -2,8 +2,8 @@ import { Global, Inject, Logger, Module, OnModuleDestroy } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { DRIZZLE, PG_POOL } from './db.constants';
-import * as schema from './schema';
+import { DRIZZLE, PG_POOL } from './db.constants.js';
+import * as schema from './schema/index.js';
 
 const logger = new Logger('DbModule');
 

@@ -1,6 +1,6 @@
 import { IsIn, IsUUID } from 'class-validator';
-import { AccountNameField } from '../../common/dto-fields';
-import { CURRENCY_CODES } from '../../common/currency';
+import { AccountNameField } from '../../common/dto-fields.js';
+import { CURRENCY_CODES } from '../../common/currency.js';
 
 // Bank and currency are immutable but still submitted (read-only on the
 // edit form); the service rejects any change to them.

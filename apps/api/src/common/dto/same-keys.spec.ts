@@ -1,5 +1,5 @@
 import { expectTypeOf } from 'vitest';
-import type { SameKeys } from './same-keys';
+import type { SameKeys } from './same-keys.js';
 
 // Type-level only: checked by `tsc -p tsconfig.json --noEmit` (CI's lint
 // job), the runtime assertions are no-ops.

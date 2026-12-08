@@ -1,5 +1,5 @@
 import { PAYMENT_METHOD_ID } from '@bagheera/reference-data';
-import { accountMarkOf, revisionOf, type Evidence } from './revision';
+import { accountMarkOf, revisionOf, type Evidence } from './revision.js';
 
 describe('revisionOf', () => {
   const evidence = (overrides: Partial<Evidence> = {}): Evidence => ({

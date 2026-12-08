@@ -1,4 +1,4 @@
-import { errorMessage } from '../common/error-message';
+import { errorMessage } from '../common/error-message.js';
 
 /**
  * Why simplewebauthn rejected a response, safe to log: its challenge

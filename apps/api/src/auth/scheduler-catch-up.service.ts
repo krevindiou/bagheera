@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { errorMessage } from '../common/error-message';
-import { GenerationQueueService } from '../schedulers/generation-queue.service';
-import { SchedulerGenerationService } from '../schedulers/generation.service';
+import { errorMessage } from '../common/error-message.js';
+import { GenerationQueueService } from '../schedulers/generation-queue.service.js';
+import { SchedulerGenerationService } from '../schedulers/generation.service.js';
 
 // Occurrences generated while sign-in waits: enough to catch up any
 // ordinary absence (a few months of a handful of monthly schedulers)

@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { vi } from 'vitest';
-import { SessionRotationService } from './session-rotation.service';
+import { SessionRotationService } from './session-rotation.service.js';
 
 type Callback = (err?: unknown) => void;
 

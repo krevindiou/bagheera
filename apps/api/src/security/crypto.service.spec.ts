@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
-import { CryptoService } from './crypto.service';
-import { TEST_CRYPTO_KEYS, testCryptoService } from '../test-support/test-crypto-service';
+import { CryptoService } from './crypto.service.js';
+import { TEST_CRYPTO_KEYS, testCryptoService } from '../test-support/test-crypto-service.js';
 
 describe('CryptoService', () => {
   it('throws when encrypt() is called before any keys are loaded', () => {

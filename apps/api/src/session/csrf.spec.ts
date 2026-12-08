@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { doubleCsrf, DoubleCsrfConfigOptions } from 'csrf-csrf';
 import { vi, type Mock } from 'vitest';
-import { buildCsrf } from './csrf';
+import { buildCsrf } from './csrf.js';
 
 // buildCsrf's job is the config it hands doubleCsrf(); the rest is
 // csrf-csrf's.

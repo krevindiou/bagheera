@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import type IORedis from 'ioredis';
-import { SINGLE_USE_KEY_PREFIX, VALKEY_CLIENT } from './session.constants';
+import type { Redis as IORedis } from 'ioredis';
+import { SINGLE_USE_KEY_PREFIX, VALKEY_CLIENT } from './session.constants.js';
 
 /**
  * What each slot holds. One slot per ceremony on purpose: registration

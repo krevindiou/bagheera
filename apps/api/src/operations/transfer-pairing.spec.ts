@@ -1,4 +1,4 @@
-import { classifyPairingEdit, PreviousPairing } from './transfer.service';
+import { classifyPairingEdit, PreviousPairing } from './transfer.service.js';
 
 const noMirror: PreviousPairing = {
   targetAccountId: null,

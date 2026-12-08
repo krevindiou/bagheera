@@ -3,12 +3,12 @@ import { vi } from 'vitest';
 import type { Server } from 'http';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import request from 'supertest';
-import { securityEvent } from '../db/schema';
-import { metrics } from '../logging/metrics';
-import { AuditService, SECURITY_EVENT_RETENTION, SecurityEventType } from './audit.service';
-import { csrfTokenFor, insertMemberWithCredential } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service';
+import { securityEvent } from '../db/schema/index.js';
+import { metrics } from '../logging/metrics.js';
+import { AuditService, SECURITY_EVENT_RETENTION, SecurityEventType } from './audit.service.js';
+import { csrfTokenFor, insertMemberWithCredential } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service.js';
 
 function fakeResponseFor(credentialId: string) {
   return {

@@ -10,21 +10,21 @@ import { Reflector } from '@nestjs/core';
 import { createHash } from 'crypto';
 import type { Request } from 'express';
 import { RateLimiterRedis } from 'rate-limiter-flexible';
-import type IORedis from 'ioredis';
-import '../session/session-data';
+import type { Redis as IORedis } from 'ioredis';
+import '../session/session-data.js';
 import {
   DEFAULT_RATE_LIMIT,
   ipPointsFor,
   isMutatingRequest,
   RATE_LIMIT_OPTIONS,
   RateLimitOptions,
-} from './rate-limit.constants';
-import { RATE_LIMIT_VALKEY_CLIENT } from './rate-limit-valkey-client.provider';
-import { SKIP_RATE_LIMIT_KEY } from './skip-rate-limit.decorator';
-import { clientIp } from '../common/client-ip.decorator';
-import { rateLimitAddress } from './address-group';
-import { normalizeEmail, plusTaggedMailbox } from '../common/email-address';
-import { metrics } from '../logging/metrics';
+} from './rate-limit.constants.js';
+import { RATE_LIMIT_VALKEY_CLIENT } from './rate-limit-valkey-client.provider.js';
+import { SKIP_RATE_LIMIT_KEY } from './skip-rate-limit.decorator.js';
+import { clientIp } from '../common/client-ip.decorator.js';
+import { rateLimitAddress } from './address-group.js';
+import { normalizeEmail, plusTaggedMailbox } from '../common/email-address.js';
+import { metrics } from '../logging/metrics.js';
 
 // Strikes (lockout violations) decay after an hour of no further
 // violations on that dimension, so a stale block count doesn't keep

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { isValidTimeZone } from '../common/local-date';
-import { DEFAULT_LOCALE } from '../common/locale';
-import { EmailQueueService } from '../email/email-queue.service';
-import { RegisterDto } from './dto/register.dto';
-import { CLIENT_IP_FALLBACK } from '../common/client-ip.decorator';
+import { isValidTimeZone } from '../common/local-date.js';
+import { DEFAULT_LOCALE } from '../common/locale.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { CLIENT_IP_FALLBACK } from '../common/client-ip.decorator.js';
 
 @Injectable()
 export class RegistrationService {

@@ -4,7 +4,7 @@ import {
   GenerationQueueService,
   SWEEP_JOB_SCHEDULER_ID,
   SWEEP_PATTERN,
-} from './generation-queue.service';
+} from './generation-queue.service.js';
 import { vi } from 'vitest';
 
 const JOB_OPTIONS = {

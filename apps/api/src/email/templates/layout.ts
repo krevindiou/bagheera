@@ -1,5 +1,5 @@
-import type { Locale } from '../../common/locale';
-import { safeHtml } from '../../common/escape-html';
+import type { Locale } from '../../common/locale.js';
+import { safeHtml } from '../../common/escape-html.js';
 
 /**
  * HTML shell for every outbound email, mirroring the web theme

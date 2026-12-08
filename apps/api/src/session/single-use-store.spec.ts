@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import { fakeRequest } from '../test-support/fake-http-context';
-import { FakeValkey } from '../test-support/fake-valkey';
-import { singleUseKey, SingleUseStore } from './single-use-store';
+import { fakeRequest } from '../test-support/fake-http-context.js';
+import { FakeValkey } from '../test-support/fake-valkey.js';
+import { singleUseKey, SingleUseStore } from './single-use-store.js';
 
 function setup() {
   const valkey = new FakeValkey();

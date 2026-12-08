@@ -1,5 +1,5 @@
 import { index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import { account } from './account';
+import { account } from './account.js';
 
 // What a bank file named of its account at the first import into one: a
 // fingerprint, never the identifier. A table of its own keeps

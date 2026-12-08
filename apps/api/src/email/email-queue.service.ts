@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JobsOptions, Queue } from 'bullmq';
-import { EMAIL_QUEUE, SEND_EMAIL_JOB, SIGNUP_REQUEST_JOB } from './email.constants';
-import { EmailMessage, SignupRequest } from './email-message';
+import { EMAIL_QUEUE, SEND_EMAIL_JOB, SIGNUP_REQUEST_JOB } from './email.constants.js';
+import { EmailMessage, SignupRequest } from './email-message.js';
 
 const JOB_OPTIONS: JobsOptions = {
   attempts: 3,

@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, inArray, ne } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { MemberId } from '../security/ids';
-import { DRIZZLE } from '../db/db.constants';
-import { operation } from '../db/schema';
-import { AuditService } from '../security/audit.service';
-import { OwnershipService } from '../security/ownership.service';
-import { OPENING_BALANCE_PAYMENT_METHOD_ID } from './entry-rules';
-import { TransferService } from './transfer.service';
+import { MemberId } from '../security/ids.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { operation } from '../db/schema/index.js';
+import { AuditService } from '../security/audit.service.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { OPENING_BALANCE_PAYMENT_METHOD_ID } from './entry-rules.js';
+import { TransferService } from './transfer.service.js';
 
 /**
  * Batch delete/reconcile. Ids that are foreign, unknown, on a closed or

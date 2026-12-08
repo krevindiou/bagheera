@@ -1,7 +1,7 @@
 import type { Logger } from '@nestjs/common';
-import { Sentry } from '../logging/sentry';
-import type { EmailMessage } from './email-message';
-import type { EmailQueueService } from './email-queue.service';
+import { Sentry } from '../logging/sentry.js';
+import type { EmailMessage } from './email-message.js';
+import type { EmailQueueService } from './email-queue.service.js';
 
 /**
  * Queues a notice about a change that already committed. A queue outage must

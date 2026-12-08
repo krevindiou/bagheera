@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateOperationDto } from './update-operation.dto';
+import { UpdateOperationDto } from './update-operation.dto.js';
 
 describe('UpdateOperationDto', () => {
   const valid = {

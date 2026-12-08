@@ -1,11 +1,11 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { SessionAuthGuard } from './session-auth.guard';
-import type { SessionClient } from './session-data';
-import type { SessionRegistryService } from './session-registry.service';
-import type { AuditService } from '../security/audit.service';
-import { fakeExecutionContext, fakeRequest } from '../test-support/fake-http-context';
+import { SessionAuthGuard } from './session-auth.guard.js';
+import type { SessionClient } from './session-data.js';
+import type { SessionRegistryService } from './session-registry.service.js';
+import type { AuditService } from '../security/audit.service.js';
+import { fakeExecutionContext, fakeRequest } from '../test-support/fake-http-context.js';
 import { vi } from 'vitest';
 
 function fakeReflector(isPublic: boolean | undefined): Reflector {

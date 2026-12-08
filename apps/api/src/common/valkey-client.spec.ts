@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import IORedis from 'ioredis';
-import { closeValkeyClient, createValkeyClient } from './valkey-client';
+import { Redis as IORedis } from 'ioredis';
+import { closeValkeyClient, createValkeyClient } from './valkey-client.js';
 import { vi, type Mock } from 'vitest';
 
-vi.mock('ioredis', () => ({ default: vi.fn() }));
+vi.mock('ioredis', () => ({ Redis: vi.fn() }));
 
 describe('createValkeyClient', () => {
   const client = { on: vi.fn() };

@@ -4,16 +4,16 @@ import type { Server } from 'http';
 import type { VerifiedAuthenticationResponse } from '@simplewebauthn/server';
 import { and, desc, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { securityEvent, webauthnCredential } from '../db/schema';
+import { securityEvent, webauthnCredential } from '../db/schema/index.js';
 import {
   csrfTokenFor,
   insertMemberWithCredential,
   seedSignedInMember,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { withClockAhead } from '../test-support/with-clock-ahead';
-import { CHALLENGE_TTL_MS } from '../session/challenge';
-import { WebauthnCryptoService } from './webauthn-crypto.service';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { withClockAhead } from '../test-support/with-clock-ahead.js';
+import { CHALLENGE_TTL_MS } from '../session/challenge.js';
+import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
 function verifiedResult(newCounter: number): VerifiedAuthenticationResponse {
   return {

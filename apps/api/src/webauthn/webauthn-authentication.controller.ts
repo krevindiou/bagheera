@@ -1,12 +1,12 @@
-import { MessageResponseDto } from '../common/dto/message-response.dto';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
 import type { Request } from 'express';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { Public } from '../session/public.decorator';
-import { VerifyAuthenticationDto } from './dto/verify-authentication.dto';
-import { WebauthnAuthenticationService } from './webauthn-authentication.service';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { Public } from '../session/public.decorator.js';
+import { VerifyAuthenticationDto } from './dto/verify-authentication.dto.js';
+import { WebauthnAuthenticationService } from './webauthn-authentication.service.js';
 
 // Public: the caller isn't signed in yet.
 @Controller('webauthn/authentication')

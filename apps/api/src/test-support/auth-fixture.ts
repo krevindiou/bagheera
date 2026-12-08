@@ -4,10 +4,10 @@ import { INestApplication } from '@nestjs/common';
 import type { VerifiedAuthenticationResponse } from '@simplewebauthn/server';
 import type { Server } from 'http';
 import request from 'supertest';
-import type { Locale } from '../common/locale';
-import { member, webauthnCredential } from '../db/schema';
-import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service';
-import { getDb } from './create-test-app';
+import type { Locale } from '../common/locale.js';
+import { member, webauthnCredential } from '../db/schema/index.js';
+import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service.js';
+import { getDb } from './create-test-app.js';
 
 // Postgres/Valkey are shared by the whole run: isolation comes from unique
 // identifiers, never from cleanup between tests.

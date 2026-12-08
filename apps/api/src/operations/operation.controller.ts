@@ -1,16 +1,19 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { PageQueryDto } from '../common/dto/page-query.dto';
-import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe';
-import { MEMBER_SEARCH_LIMIT, MEMBER_WRITE_LIMIT } from '../security/rate-limit.constants';
-import { RateLimit } from '../security/rate-limit.decorator';
-import { CreateOperationDto } from './dto/create-operation.dto';
-import { UpdateOperationDto } from './dto/update-operation.dto';
-import { OperationService } from './operation.service';
-import { OperationSearchService } from './search.service';
-import { CurrentMember } from '../session/current-member.decorator';
-import type { MemberId } from '../security/ids';
-import { MessageResponseDto } from '../common/dto/message-response.dto';
-import { OperationSavedResponseDto, OperationSearchRecallDto } from './dto/operation-response.dto';
+import { PageQueryDto } from '../common/dto/page-query.dto.js';
+import { ParseUuidV7Pipe } from '../common/parse-uuid-v7.pipe.js';
+import { MEMBER_SEARCH_LIMIT, MEMBER_WRITE_LIMIT } from '../security/rate-limit.constants.js';
+import { RateLimit } from '../security/rate-limit.decorator.js';
+import { CreateOperationDto } from './dto/create-operation.dto.js';
+import { UpdateOperationDto } from './dto/update-operation.dto.js';
+import { OperationService } from './operation.service.js';
+import { OperationSearchService } from './search.service.js';
+import { CurrentMember } from '../session/current-member.decorator.js';
+import type { MemberId } from '../security/ids.js';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
+import {
+  OperationSavedResponseDto,
+  OperationSearchRecallDto,
+} from './dto/operation-response.dto.js';
 
 // Every write here draws on the member's shared write budget.
 @RateLimit(MEMBER_WRITE_LIMIT)

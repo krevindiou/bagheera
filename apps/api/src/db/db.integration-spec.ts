@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import type { Pool } from 'pg';
-import { createTestApp } from '../test-support/create-test-app';
-import { PG_POOL } from './db.constants';
-import { POOL_CONNECTION_TIMEOUT_MS, STATEMENT_TIMEOUT_MS } from './db.module';
+import { createTestApp } from '../test-support/create-test-app.js';
+import { PG_POOL } from './db.constants.js';
+import { POOL_CONNECTION_TIMEOUT_MS, STATEMENT_TIMEOUT_MS } from './db.module.js';
 
 describe('DbModule', () => {
   let app: INestApplication<Server>;

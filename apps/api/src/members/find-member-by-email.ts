@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { Locale } from '../common/locale';
-import { member } from '../db/schema';
+import type { Locale } from '../common/locale.js';
+import { member } from '../db/schema/index.js';
 
 export interface MemberByEmail {
   id: string;

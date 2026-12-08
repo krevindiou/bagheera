@@ -1,6 +1,6 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { localIsoDate } from './local-date';
-import { effectiveTimeZone, memberToday } from './member-today';
+import { localIsoDate } from './local-date.js';
+import { effectiveTimeZone, memberToday } from './member-today.js';
 import { vi } from 'vitest';
 
 // Resolves the `select … from … where` chain to the given rows.

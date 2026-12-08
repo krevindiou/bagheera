@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
-import type { RecordedOperation } from './recorded-match';
+import type { RecordedOperation } from './recorded-match.js';
 import {
   bestByKey,
   type CategoryUse,
   type CountedUse,
   type MethodUse,
   type TransferUse,
-} from './suggestions';
-import type { RowOutcome } from './types';
+} from './suggestions.js';
+import type { RowOutcome } from './types.js';
 
 // What an evaluation reads from the database besides the file, and what it
 // made of the rows.

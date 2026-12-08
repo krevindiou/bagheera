@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { SUPPORTED_LOCALES } from '../../common/locale';
+import { SUPPORTED_LOCALES } from '../../common/locale.js';
 
 export class CurrentMemberDto {
   email!: string;

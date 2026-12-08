@@ -1,12 +1,12 @@
 import type { SessionData } from 'express-session';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import { vi } from 'vitest';
 import {
   ANONYMOUS_SESSION_MAX_AGE_MS,
   SESSION_IDLE_TTL_SECONDS,
   SESSION_MAX_AGE_MS,
-} from './session.constants';
-import { SessionStore, sessionMaxAgeMs, sessionTtlSeconds } from './session-store';
+} from './session.constants.js';
+import { SessionStore, sessionMaxAgeMs, sessionTtlSeconds } from './session-store.js';
 
 const NOW = 1_800_000_000_000;
 

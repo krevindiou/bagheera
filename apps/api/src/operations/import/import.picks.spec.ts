@@ -1,10 +1,10 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../../common/filters/business-error';
-import type { MemberId } from '../../security/ids';
-import type { TransferService } from '../transfer.service';
-import type { ImportHistory } from './import.history';
-import { ImportPicks } from './import.picks';
-import type { ParsedRow, RowOutcome } from './rows/types';
+import { BusinessError } from '../../common/filters/business-error.js';
+import type { MemberId } from '../../security/ids.js';
+import type { TransferService } from '../transfer.service.js';
+import type { ImportHistory } from './import.history.js';
+import { ImportPicks } from './import.picks.js';
+import type { ParsedRow, RowOutcome } from './rows/types.js';
 
 describe('ImportPicks', () => {
   const memberId = 'm1' as MemberId;

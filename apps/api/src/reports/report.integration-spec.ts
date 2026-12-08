@@ -1,11 +1,17 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq, inArray } from 'drizzle-orm';
-import { category, report, reportAccount, reportCategory, securityEvent } from '../db/schema';
-import { MEMBER_REPORT_READ_LIMIT } from '../security/rate-limit.constants';
-import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { categoryIdOfType } from '../test-support/db-fixtures';
+import {
+  category,
+  report,
+  reportAccount,
+  reportCategory,
+  securityEvent,
+} from '../db/schema/index.js';
+import { MEMBER_REPORT_READ_LIMIT } from '../security/rate-limit.constants.js';
+import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { categoryIdOfType } from '../test-support/db-fixtures.js';
 
 async function createBank(mutate: SignedInFixture['mutate']): Promise<string> {
   const res = await mutate('post', '/banks/choice', { name: 'Test bank' });

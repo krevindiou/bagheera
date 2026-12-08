@@ -1,15 +1,15 @@
 import { RedisStore } from 'connect-redis';
 import type { SessionData } from 'express-session';
-import type IORedis from 'ioredis';
-import { holdsOnlyCookie } from './is-new-session';
-import './session-data';
+import type { Redis as IORedis } from 'ioredis';
+import { holdsOnlyCookie } from './is-new-session.js';
+import './session-data.js';
 import {
   ANONYMOUS_SESSION_MAX_AGE_MS,
   SESSION_IDLE_TTL_SECONDS,
   SESSION_KEY_PREFIX,
   SESSION_MAX_AGE_MS,
-} from './session.constants';
-import { sessionStoreClient } from './session-store-client';
+} from './session.constants.js';
+import { sessionStoreClient } from './session-store-client.js';
 
 /** How long after `createdAt` a session is force-expired. */
 export function sessionMaxAgeMs(session: Partial<SessionData>): number {

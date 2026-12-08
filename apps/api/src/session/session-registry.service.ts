@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { SessionData } from 'express-session';
-import type IORedis from 'ioredis';
-import { errorMessage } from '../common/error-message';
-import { SESSION_KEY_PREFIX, SESSION_MAX_AGE_MS, VALKEY_CLIENT } from './session.constants';
+import type { Redis as IORedis } from 'ioredis';
+import { errorMessage } from '../common/error-message.js';
+import { SESSION_KEY_PREFIX, SESSION_MAX_AGE_MS, VALKEY_CLIENT } from './session.constants.js';
 
 const MEMBER_SESSIONS_TTL_SECONDS = SESSION_MAX_AGE_MS / 1000;
 

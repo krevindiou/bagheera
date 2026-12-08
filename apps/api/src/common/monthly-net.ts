@@ -1,8 +1,8 @@
 import { inArray, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { operation } from '../db/schema';
-import { MinorUnits } from './money';
-import type { SynthesisChartRow } from './synthesis-chart';
+import { operation } from '../db/schema/index.js';
+import { MinorUnits } from './money.js';
+import type { SynthesisChartRow } from './synthesis-chart.js';
 
 export interface MonthlyNet {
   accountId: string;

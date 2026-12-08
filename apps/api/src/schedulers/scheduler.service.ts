@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { count, desc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { PAGE_SIZE } from '../common/pagination';
-import { DRIZZLE } from '../db/db.constants';
+import { PAGE_SIZE } from '../common/pagination.js';
+import { DRIZZLE } from '../db/db.constants.js';
 import {
   accountCannotBeChanged,
   amountFields,
@@ -10,18 +10,18 @@ import {
   requireFullyActiveLocked,
   transferAccountIdFor,
   validateTypedRefs,
-} from '../operations/entry-rules';
-import { operation, scheduler } from '../db/schema';
-import { TransferService } from '../operations/transfer.service';
-import { AuditService } from '../security/audit.service';
-import { MemberId, AccountId, SchedulerId } from '../security/ids';
-import { OwnershipService } from '../security/ownership.service';
-import { CreateSchedulerDto } from './dto/create-scheduler.dto';
-import { UpdateSchedulerDto } from './dto/update-scheduler.dto';
-import { GenerationQueueService } from './generation-queue.service';
-import { SchedulerGenerationService } from './generation.service';
-import { nextOccurrence } from './generation/interval';
-import type { SchedulerDto } from './dto/scheduler-response.dto';
+} from '../operations/entry-rules.js';
+import { operation, scheduler } from '../db/schema/index.js';
+import { TransferService } from '../operations/transfer.service.js';
+import { AuditService } from '../security/audit.service.js';
+import { MemberId, AccountId, SchedulerId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
+import { CreateSchedulerDto } from './dto/create-scheduler.dto.js';
+import { UpdateSchedulerDto } from './dto/update-scheduler.dto.js';
+import { GenerationQueueService } from './generation-queue.service.js';
+import { SchedulerGenerationService } from './generation.service.js';
+import { nextOccurrence } from './generation/interval.js';
+import type { SchedulerDto } from './dto/scheduler-response.dto.js';
 
 // The internal generation cursor never reaches a client; only the next
 // occurrence derived from it does.

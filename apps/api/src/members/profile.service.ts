@@ -3,34 +3,34 @@ import { ConfigService } from '@nestjs/config';
 import { and, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
-import { BusinessError } from '../common/filters/business-error';
-import { DRIZZLE } from '../db/db.constants';
-import { member } from '../db/schema';
-import { EmailQueueService } from '../email/email-queue.service';
-import { enqueueAlert } from '../email/enqueue-alert';
-import { addressInUseEmail } from '../email/templates/address-in-use.template';
-import { confirmEmailChangeEmail } from '../email/templates/confirm-email-change.template';
-import { emailChangedEmail } from '../email/templates/email-changed.template';
-import { AuditService } from '../security/audit.service';
-import { CryptoService } from '../security/crypto.service';
-import '../session/session-data';
+import { BusinessError } from '../common/filters/business-error.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import { member } from '../db/schema/index.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
+import { enqueueAlert } from '../email/enqueue-alert.js';
+import { addressInUseEmail } from '../email/templates/address-in-use.template.js';
+import { confirmEmailChangeEmail } from '../email/templates/confirm-email-change.template.js';
+import { emailChangedEmail } from '../email/templates/email-changed.template.js';
+import { AuditService } from '../security/audit.service.js';
+import { CryptoService } from '../security/crypto.service.js';
+import '../session/session-data.js';
 import {
   bumpedSessionEpoch,
   keepThroughBump,
   lockMemberAtSessionEpoch,
-} from '../session/session-epoch';
-import { SessionRegistryService } from '../session/session-registry.service';
-import { consumeStepUp } from '../session/consume-step-up';
-import { requireMemberId } from '../session/require-member-id';
-import { SingleUseStore } from '../session/single-use-store';
-import type { MemberId } from '../security/ids';
-import { buildEmailChangeToken, parseEmailChangeToken } from './email-change-token';
-import { UpdateLocaleDto } from './dto/update-locale.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { UpdateTimeZoneDto } from './dto/update-time-zone.dto';
-import { findMemberByEmail } from './find-member-by-email';
-import { raceSafeUniqueEmail } from './race-safe-unique-email';
-import { CLIENT_IP_FALLBACK, clientIp } from '../common/client-ip.decorator';
+} from '../session/session-epoch.js';
+import { SessionRegistryService } from '../session/session-registry.service.js';
+import { consumeStepUp } from '../session/consume-step-up.js';
+import { requireMemberId } from '../session/require-member-id.js';
+import { SingleUseStore } from '../session/single-use-store.js';
+import type { MemberId } from '../security/ids.js';
+import { buildEmailChangeToken, parseEmailChangeToken } from './email-change-token.js';
+import { UpdateLocaleDto } from './dto/update-locale.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { UpdateTimeZoneDto } from './dto/update-time-zone.dto.js';
+import { findMemberByEmail } from './find-member-by-email.js';
+import { raceSafeUniqueEmail } from './race-safe-unique-email.js';
+import { CLIENT_IP_FALLBACK, clientIp } from '../common/client-ip.decorator.js';
 
 // Never distinguishes missing/malformed/expired/superseded/already-used
 // keys from one another — a single generic error path for all of them,

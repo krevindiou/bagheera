@@ -5,7 +5,7 @@ import {
   MAX_OCCURRENCES_PER_RUN,
   nextOccurrence,
   occurrenceDate,
-} from './interval';
+} from './interval.js';
 
 describe('occurrenceDate', () => {
   it('occurrence 0 is the value date itself, for any unit', () => {

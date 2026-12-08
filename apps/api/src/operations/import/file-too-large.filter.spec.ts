@@ -1,7 +1,11 @@
 import { PayloadTooLargeException } from '@nestjs/common';
 import { vi } from 'vitest';
-import { fakeArgumentsHost, fakeRequest, fakeResponse } from '../../test-support/fake-http-context';
-import { PayloadTooLargeToBusinessError } from './file-too-large.filter';
+import {
+  fakeArgumentsHost,
+  fakeRequest,
+  fakeResponse,
+} from '../../test-support/fake-http-context.js';
+import { PayloadTooLargeToBusinessError } from './file-too-large.filter.js';
 
 vi.mock('@sentry/node');
 

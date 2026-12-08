@@ -1,12 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { BusinessError } from '../common/filters/business-error';
-import { MinorUnits, toMinorUnits } from '../common/money';
-import { account, bank, category, paymentMethod } from '../db/schema';
-import { AccountId } from '../security/ids';
-import type { Executor } from '../db/executor';
-import { isFullyActive } from '../security/reachable';
+import { BusinessError } from '../common/filters/business-error.js';
+import { MinorUnits, toMinorUnits } from '../common/money.js';
+import { account, bank, category, paymentMethod } from '../db/schema/index.js';
+import { AccountId } from '../security/ids.js';
+import type { Executor } from '../db/executor.js';
+import { isFullyActive } from '../security/reachable.js';
 import {
   PAYMENT_METHOD_ID,
   TRANSFER_PAYMENT_METHOD_IDS,

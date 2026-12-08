@@ -1,7 +1,7 @@
 import { AMOUNT_CEILING } from '@bagheera/money';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateTimeZoneDto } from '../members/dto/update-time-zone.dto';
+import { UpdateTimeZoneDto } from '../members/dto/update-time-zone.dto.js';
 import {
   AccountNameField,
   AmountField,
@@ -16,7 +16,7 @@ import {
   ThirdPartyField,
   UniqueWithin,
   ValueDateField,
-} from './dto-fields';
+} from './dto-fields.js';
 
 class EmailFieldHost {
   @EmailField() value!: string;

@@ -6,12 +6,12 @@ import type {
 } from '@simplewebauthn/server';
 import { eq, inArray } from 'drizzle-orm';
 import type { Server } from 'http';
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { webauthnCredential } from '../db/schema';
-import { buildSignupToken } from '../members/signup-token';
-import { CryptoService } from '../security/crypto.service';
+import { webauthnCredential } from '../db/schema/index.js';
+import { buildSignupToken } from '../members/signup-token.js';
+import { CryptoService } from '../security/crypto.service.js';
 import {
   completeStepUp,
   csrfTokenFor,
@@ -19,13 +19,13 @@ import {
   seedSignedInMember,
   SignedInFixture,
   uniqueEmail,
-} from '../test-support/auth-fixture';
-import { createTestApp, getDb } from '../test-support/create-test-app';
-import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service';
-import { CHALLENGE_TTL_MS } from './challenge';
-import { STEP_UP_TTL_MS } from './consume-step-up';
-import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from './session.constants';
-import { singleUseKey } from './single-use-store';
+} from '../test-support/auth-fixture.js';
+import { createTestApp, getDb } from '../test-support/create-test-app.js';
+import { WebauthnCryptoService } from '../webauthn/webauthn-crypto.service.js';
+import { CHALLENGE_TTL_MS } from './challenge.js';
+import { STEP_UP_TTL_MS } from './consume-step-up.js';
+import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from './session.constants.js';
+import { singleUseKey } from './single-use-store.js';
 
 function fakeResponseFor(credentialId: string) {
   return {

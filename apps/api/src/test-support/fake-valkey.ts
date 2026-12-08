@@ -1,4 +1,4 @@
-import type IORedis from 'ioredis';
+import type { Redis as IORedis } from 'ioredis';
 
 /**
  * In-memory stand-in for the few Valkey commands SignupMailThrottle and

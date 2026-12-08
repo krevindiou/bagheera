@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { createTestApp } from '../test-support/create-test-app';
-import { InFlightLimiter } from './in-flight-limiter';
+import { createTestApp } from '../test-support/create-test-app.js';
+import { InFlightLimiter } from './in-flight-limiter.js';
 
 describe('InFlightLimiter (Valkey)', () => {
   let app: INestApplication<Server>;

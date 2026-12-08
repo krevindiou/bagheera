@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import type { NextFunction, Request, Response } from 'express';
-import { IMPORT_JSON_BODY_LIMIT_BYTES } from '../common/json-body-limit';
-import { signedInImportBody } from './signed-in-import-body';
+import { IMPORT_JSON_BODY_LIMIT_BYTES } from '../common/json-body-limit.js';
+import { signedInImportBody } from './signed-in-import-body.js';
 
 describe('signedInImportBody', () => {
   const importUrl = '/api/operations/import/0190a1b2-0000-7000-8000-000000000000/preview';

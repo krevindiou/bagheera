@@ -1,4 +1,4 @@
-import fr from './fr';
+import fr from './fr.js';
 
 // Mirrors en.spec.ts.
 const XSS_PAYLOAD = '<script>alert(1)</script>';

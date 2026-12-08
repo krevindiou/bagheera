@@ -15,7 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { IsOnOrAfter, NoNul, ThirdPartyField, ValueDateField } from '../../common/dto-fields';
+import { IsOnOrAfter, NoNul, ThirdPartyField, ValueDateField } from '../../common/dto-fields.js';
 import { ENTRY_TYPES, FIELD_LIMITS, type EntryType } from '@bagheera/reference-data';
 
 export class AmountComparatorDto {

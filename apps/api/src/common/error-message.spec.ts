@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { isUniqueViolation } from '../db/pg-errors';
-import { errorMessage, errorStack, withoutQueryValues } from './error-message';
+import { isUniqueViolation } from '../db/pg-errors.js';
+import { errorMessage, errorStack, withoutQueryValues } from './error-message.js';
 
 const MARKER = 'marker-third-party';
 

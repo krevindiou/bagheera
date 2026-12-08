@@ -6,12 +6,12 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Server } from 'http';
 import { Logger } from 'nestjs-pino';
 import { vi, type Mock } from 'vitest';
-import { AppModule } from '../app.module';
-import { GlobalExceptionFilter } from '../common/filters/global-exception.filter';
-import { useJsonBodyLimit } from '../common/json-body-limit';
-import { DRIZZLE } from '../db/db.constants';
-import * as schema from '../db/schema';
-import { EmailQueueService } from '../email/email-queue.service';
+import { AppModule } from '../app.module.js';
+import { GlobalExceptionFilter } from '../common/filters/global-exception.filter.js';
+import { useJsonBodyLimit } from '../common/json-body-limit.js';
+import { DRIZZLE } from '../db/db.constants.js';
+import * as schema from '../db/schema/index.js';
+import { EmailQueueService } from '../email/email-queue.service.js';
 
 /**
  * Makes the `secure: true` session/CSRF cookies work over in-process plain

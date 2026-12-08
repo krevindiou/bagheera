@@ -1,6 +1,6 @@
 import { TRANSFER_PAYMENT_METHOD_IDS, type EntryType } from '@bagheera/reference-data';
-import { normalizeLabel } from './labels';
-import type { RecordedMatch, RowOutcome } from './types';
+import { normalizeLabel } from './labels.js';
+import type { RecordedMatch, RowOutcome } from './types.js';
 
 export interface RecordedOperation {
   id: string;

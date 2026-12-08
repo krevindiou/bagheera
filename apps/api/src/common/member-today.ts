@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { member } from '../db/schema';
-import { appTimeZone, localIsoDate } from './local-date';
+import { member } from '../db/schema/index.js';
+import { appTimeZone, localIsoDate } from './local-date.js';
 
 // A member's own time zone, or APP_TIMEZONE for one who has none on file
 // (see `member.time_zone`).

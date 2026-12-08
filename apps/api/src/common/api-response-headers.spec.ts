@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { apiResponseHeaders } from './api-response-headers';
+import { apiResponseHeaders } from './api-response-headers.js';
 import { vi } from 'vitest';
 
 describe('apiResponseHeaders', () => {

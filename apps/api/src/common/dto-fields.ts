@@ -16,9 +16,9 @@ import {
   ValidationArguments,
   ValidationOptions,
 } from 'class-validator';
-import { isValidTimeZone } from './local-date';
-import { SUPPORTED_LOCALES } from './locale';
-import { isValueDate, MAX_VALUE_DATE, MIN_VALUE_DATE } from './value-date';
+import { isValidTimeZone } from './local-date.js';
+import { SUPPORTED_LOCALES } from './locale.js';
+import { isValueDate, MAX_VALUE_DATE, MIN_VALUE_DATE } from './value-date.js';
 
 // Composed class-validator decorators for field shapes recurring across
 // DTOs, so each cap lives in one place.

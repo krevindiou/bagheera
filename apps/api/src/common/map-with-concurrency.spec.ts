@@ -1,4 +1,4 @@
-import { mapWithConcurrency } from './map-with-concurrency';
+import { mapWithConcurrency } from './map-with-concurrency.js';
 
 // Calls that settle only when the test says so, tracking how many run at once.
 function controlledCalls() {

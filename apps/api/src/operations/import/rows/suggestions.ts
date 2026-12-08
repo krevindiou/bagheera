@@ -1,6 +1,6 @@
 import { TRANSFER_PAYMENT_METHOD_IDS, type EntryType } from '@bagheera/reference-data';
-import { normalizeLabel } from './labels';
-import type { RowOutcome } from './types';
+import { normalizeLabel } from './labels.js';
+import type { RowOutcome } from './types.js';
 
 // How often the Member gave a payment method to operations of a third party
 // and type, and the latest value date of those.

@@ -1,7 +1,7 @@
 import { index, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import { uuidPk } from './id';
-import { member } from './member';
-import { securityEventTypeEnum } from './enums';
+import { uuidPk } from './id.js';
+import { member } from './member.js';
+import { securityEventTypeEnum } from './enums.js';
 
 // Audit log. memberId is nullable: some events (e.g. a failed sign-in with
 // an unknown passkey) have no resolvable member.

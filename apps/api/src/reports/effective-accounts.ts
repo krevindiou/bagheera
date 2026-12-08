@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { account, reportAccount } from '../db/schema';
-import { MemberId } from '../security/ids';
-import { reachableAccountsOf } from '../security/reachable';
+import { account, reportAccount } from '../db/schema/index.js';
+import { MemberId } from '../security/ids.js';
+import { reachableAccountsOf } from '../security/reachable.js';
 
 export interface EffectiveAccount {
   id: string;

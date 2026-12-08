@@ -1,10 +1,10 @@
 import type { Logger } from '@nestjs/common';
 import { vi } from 'vitest';
-import { Sentry } from '../logging/sentry';
-import type { EmailMessage } from './email-message';
-import { enqueueAlert } from './enqueue-alert';
+import { Sentry } from '../logging/sentry.js';
+import type { EmailMessage } from './email-message.js';
+import { enqueueAlert } from './enqueue-alert.js';
 
-vi.mock('../logging/sentry', () => ({ Sentry: { captureException: vi.fn() } }));
+vi.mock('../logging/sentry.js', () => ({ Sentry: { captureException: vi.fn() } }));
 
 const message: EmailMessage = {
   to: 'member@example.test',

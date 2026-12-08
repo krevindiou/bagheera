@@ -1,5 +1,5 @@
-import { safeHtml } from '../../common/escape-html';
-import { emailButton, renderEmailLayout } from '../templates/layout';
+import { safeHtml } from '../../common/escape-html.js';
+import { emailButton, renderEmailLayout } from '../templates/layout.js';
 
 // Introduces the plain-text copy of a button's link.
 const COPY_LINK = 'Or copy this link:';

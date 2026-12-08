@@ -1,6 +1,6 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { isUniqueViolation } from '../db/pg-errors';
-import { findMemberByEmail } from './find-member-by-email';
+import { isUniqueViolation } from '../db/pg-errors.js';
+import { findMemberByEmail } from './find-member-by-email.js';
 
 /**
  * Runs `write()` (setting `member.email` to `email`), resolving to
