@@ -3,6 +3,7 @@
   "version": "3.0.0",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "scripts": {
     "bootstrap": "pnpm install --frozen-lockfile && pnpm --filter @bagheera/money --filter @bagheera/reference-data build",
     "format": "oxfmt --disable-nested-config \"**/*.{json,yml,yaml,md,mjs,css,html}\"",
