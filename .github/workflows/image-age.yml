@@ -12,9 +12,11 @@ on:
     - cron: '17 */6 * * *'
   workflow_dispatch:
 
-# The script goes through every open Renovate PR, so one run covers the others.
+# One group per PR: a shared one keeps a single pending run and cancels the
+# rest, and Renovate never automerges a PR whose `Image age` check was
+# cancelled. A PR run checks only its own PR; the cron goes through them all.
 concurrency:
-  group: image-age
+  group: image-age-${{ github.event.pull_request.number || 'all' }}
   cancel-in-progress: false
 
 permissions:
@@ -37,3 +39,4 @@ jobs:
       - run: node .github/scripts/image-age.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
