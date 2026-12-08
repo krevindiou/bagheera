@@ -12,7 +12,8 @@
       "automergeStrategy": "rebase"
     },
     {
-      "description": "Digest bumps and pins keep one PR each and automerge too, but Renovate merges them itself rather than GitHub: it waits for every status check, including image-age, which is not a required check",
+      "description": "Docker image digest bumps and pins keep one PR each and automerge too, but Renovate merges them itself rather than GitHub: it waits for every status check, including image-age, which is not a required check. GitHub Actions digests stay manual: a moved action tag is the supply-chain attack the SHA pins exist to catch",
+      "matchDatasources": ["docker"],
       "matchUpdateTypes": ["digest", "pin", "pinDigest"],
       "automerge": true,
       "automergeStrategy": "rebase",
