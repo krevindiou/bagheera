@@ -82,7 +82,7 @@ async function fetchHubTag([namespace, repository], tag) {
 }
 
 async function main() {
-  const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
+  const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, PR_NUMBER } = process.env;
   if (!GITHUB_TOKEN || !GITHUB_REPOSITORY) {
     throw new Error('GITHUB_TOKEN and GITHUB_REPOSITORY are required');
   }
@@ -97,8 +97,12 @@ async function main() {
   };
 
   const pulls = await (await github('/pulls?state=open&per_page=100')).json();
+  // A PR run checks only its own PR, so another PR's API error can't fail its check.
   const renovatePulls = pulls.filter(
-    (pr) => pr.head.ref.startsWith('renovate/') && pr.head.repo?.full_name === GITHUB_REPOSITORY,
+    (pr) =>
+      pr.head.ref.startsWith('renovate/') &&
+      pr.head.repo?.full_name === GITHUB_REPOSITORY &&
+      (!PR_NUMBER || pr.number === Number(PR_NUMBER)),
   );
 
   for (const pr of renovatePulls) {
