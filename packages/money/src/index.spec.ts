@@ -6,7 +6,7 @@ import {
   MinorUnits,
   toMajorUnits,
   toMinorUnits,
-} from './index';
+} from './index.js';
 
 describe('toMinorUnits', () => {
   it('scales by MONEY_SCALE', () => {

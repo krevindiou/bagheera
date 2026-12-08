@@ -12,7 +12,7 @@ import {
   PAYMENT_METHOD_ID,
   SUPPORTED_LOCALES,
   TRANSFER_PAYMENT_METHOD_IDS,
-} from './index';
+} from './index.js';
 
 describe('PAYMENT_METHOD_ID', () => {
   it('has a distinct id for every payment method', () => {

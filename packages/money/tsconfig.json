@@ -14,7 +14,6 @@
   },
   "include": ["src/**/*"],
   // Specs don't ship in dist — compiling them in made vitest's own default
-  // glob pick up the compiled dist/*.spec.js too, and that CJS output
-  // can't `require('vitest')` (ESM-only), so `pnpm test` failed on itself.
+  // glob pick up the compiled dist/*.spec.js too, running every spec twice.
   "exclude": ["src/**/*.spec.ts"]
 }

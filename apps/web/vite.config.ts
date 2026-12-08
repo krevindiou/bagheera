@@ -21,11 +21,6 @@ export default defineConfig({
   define: {
     __APP_RELEASE__: JSON.stringify(`bagheera-web@${appVersion}`),
   },
-  optimizeDeps: {
-    // Workspace symlinks would be served as-is, but their dist/ is
-    // CommonJS: pre-bundling converts it to ESM for the browser.
-    include: ['@bagheera/money', '@bagheera/reference-data'],
-  },
   server: {
     host: true,
     proxy: Object.fromEntries(
