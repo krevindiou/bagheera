@@ -1,17 +1,32 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+
+vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
+
+import { apiClient as realApiClient } from '../../api/client';
 import ImportLabelEditor from './ImportLabelEditor.vue';
+
+const apiClient = asMockedApiClient(realApiClient);
 
 function mountEditor(props: Partial<InstanceType<typeof ImportLabelEditor>['$props']> = {}) {
   return mount(ImportLabelEditor, {
     ...withGlobalPlugins(),
-    props: { line: 4, initialText: 'CB CARREFOUR', initialRemember: true, ...props },
+    props: {
+      line: 4,
+      type: 'debit' as const,
+      initialText: 'CB CARREFOUR',
+      initialRemember: true,
+      ...props,
+    },
     attachTo: document.body,
   });
 }
 
 describe('ImportLabelEditor', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('starts with the given text and remember choice, and focuses the field', () => {
     const wrapper = mountEditor({ initialRemember: false });
     const input = wrapper.find('[data-testid="import-label-input"]');
@@ -54,6 +69,26 @@ describe('ImportLabelEditor', () => {
     await wrapper.find('form').trigger('keydown', { key: 'Escape' });
 
     expect(wrapper.emitted('cancel')).toHaveLength(2);
+    wrapper.unmount();
+  });
+
+  it("suggests known third parties of the row's type", async () => {
+    vi.useFakeTimers();
+    apiClient.GET.mockResolvedValue({
+      data: [{ thirdParty: 'Carrefour Market', categoryId: null }],
+      error: undefined,
+      response: new Response(),
+    });
+    const wrapper = mountEditor();
+    const input = wrapper.find('[data-testid="import-label-input"]');
+    await input.setValue('Carref');
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(apiClient.GET).toHaveBeenCalledWith('/operations/autocomplete', {
+      params: { query: { q: 'Carref', type: 'debit' } },
+    });
+    const list = wrapper.find(`datalist#${input.attributes('list')}`);
+    expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['Carrefour Market']);
     wrapper.unmount();
   });
 });

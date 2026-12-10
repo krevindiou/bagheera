@@ -96,6 +96,7 @@ const amountLabel = computed(() => {
         <ImportLabelEditor
           v-if="editing"
           :line="row.line"
+          :type="row.type"
           :initial-text="choices.editorText(row)"
           :initial-remember="choices.labelRemember(row.line)"
           @keep="emit('keep', $event)"
@@ -131,6 +132,7 @@ const amountLabel = computed(() => {
         <ImportLabelEditor
           v-if="editing"
           :line="row.line"
+          :type="row.type"
           :initial-text="choices.editorText(row)"
           :initial-remember="choices.labelRemember(row.line)"
           @keep="emit('keep', $event)"

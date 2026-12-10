@@ -66,6 +66,25 @@ describe('useThirdPartyAutocomplete', () => {
     });
   });
 
+  it('queries both types when none is given, with no exact-match callback', async () => {
+    apiClient.GET.mockResolvedValueOnce({
+      data: [{ thirdParty: 'Landlord', categoryId: 'cat-1' }],
+      error: undefined,
+      response: new Response(),
+    });
+    const thirdParty = ref<string | undefined>('');
+    const { suggestions } = mount(thirdParty, ref(undefined));
+
+    thirdParty.value = 'Landlord';
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(apiClient.GET).toHaveBeenCalledWith('/operations/autocomplete', {
+      params: { query: { q: 'Landlord', type: undefined } },
+    });
+    expect(suggestions.value).toEqual([{ thirdParty: 'Landlord', categoryId: 'cat-1' }]);
+  });
+
   it('resets the debounce on every keystroke, only querying once for the final value', async () => {
     const thirdParty = ref<string | undefined>('');
     mount(thirdParty, ref('debit'), vi.fn());
