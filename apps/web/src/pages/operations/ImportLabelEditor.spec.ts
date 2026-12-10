@@ -15,7 +15,6 @@ function mountEditor(props: Partial<InstanceType<typeof ImportLabelEditor>['$pro
     ...withGlobalPlugins(),
     props: {
       line: 4,
-      type: 'debit' as const,
       initialText: 'CB CARREFOUR',
       initialRemember: true,
       ...props,
@@ -72,7 +71,7 @@ describe('ImportLabelEditor', () => {
     wrapper.unmount();
   });
 
-  it("suggests known third parties of the row's type", async () => {
+  it('suggests known third parties', async () => {
     vi.useFakeTimers();
     apiClient.GET.mockResolvedValue({
       data: [{ thirdParty: 'Carrefour Market', categoryId: null }],
@@ -85,7 +84,7 @@ describe('ImportLabelEditor', () => {
     await vi.advanceTimersByTimeAsync(300);
 
     expect(apiClient.GET).toHaveBeenCalledWith('/operations/autocomplete', {
-      params: { query: { q: 'Carref', type: 'debit' } },
+      params: { query: { q: 'Carref', type: undefined } },
     });
     const list = wrapper.find(`datalist#${input.attributes('list')}`);
     expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['Carrefour Market']);

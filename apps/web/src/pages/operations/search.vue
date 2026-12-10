@@ -36,7 +36,6 @@ const { locale, t } = useI18n();
 // Default "Any" (no type filter) — matches both debit and credit.
 const type = ref<EntryType | undefined>(undefined);
 const thirdParty = ref('');
-const { suggestions } = useThirdPartyAutocomplete(thirdParty, type);
 const categoryIds = ref<string[]>([]);
 const paymentMethodIds = ref<string[]>([]);
 const amountOperator1 = ref<'' | AmountComparatorOperator>('');
@@ -70,6 +69,9 @@ function hydrate(criteria: SearchCriteria | undefined) {
 }
 
 watch(() => props.initialCriteria, hydrate, { immediate: true });
+// Registered after the first hydrate, so a remembered third party isn't
+// looked up before the Member types anything.
+const { suggestions } = useThirdPartyAutocomplete(thirdParty);
 
 const AMOUNT_OPERATORS: AmountComparatorOperator[] = ['gt', 'gte', 'lt', 'lte', 'eq'];
 

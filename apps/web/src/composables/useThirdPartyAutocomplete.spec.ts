@@ -66,14 +66,14 @@ describe('useThirdPartyAutocomplete', () => {
     });
   });
 
-  it('queries both types when none is given, with no exact-match callback', async () => {
+  it('queries without a type when none is given, with no exact-match callback', async () => {
     apiClient.GET.mockResolvedValueOnce({
       data: [{ thirdParty: 'Landlord', categoryId: 'cat-1' }],
       error: undefined,
       response: new Response(),
     });
     const thirdParty = ref<string | undefined>('');
-    const { suggestions } = mount(thirdParty, ref(undefined));
+    const { suggestions } = mount(thirdParty);
 
     thirdParty.value = 'Landlord';
     await nextTick();

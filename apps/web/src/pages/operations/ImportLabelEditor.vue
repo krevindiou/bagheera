@@ -1,17 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, toRef, useTemplateRef } from 'vue';
-import { FIELD_LIMITS, type EntryType } from '@bagheera/reference-data';
+import { onMounted, ref, useTemplateRef } from 'vue';
+import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 
 // The inline form that changes the third party of one preview row and says
 // whether to remember the change for later imports. It only
 // reports a choice; the page decides what to do with it.
-const props = defineProps<{
-  line: number;
-  type: EntryType | null;
-  initialText: string;
-  initialRemember: boolean;
-}>();
+const props = defineProps<{ line: number; initialText: string; initialRemember: boolean }>();
 const emit = defineEmits<{
   keep: [change: { thirdParty: string; remember: boolean }];
   cancel: [];
@@ -20,7 +15,7 @@ const emit = defineEmits<{
 const text = ref(props.initialText);
 const remember = ref(props.initialRemember);
 const input = useTemplateRef<HTMLInputElement>('input');
-const { suggestions } = useThirdPartyAutocomplete(text, toRef(props, 'type'));
+const { suggestions } = useThirdPartyAutocomplete(text);
 
 onMounted(() => input.value?.focus());
 
