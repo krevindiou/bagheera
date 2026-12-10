@@ -16,6 +16,7 @@ import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
 import FormDrawer from '../../components/FormDrawer.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
+import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
 import { groupAccountsByBank } from '../../domain/accounts';
@@ -90,6 +91,7 @@ const [homepage, homepageAttrs] = defineField('homepage');
 const [valueDateStart, valueDateStartAttrs] = defineField('valueDateStart');
 const [valueDateEnd, valueDateEndAttrs] = defineField('valueDateEnd');
 const [thirdParties, thirdPartiesAttrs] = defineField('thirdParties');
+const { suggestions } = useThirdPartyAutocomplete(thirdParties);
 const [accountIds, accountIdsAttrs] = defineField('accountIds');
 const [categoryIds, categoryIdsAttrs] = defineField('categoryIds');
 const [reconciledOnly, reconciledOnlyAttrs] = defineField('reconciledOnly');
@@ -206,8 +208,13 @@ const onSubmit = handleSubmit(async (submitted) => {
         v-model="thirdParties"
         v-bind="thirdPartiesAttrs"
         type="text"
+        list="report-third-party-suggestions"
+        autocomplete="off"
         class="form-control"
       />
+      <datalist id="report-third-party-suggestions">
+        <option v-for="s in suggestions" :key="s.thirdParty" :value="s.thirdParty" />
+      </datalist>
     </FormField>
 
     <FormField
