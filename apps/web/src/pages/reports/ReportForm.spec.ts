@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
@@ -52,6 +52,42 @@ describe('ReportForm', () => {
     apiClient.POST.mockReset();
     apiClient.PATCH.mockReset();
     useToast().toasts.splice(0);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('suggests known third parties', async () => {
+    vi.useFakeTimers();
+    apiClient.GET.mockResolvedValue({
+      data: [{ thirdParty: 'Amazon', categoryId: null }],
+      error: undefined,
+      response: new Response(),
+    });
+    const wrapper = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, defaultType: 'sum' },
+    });
+    const input = wrapper.find('#report-third-parties');
+    await input.setValue('Ama');
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(apiClient.GET).toHaveBeenLastCalledWith('/operations/autocomplete', {
+      params: { query: { q: 'Ama', type: undefined } },
+    });
+    const list = wrapper.find(`datalist#${input.attributes('list')}`);
+    expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['Amazon']);
+  });
+
+  it("doesn't look up the third party of the report it edits", async () => {
+    vi.useFakeTimers();
+    apiClient.GET.mockClear();
+    mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, report: { ...report, thirdParties: 'Amazon' } },
+    });
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(apiClient.GET).not.toHaveBeenCalledWith('/operations/autocomplete', expect.anything());
   });
 
   it('shows the create title and defaults period grouping to year', () => {
