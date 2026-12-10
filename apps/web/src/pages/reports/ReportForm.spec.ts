@@ -51,6 +51,7 @@ describe('ReportForm', () => {
   beforeEach(() => {
     apiClient.POST.mockReset();
     apiClient.PATCH.mockReset();
+    apiClient.GET.mockReset().mockResolvedValue(jsonResult(200));
     useToast().toasts.splice(0);
   });
 
@@ -80,7 +81,6 @@ describe('ReportForm', () => {
 
   it("doesn't look up the third party of the report it edits", async () => {
     vi.useFakeTimers();
-    apiClient.GET.mockClear();
     mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories, report: { ...report, thirdParties: 'Amazon' } },
