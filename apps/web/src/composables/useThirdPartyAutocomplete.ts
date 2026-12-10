@@ -8,13 +8,13 @@ export interface ThirdPartySuggestion {
 }
 
 /**
- * Debounced third-party autocomplete (2+ characters, 300ms), reporting an
- * exact match's category via `onExactMatch` so the caller can prefill it.
- * Without a type, the suggestions span both debit and credit.
+ * Debounced third-party autocomplete (2+ characters, 300ms). With a type,
+ * an exact match's category of that type is reported via `onExactMatch` so
+ * the caller can prefill it; the suggested names are the same either way.
  */
 export function useThirdPartyAutocomplete(
   thirdParty: Ref<string | undefined>,
-  type: Ref<EntryType | null | undefined>,
+  type?: Ref<EntryType>,
   onExactMatch?: (categoryId: string) => void,
 ) {
   const suggestions = ref<ThirdPartySuggestion[]>([]);
@@ -37,7 +37,7 @@ export function useThirdPartyAutocomplete(
       let data: ThirdPartySuggestion[] | undefined;
       try {
         ({ data } = await apiClient.GET('/operations/autocomplete', {
-          params: { query: { q: query, type: type.value ?? undefined } },
+          params: { query: { q: query, type: type?.value } },
         }));
       } catch {
         data = undefined;

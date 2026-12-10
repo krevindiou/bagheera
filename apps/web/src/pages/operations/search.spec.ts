@@ -30,7 +30,7 @@ function mountPanel(initialCriteria?: SearchCriteria) {
 describe('SearchPanel', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('suggests known third parties of the picked type, or of both under "Any"', async () => {
+  it('suggests known third parties', async () => {
     vi.useFakeTimers();
     apiClient.GET.mockResolvedValue({
       data: [{ thirdParty: 'Landlord', categoryId: null }],
@@ -47,13 +47,15 @@ describe('SearchPanel', () => {
     });
     const list = wrapper.find(`datalist#${input.attributes('list')}`);
     expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['Landlord']);
+  });
 
-    await wrapper.find('#search-type-credit').setValue(true);
-    await input.setValue('Landl');
+  it("doesn't look up the remembered third party it opens with", async () => {
+    vi.useFakeTimers();
+    apiClient.GET.mockClear();
+    mountPanel({ thirdParty: 'Landlord' });
     await vi.advanceTimersByTimeAsync(300);
-    expect(apiClient.GET).toHaveBeenLastCalledWith('/operations/autocomplete', {
-      params: { query: { q: 'Landl', type: 'credit' } },
-    });
+
+    expect(apiClient.GET).not.toHaveBeenCalledWith('/operations/autocomplete', expect.anything());
   });
 
   it('defaults to "Any" type (no filter) with every other field empty', () => {
