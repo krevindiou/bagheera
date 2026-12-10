@@ -209,6 +209,7 @@ const onSubmit = handleSubmit(async (submitted) => {
         v-bind="thirdPartiesAttrs"
         type="text"
         list="report-third-party-suggestions"
+        :maxlength="FIELD_LIMITS.REPORT_THIRD_PARTIES"
         autocomplete="off"
         class="form-control"
       />
