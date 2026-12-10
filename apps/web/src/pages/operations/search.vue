@@ -14,6 +14,7 @@ import FormField from '../../components/FormField.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
 import FormDrawer from '../../components/FormDrawer.vue';
+import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
 import { paymentMethodName } from '../../domain/referenceData';
 import type {
@@ -35,6 +36,7 @@ const { locale, t } = useI18n();
 // Default "Any" (no type filter) — matches both debit and credit.
 const type = ref<EntryType | undefined>(undefined);
 const thirdParty = ref('');
+const { suggestions } = useThirdPartyAutocomplete(thirdParty, type);
 const categoryIds = ref<string[]>([]);
 const paymentMethodIds = ref<string[]>([]);
 const amountOperator1 = ref<'' | AmountComparatorOperator>('');
@@ -187,9 +189,14 @@ function onClear() {
         id="search-third-party"
         v-model="thirdParty"
         type="text"
+        list="search-third-party-suggestions"
         :maxlength="FIELD_LIMITS.THIRD_PARTY"
+        autocomplete="off"
         class="form-control"
       />
+      <datalist id="search-third-party-suggestions">
+        <option v-for="s in suggestions" :key="s.thirdParty" :value="s.thirdParty" />
+      </datalist>
     </FormField>
 
     <FormField :label="$t('operations.category')" for="search-categories">

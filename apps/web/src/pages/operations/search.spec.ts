@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+
+vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
+
+import { apiClient as realApiClient } from '../../api/client';
 import SearchPanel from './search.vue';
 import type { Category, PaymentMethod, SearchCriteria } from '../../domain/referenceData';
+
+const apiClient = asMockedApiClient(realApiClient);
 
 const categories: Category[] = [
   { id: 'c1', parentId: null, type: 'debit', name: 'Food' },
@@ -21,6 +28,34 @@ function mountPanel(initialCriteria?: SearchCriteria) {
 }
 
 describe('SearchPanel', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('suggests known third parties of the picked type, or of both under "Any"', async () => {
+    vi.useFakeTimers();
+    apiClient.GET.mockResolvedValue({
+      data: [{ thirdParty: 'Landlord', categoryId: null }],
+      error: undefined,
+      response: new Response(),
+    });
+    const wrapper = mountPanel();
+    const input = wrapper.find('#search-third-party');
+    await input.setValue('Land');
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(apiClient.GET).toHaveBeenLastCalledWith('/operations/autocomplete', {
+      params: { query: { q: 'Land', type: undefined } },
+    });
+    const list = wrapper.find(`datalist#${input.attributes('list')}`);
+    expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['Landlord']);
+
+    await wrapper.find('#search-type-credit').setValue(true);
+    await input.setValue('Landl');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(apiClient.GET).toHaveBeenLastCalledWith('/operations/autocomplete', {
+      params: { query: { q: 'Landl', type: 'credit' } },
+    });
+  });
+
   it('defaults to "Any" type (no filter) with every other field empty', () => {
     const wrapper = mountPanel();
     expect((wrapper.find('#search-type-any').element as HTMLInputElement).checked).toBe(true);

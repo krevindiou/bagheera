@@ -10,11 +10,12 @@ export interface ThirdPartySuggestion {
 /**
  * Debounced third-party autocomplete (2+ characters, 300ms), reporting an
  * exact match's category via `onExactMatch` so the caller can prefill it.
+ * Without a type, the suggestions span both debit and credit.
  */
 export function useThirdPartyAutocomplete(
   thirdParty: Ref<string | undefined>,
-  type: Ref<EntryType>,
-  onExactMatch: (categoryId: string) => void,
+  type: Ref<EntryType | null | undefined>,
+  onExactMatch?: (categoryId: string) => void,
 ) {
   const suggestions = ref<ThirdPartySuggestion[]>([]);
   let debounceHandle: ReturnType<typeof setTimeout> | undefined;
@@ -36,7 +37,7 @@ export function useThirdPartyAutocomplete(
       let data: ThirdPartySuggestion[] | undefined;
       try {
         ({ data } = await apiClient.GET('/operations/autocomplete', {
-          params: { query: { q: query, type: type.value } },
+          params: { query: { q: query, type: type.value ?? undefined } },
         }));
       } catch {
         data = undefined;
@@ -47,7 +48,7 @@ export function useThirdPartyAutocomplete(
         (s) => s.thirdParty.toLowerCase() === query.toLowerCase(),
       );
       if (exact?.categoryId) {
-        onExactMatch(exact.categoryId);
+        onExactMatch?.(exact.categoryId);
       }
     }, 300);
   });
