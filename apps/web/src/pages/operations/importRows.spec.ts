@@ -46,7 +46,7 @@ describe('canReconcileRecorded', () => {
 });
 
 describe('projectBalances', () => {
-  const current = { balance: 100, reconciledBalance: 60 };
+  const current = { balance: 1_000_000, reconciledBalance: 600_000 };
   const none = { included: new Set<number>(), reconcileImported: true, reconcileLines: [] };
   const credit = (line: number, amount: number, status: PreviewRow['status'] = 'import') =>
     row({ line, status, type: 'credit', amount });
@@ -61,7 +61,7 @@ describe('projectBalances', () => {
   });
 
   it('adds credits and takes debits of the rows to import, reconciled as the file is', () => {
-    const rows = [credit(1, 50.25), debit(2, 10)];
+    const rows = [credit(1, 502_500), debit(2, 100_000)];
 
     expect(projectBalances(current, rows, none)).toEqual({
       balance: 1_402_500,
@@ -74,7 +74,7 @@ describe('projectBalances', () => {
   });
 
   it('ignores invalid rows and skipped rows nobody picked', () => {
-    const rows = [row({ line: 1, status: 'invalid', amount: null }), credit(2, 20, 'skipped')];
+    const rows = [row({ line: 1, status: 'invalid', amount: null }), credit(2, 200_000, 'skipped')];
 
     expect(projectBalances(current, rows, none)).toEqual({
       balance: 1_000_000,
@@ -83,7 +83,7 @@ describe('projectBalances', () => {
   });
 
   it('imports a skipped row chosen anyway', () => {
-    const rows = [debit(1, 5, 'skipped')];
+    const rows = [debit(1, 50_000, 'skipped')];
 
     expect(projectBalances(current, rows, { ...none, included: new Set([1]) })).toEqual({
       balance: 950_000,
@@ -92,7 +92,7 @@ describe('projectBalances', () => {
   });
 
   it('reconciles the recorded operations chosen, without moving the balance', () => {
-    const rows = [credit(1, 20, 'skipped'), debit(2, 4, 'skipped')];
+    const rows = [credit(1, 200_000, 'skipped'), debit(2, 40_000, 'skipped')];
 
     expect(projectBalances(current, rows, { ...none, reconcileLines: [1, 2] })).toEqual({
       balance: 1_000_000,

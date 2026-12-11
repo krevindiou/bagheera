@@ -178,7 +178,8 @@ export class ImportPreviewRowDto {
   status!: 'import' | 'skipped' | 'invalid';
   valueDate!: string | null;
   type!: EntryType | null;
-  // Major units, always positive; the sign comes from `type`.
+  // Minor units (real value × 10,000), always positive; the sign comes from
+  // `type`.
   amount!: number | null;
   thirdParty!: string | null;
   // The file's own label, cut for display, when it differs from the third
@@ -201,9 +202,9 @@ export class ImportPreviewRowDto {
 
 export class ClosingBalanceDto {
   date!: string;
-  // Major units: what the statement closes with, and what the account would
-  // hold on that date once the rows to import were recorded; null when the
-  // account has no earlier operation to compare with.
+  // Minor units (real value × 10,000): what the statement closes with, and
+  // what the account would hold on that date once the rows to import were
+  // recorded; null when the account has no earlier operation to compare with.
   amount!: number;
   expected!: number | null;
 }
@@ -211,7 +212,7 @@ export class ClosingBalanceDto {
 export class StatementSummaryDto {
   periodStart!: string | null;
   periodEnd!: string | null;
-  // Major units, always positive.
+  // Minor units (real value × 10,000), always positive.
   debitTotal!: number;
   creditTotal!: number;
   closing!: ClosingBalanceDto | null;
@@ -221,8 +222,8 @@ export class StatementSummaryDto {
 }
 
 export class AccountBalancesDto {
-  // Major units, as the account stands now: all its operations, and those
-  // reconciled.
+  // Minor units (real value × 10,000), as the account stands now: all its
+  // operations, and those reconciled.
   balance!: number;
   reconciledBalance!: number;
 }

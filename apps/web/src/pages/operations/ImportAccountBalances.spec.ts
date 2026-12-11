@@ -8,7 +8,7 @@ describe('ImportAccountBalances', () => {
     const wrapper = mount(ImportAccountBalances, {
       ...withGlobalPlugins(),
       props: {
-        current: { balance: 100, reconciledBalance: 60 },
+        current: { balance: 1_000_000, reconciledBalance: 600_000 },
         projected: { balance: 1_402_500, reconciledBalance: 1_002_500 },
         currency: 'EUR',
       },

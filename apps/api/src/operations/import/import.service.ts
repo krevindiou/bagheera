@@ -2,7 +2,6 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { errorMessage } from '../../common/error-message.js';
 import { BusinessError } from '../../common/filters/business-error.js';
-import { MinorUnits, MONEY_SCALE, toMajorUnits } from '../../common/money.js';
 import { AuditService } from '../../security/audit.service.js';
 import { CryptoService } from '../../security/crypto.service.js';
 import { AccountId, MemberId } from '../../security/ids.js';
@@ -80,7 +79,7 @@ function toPreviewRow(row: RowOutcome): ImportPreviewRowDto {
     status: row.status,
     valueDate: row.valueDate,
     type: row.type,
-    amount: toMajorUnits(row.amount as MinorUnits, Math.log10(MONEY_SCALE)),
+    amount: row.amount,
     thirdParty: row.thirdParty,
     sourceLabel: row.sourceLabel === row.thirdParty ? null : displayLabel(row.sourceLabel),
     labelOrigin: row.labelOrigin,
@@ -190,13 +189,7 @@ export class ImportService {
       skippedCount: rows.filter((row) => row.status === 'skipped').length,
       invalidCount: rows.filter((row) => row.status === 'invalid').length,
       statement,
-      account: {
-        balance: toMajorUnits(balances.balance as MinorUnits, Math.log10(MONEY_SCALE)),
-        reconciledBalance: toMajorUnits(
-          balances.reconciledBalance as MinorUnits,
-          Math.log10(MONEY_SCALE),
-        ),
-      },
+      account: balances,
       rows: rows.map(toPreviewRow),
       revision: evaluated.revision,
     };
@@ -436,18 +429,9 @@ export class ImportService {
     return {
       periodStart: totals.periodStart,
       periodEnd: totals.periodEnd,
-      debitTotal: toMajorUnits(totals.debit as MinorUnits, Math.log10(MONEY_SCALE)),
-      creditTotal: toMajorUnits(totals.credit as MinorUnits, Math.log10(MONEY_SCALE)),
-      closing: closing
-        ? {
-            date: closing.date,
-            amount: toMajorUnits(closing.minor as MinorUnits, Math.log10(MONEY_SCALE)),
-            expected:
-              expected === null
-                ? null
-                : toMajorUnits(expected as MinorUnits, Math.log10(MONEY_SCALE)),
-          }
-        : null,
+      debitTotal: totals.debit,
+      creditTotal: totals.credit,
+      closing: closing ? { date: closing.date, amount: closing.minor, expected } : null,
       ...accountCheck,
     };
   }

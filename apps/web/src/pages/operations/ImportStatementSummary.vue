@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toMinorUnits } from '@bagheera/money';
 import { computed } from 'vue';
 import type { components } from '../../api/schema';
 import StatCard from '../../components/StatCard.vue';
@@ -20,15 +19,11 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:accepted': [accepted: boolean] }>();
 
 // Credits less debits, in minor units.
-const net = computed(
-  () => toMinorUnits(props.statement.creditTotal) - toMinorUnits(props.statement.debitTotal),
-);
+const net = computed(() => props.statement.creditTotal - props.statement.debitTotal);
 
 const difference = computed(() => {
   const closing = props.statement.closing;
-  return closing?.expected != null
-    ? toMinorUnits(closing.amount) - toMinorUnits(closing.expected)
-    : 0;
+  return closing?.expected != null ? closing.amount - closing.expected : 0;
 });
 </script>
 
@@ -76,7 +71,7 @@ const difference = computed(() => {
     <div class="statement-grid">
       <StatCard
         :label="$t('operations.import.statement.debits')"
-        :amount="toMinorUnits(statement.debitTotal)"
+        :amount="statement.debitTotal"
         :currency="currency"
         trend="down"
         value-testid="import-debits-value"
@@ -84,7 +79,7 @@ const difference = computed(() => {
       />
       <StatCard
         :label="$t('operations.import.statement.credits')"
-        :amount="toMinorUnits(statement.creditTotal)"
+        :amount="statement.creditTotal"
         :currency="currency"
         trend="up"
         value-testid="import-credits-value"
@@ -105,7 +100,7 @@ const difference = computed(() => {
       <template v-if="statement.closing">
         <StatCard
           :label="$t('operations.import.statement.closing')"
-          :amount="toMinorUnits(statement.closing.amount)"
+          :amount="statement.closing.amount"
           :currency="currency"
           data-testid="import-closing"
         >
@@ -120,7 +115,7 @@ const difference = computed(() => {
         <StatCard
           v-if="statement.closing.expected !== null"
           :label="$t('operations.import.statement.expected')"
-          :amount="toMinorUnits(statement.closing.expected)"
+          :amount="statement.closing.expected"
           :currency="currency"
           data-testid="import-expected"
         >

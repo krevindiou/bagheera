@@ -69,7 +69,7 @@ describe('bank file import: review aids', () => {
     };
 
     describe('account balances', () => {
-      it('gives the balance of the account and its reconciled part, in major units', async () => {
+      it('gives the balance of the account and its reconciled part, in minor units', async () => {
         const fixture = await seedSignedInMember(app);
         const accountId = await createAccount(fixture);
         await enter(fixture, accountId);
@@ -83,8 +83,8 @@ describe('bank file import: review aids', () => {
 
         const { account } = await previewOf(fixture, importId);
 
-        expect(account.balance).toBe(140.5);
-        expect(account.reconciledBalance).toBe(100);
+        expect(account.balance).toBe(1_405_000);
+        expect(account.reconciledBalance).toBe(1_000_000);
       });
 
       it('gives zeros for an account without operation', async () => {
@@ -109,8 +109,8 @@ describe('bank file import: review aids', () => {
         expect(statement).toMatchObject({
           periodStart: '2026-03-05',
           periodEnd: '2026-03-07',
-          debitTotal: 15.5,
-          creditTotal: 1250,
+          debitTotal: 155_000,
+          creditTotal: 12_500_000,
           closing: null,
         });
       });
@@ -128,8 +128,8 @@ describe('bank file import: review aids', () => {
 
         expect(statement.closing).toEqual({
           date: '2026-03-31',
-          amount: 1300,
-          expected: 1334.5,
+          amount: 13_000_000,
+          expected: 13_345_000,
         });
       });
 
@@ -150,7 +150,7 @@ describe('bank file import: review aids', () => {
         const preview = await previewOf(fixture, importId);
 
         expect(preview.skippedCount).toBe(1);
-        expect(preview.statement.closing?.expected).toBe(1334.5);
+        expect(preview.statement.closing?.expected).toBe(13_345_000);
       });
 
       it('reads a closing balance of zero as not given when the account holds something else', async () => {
@@ -206,7 +206,7 @@ describe('bank file import: review aids', () => {
 
         expect((await previewOf(fixture, importId)).statement.closing).toEqual({
           date: '2026-03-31',
-          amount: 1300,
+          amount: 13_000_000,
           expected: null,
         });
       });
@@ -218,7 +218,7 @@ describe('bank file import: review aids', () => {
         const file = ofxFile(rows, { closing: { amount: '1334.50', date: '20260331' } });
         const { importId } = await startImport(fixture, accountId, file);
 
-        expect((await previewOf(fixture, importId)).statement.closing?.expected).toBe(1334.5);
+        expect((await previewOf(fixture, importId)).statement.closing?.expected).toBe(13_345_000);
       });
 
       it('leaves out a closing balance it cannot read', async () => {

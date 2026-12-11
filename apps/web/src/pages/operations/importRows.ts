@@ -1,4 +1,3 @@
-import { toMinorUnits } from '@bagheera/money';
 import type { PreviewRow } from './import.types';
 
 // Third-party problems a Member can fix by typing another label.
@@ -32,11 +31,10 @@ export function projectBalances(
   },
 ): AccountFigures {
   const reconcileLines = new Set(choices.reconcileLines);
-  let balance: number = toMinorUnits(current.balance);
-  let reconciledBalance: number = toMinorUnits(current.reconciledBalance);
+  let { balance, reconciledBalance } = current;
   for (const row of rows) {
     if (row.status === 'invalid' || row.amount === null) continue;
-    const signed = (row.type === 'credit' ? 1 : -1) * toMinorUnits(row.amount);
+    const signed = (row.type === 'credit' ? 1 : -1) * row.amount;
     const imported = row.status === 'import' || choices.included.has(row.line);
     if (imported) {
       balance += signed;

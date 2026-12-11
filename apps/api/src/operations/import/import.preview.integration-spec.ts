@@ -71,7 +71,7 @@ describe('bank file import: preview', () => {
         [4, 'invalid', 'date_invalid'],
         [5, 'invalid', 'amount_invalid'],
       ]);
-      expect(preview.rows[1].amount).toBe(1250);
+      expect(preview.rows[1].amount).toBe(12_500_000);
       expect(await operationsOf(accountId)).toHaveLength(1);
     });
 
