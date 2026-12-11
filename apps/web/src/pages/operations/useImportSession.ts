@@ -214,6 +214,10 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
     const importId = upload.value?.importId;
     if (!importId || !canConfirm.value) return;
     confirming.value = true;
+    // The other account of each transfer imported gets its mirror, whether the
+    // Member picked it or it was suggested. Taken now: a pick made while the
+    // request runs changes the draft, not what was sent.
+    const touched = importDraft.touchedAccounts(draft.value, accountId.value, choices.rowEdits);
     try {
       const { data, error, response } = await apiClient.POST(
         '/operations/import/{importId}/confirm',
@@ -229,9 +233,6 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       // The confirmation released it on the server.
       heldImportId = null;
       toast.push(importDoneMessage(t, data), 'success');
-      // The other account of each transfer imported gets its mirror, whether the
-      // Member picked it or it was suggested.
-      const touched = importDraft.touchedAccounts(draft.value, accountId.value, choices.rowEdits);
       await Promise.all([
         ...touched.map((id) => invalidateAccountData(queryClient, id)),
         data.rememberedCount > 0
