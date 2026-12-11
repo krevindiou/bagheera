@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { onAmountPaste } from '../domain/money';
 
 // A decimal number input behind a currency-symbol add-on. Attributes (`id`,
 // validation handlers) land on the <input>, not the wrapping group.
@@ -23,6 +24,7 @@ defineExpose({ focus: () => input.value?.focus() });
       step="0.01"
       class="form-control"
       :class="{ 'is-invalid': invalid }"
+      @paste="onAmountPaste"
     />
   </div>
 </template>

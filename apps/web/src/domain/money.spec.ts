@@ -7,6 +7,8 @@ import {
   formatMoney,
   formatTimestampDate,
   formatTimestampDateTime,
+  onAmountPaste,
+  sanitizeAmount,
   toDisplayAmount,
   today,
   valueDateRange,
@@ -169,5 +171,64 @@ describe('today', () => {
     expect(today('America/New_York')).toBe('2025-12-31');
 
     vi.useRealTimers();
+  });
+});
+
+describe('sanitizeAmount', () => {
+  it.each([
+    ['1 234,56 €', '1234.56'],
+    ['$1,234.56', '1234.56'],
+    ["CHF 1'234.50", '1234.50'],
+    ['1.234,56', '1234.56'],
+    ['1.234.567', '1234567'],
+    ['12', '12'],
+    ['.5', '0.5'],
+    ['12,5.', '12.5'],
+    ['-12,50 EUR', '-12.50'],
+    ['−€ 12.50', '-12.50'],
+    ['Total : 42', '42'],
+  ])('cleans %j to %j', (raw, expected) => {
+    expect(sanitizeAmount(raw, 'en')).toBe(expected);
+  });
+
+  it('reads a lone separator before three digits as the locale decimal or a grouping', () => {
+    expect(sanitizeAmount('1,234', 'en')).toBe('1234');
+    expect(sanitizeAmount('1,234', 'fr')).toBe('1.234');
+    expect(sanitizeAmount('1.234', 'en')).toBe('1.234');
+    expect(sanitizeAmount('1.234', 'fr')).toBe('1234');
+  });
+
+  it('returns undefined when there is no digit', () => {
+    expect(sanitizeAmount('abc €', 'en')).toBeUndefined();
+    expect(sanitizeAmount('', 'en')).toBeUndefined();
+  });
+});
+
+describe('onAmountPaste', () => {
+  function paste(text: string) {
+    const input = document.createElement('input');
+    const onInput = vi.fn();
+    input.addEventListener('input', onInput);
+    const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+    Object.defineProperty(event, 'target', { value: input });
+    onAmountPaste(event);
+    return { input, onInput, event };
+  }
+
+  it('writes the cleaned amount and notifies the input listeners', () => {
+    const { input, onInput, event } = paste('1 234,56 €');
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(input.value).toBe('1234.56');
+    expect(onInput).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the field alone when the paste holds no digit', () => {
+    const { input, onInput, event } = paste('abc');
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(input.value).toBe('');
+    expect(onInput).not.toHaveBeenCalled();
   });
 });

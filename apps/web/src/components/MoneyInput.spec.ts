@@ -46,6 +46,18 @@ describe('MoneyInput', () => {
     wrapper.unmount();
   });
 
+  it('cleans a pasted amount into a number', async () => {
+    const wrapper = mountInput();
+    const event = new Event('paste', { cancelable: true, bubbles: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '$1,234.56' } });
+
+    wrapper.get('input').element.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('update:modelValue')).toEqual([[1234.56]]);
+    wrapper.unmount();
+  });
+
   it('forwards listeners such as blur to the input', async () => {
     let blurred = 0;
     const wrapper = mountInput({}, { onBlur: () => (blurred += 1) });

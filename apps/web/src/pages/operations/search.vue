@@ -16,6 +16,7 @@ import CheckboxList from '../../components/CheckboxList.vue';
 import FormDrawer from '../../components/FormDrawer.vue';
 import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
+import { onAmountPaste } from '../../domain/money';
 import { paymentMethodName } from '../../domain/referenceData';
 import type {
   AmountComparatorOperator,
@@ -240,6 +241,7 @@ function onClear() {
           :max="AMOUNT_CEILING"
           class="form-control"
           :aria-label="$t('operations.search.amountValue')"
+          @paste="onAmountPaste"
         />
       </div>
     </div>
@@ -267,6 +269,7 @@ function onClear() {
           :max="AMOUNT_CEILING"
           class="form-control"
           :aria-label="$t('operations.search.amountValue2')"
+          @paste="onAmountPaste"
         />
       </div>
     </div>
