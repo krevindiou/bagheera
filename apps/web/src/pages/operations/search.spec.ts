@@ -206,6 +206,17 @@ describe('SearchPanel', () => {
     expect(criteria.amountComparators).toBeUndefined();
   });
 
+  it.each([0, 1])('cleans a pasted amount in amount filter %i', async (index) => {
+    const wrapper = mountPanel();
+    const amountInput = wrapper.findAll('input[type="number"]')[index];
+    const event = new Event('paste', { cancelable: true, bubbles: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '1 234,56 €' } });
+    amountInput.element.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect((amountInput.element as HTMLInputElement).value).toBe('1234.56');
+  });
+
   it('defaults the operator to "=" when a value is typed while it is still "Any"', async () => {
     const wrapper = mountPanel();
     await wrapper.findAll('input[type="number"]')[0].setValue(1000);

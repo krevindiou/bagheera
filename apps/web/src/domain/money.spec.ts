@@ -187,6 +187,10 @@ describe('sanitizeAmount', () => {
     ['-12,50 EUR', '-12.50'],
     ['−€ 12.50', '-12.50'],
     ['Total : 42', '42'],
+    ['Total - 42', '42'],
+    ['0,123', '0.123'],
+    ['1234,567', '1234.567'],
+    ['0.123', '0.123'],
   ])('cleans %j to %j', (raw, expected) => {
     expect(sanitizeAmount(raw, 'en')).toBe(expected);
   });
@@ -201,6 +205,14 @@ describe('sanitizeAmount', () => {
   it('returns undefined when there is no digit', () => {
     expect(sanitizeAmount('abc €', 'en')).toBeUndefined();
     expect(sanitizeAmount('', 'en')).toBeUndefined();
+  });
+
+  it('returns undefined for several numbers or a malformed grouping', () => {
+    expect(sanitizeAmount('Invoice 2024 total 42,50 EUR', 'en')).toBeUndefined();
+    expect(sanitizeAmount('12 EUR on 2024-01-05', 'en')).toBeUndefined();
+    expect(sanitizeAmount('1e5', 'en')).toBeUndefined();
+    expect(sanitizeAmount('1,234,5', 'en')).toBeUndefined();
+    expect(sanitizeAmount('12.01.2024', 'en')).toBeUndefined();
   });
 });
 
@@ -222,6 +234,17 @@ describe('onAmountPaste', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(input.value).toBe('1234.56');
     expect(onInput).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a read-only field alone', () => {
+    const input = document.createElement('input');
+    input.readOnly = true;
+    const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '12' } });
+    Object.defineProperty(event, 'target', { value: input });
+    onAmountPaste(event);
+
+    expect(input.value).toBe('');
   });
 
   it('leaves the field alone when the paste holds no digit', () => {

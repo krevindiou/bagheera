@@ -119,22 +119,30 @@ function decimalSeparator(locale: string): string {
 }
 
 // A pasted amount ("€ 1 234,56", "1,234.56", "1'234.50", "-12 EUR") as a
-// plain decimal string ("1234.56"), or undefined when it holds no digit.
+// plain decimal string ("1234.56"), or undefined when the text holds no
+// single number (none, several such as a date, or a malformed grouping).
 // Two different separators: the last one is the decimal. A single one
-// followed by exactly three digits ("1,234") is ambiguous: it is the decimal
-// only if it is the locale's own. Repeated ("1.234.567") it groups thousands.
+// followed by exactly three digits ("1,234") is ambiguous: it groups
+// thousands only after 1 to 3 digits not starting with 0, and is otherwise
+// the decimal; in between it is the decimal only if it is the locale's own.
+// Repeated ("1.234.567") it groups thousands.
 export function sanitizeAmount(raw: string, locale: string): string | undefined {
-  const firstDigit = raw.search(/\d/);
-  if (firstDigit < 0) return undefined;
-  const negative = /[-−]/.test(raw.slice(0, firstDigit));
-  const body = raw.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
+  const tokens = [...raw.matchAll(/[.,]?\d[\d.,'’\s\u00a0\u202f]*/g)];
+  if (tokens.length !== 1) return undefined;
+  const [token] = tokens;
+  // A minus counts only when nothing but a currency symbol sits around it.
+  const negative = /^\s*(\p{Sc}\s*)?[-−]\s*(\p{Sc}\s*)?$/u.test(raw.slice(0, token.index));
+  const body = token[0].replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
   const last = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','));
   const sep = body[last];
   const single = body.indexOf(sep) === last;
   const other = body.includes(sep === '.' ? ',' : '.');
+  if (last >= 0 && !single && !other && !/^\d{1,3}([.,]\d{3})+$/.test(body)) return undefined;
+  const groups = /^[1-9]\d{0,2}$/.test(body.slice(0, last));
   const digitsAfter = body.length - last - 1;
   const isDecimal =
-    last >= 0 && (other || (single && (digitsAfter !== 3 || sep === decimalSeparator(locale))));
+    last >= 0 &&
+    (other || (single && (digitsAfter !== 3 || !groups || sep === decimalSeparator(locale))));
   const int = (isDecimal ? body.slice(0, last) : body).replace(/[.,]/g, '') || '0';
   const fraction = isDecimal ? body.slice(last + 1) : '';
   return `${negative ? '-' : ''}${int}${fraction ? `.${fraction}` : ''}`;
@@ -147,6 +155,7 @@ export function onAmountPaste(event: ClipboardEvent): void {
   const cleaned = sanitizeAmount(event.clipboardData?.getData('text') ?? '', currentLocale());
   if (cleaned === undefined) return;
   const input = event.target as HTMLInputElement;
+  if (input.readOnly) return;
   input.value = cleaned;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
