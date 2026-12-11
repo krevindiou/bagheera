@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toMinorUnits } from '@bagheera/money';
 import StatCard from '../../components/StatCard.vue';
 import { formatMoney } from '../../domain/money';
 import type { AccountFigures } from './importRows';
@@ -7,9 +6,9 @@ import type { AccountFigures } from './importRows';
 // The account's balance and reconciled balance as the confirmation would leave
 // them, each with what it is now.
 defineProps<{
-  // Major units, as the account stands now.
+  // As the account stands now.
   current: AccountFigures;
-  // Minor units, once the import is confirmed with the choices made.
+  // Once the import is confirmed with the choices made.
   projected: AccountFigures;
   currency: string;
 }>();
@@ -30,7 +29,7 @@ defineProps<{
           <span class="stat-footnote-label" data-testid="import-now-balance">
             {{
               $t('operations.import.account.now', {
-                amount: formatMoney(toMinorUnits(current.balance), currency),
+                amount: formatMoney(current.balance, currency),
               })
             }}
           </span>
@@ -47,7 +46,7 @@ defineProps<{
           <span class="stat-footnote-label" data-testid="import-now-reconciled">
             {{
               $t('operations.import.account.now', {
-                amount: formatMoney(toMinorUnits(current.reconciledBalance), currency),
+                amount: formatMoney(current.reconciledBalance, currency),
               })
             }}
           </span>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toMinorUnits } from '@bagheera/money';
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import AccountOptions from '../../components/AccountOptions.vue';
@@ -42,7 +41,7 @@ const willBeImported = computed(
 const amountLabel = computed(() => {
   const { amount, type } = props.row;
   if (amount === null) return '';
-  return `${type === 'debit' ? '-' : '+'}${formatMoney(toMinorUnits(amount), props.currency)}`;
+  return `${type === 'debit' ? '-' : '+'}${formatMoney(amount, props.currency)}`;
 });
 </script>
 

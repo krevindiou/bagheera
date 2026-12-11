@@ -9,8 +9,8 @@ type Statement = components['schemas']['StatementSummaryDto'];
 const statement: Statement = {
   periodStart: '2026-03-01',
   periodEnd: '2026-03-31',
-  debitTotal: 200.5,
-  creditTotal: 1500,
+  debitTotal: 2_005_000,
+  creditTotal: 15_000_000,
   closing: null,
   accountCheck: 'unknown',
   otherAccountId: null,
@@ -55,9 +55,9 @@ describe('ImportStatementSummary', () => {
   });
 
   it.each([
-    [1500, 200.5, '€1,299.50', 'text-success'],
-    [100, 250.25, '-€150.25', 'text-danger'],
-    [80, 80, '€0.00', ''],
+    [15_000_000, 2_005_000, '€1,299.50', 'text-success'],
+    [1_000_000, 2_502_500, '-€150.25', 'text-danger'],
+    [800_000, 800_000, '€0.00', ''],
   ])(
     'shows the difference between credits and debits (%d, %d)',
     (creditTotal, debitTotal, shown, color) => {
@@ -85,7 +85,7 @@ describe('ImportStatementSummary', () => {
 
   it('says the balances match', () => {
     const wrapper = mountSummary({
-      closing: { date: '2026-03-31', amount: 1299.5, expected: 1299.5 },
+      closing: { date: '2026-03-31', amount: 12_995_000, expected: 12_995_000 },
     });
 
     expect(wrapper.find('[data-testid="import-closing"]').text()).toContain('€1,299.50');
@@ -96,7 +96,9 @@ describe('ImportStatementSummary', () => {
   });
 
   it('shows the closing balance alone when the account has nothing to compare it with', () => {
-    const wrapper = mountSummary({ closing: { date: '2026-03-31', amount: 1300, expected: null } });
+    const wrapper = mountSummary({
+      closing: { date: '2026-03-31', amount: 13_000_000, expected: null },
+    });
 
     expect(wrapper.find('[data-testid="import-closing"]').text()).toContain('€1,300.00');
     expect(wrapper.find('[data-testid="import-expected"]').exists()).toBe(false);
@@ -105,8 +107,8 @@ describe('ImportStatementSummary', () => {
   });
 
   it.each([
-    [1300, 1250.25, '€49.75'],
-    [1250.25, 1300, '€49.75'],
+    [13_000_000, 12_502_500, '€49.75'],
+    [12_502_500, 13_000_000, '€49.75'],
   ])('says by how much the balances differ (%d against %d)', (amount, expected, difference) => {
     const wrapper = mountSummary({ closing: { date: '2026-03-31', amount, expected } });
 
