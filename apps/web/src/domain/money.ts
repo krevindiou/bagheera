@@ -112,3 +112,41 @@ export function formatDisplayMoney(value: number, currency: string): string {
 export function formatMoney(minorUnits: number, currency: string): string {
   return formatDisplayMoney(toDisplayAmount(minorUnits, currency), currency);
 }
+
+// The decimal separator of a locale ("." for en, "," for fr).
+function decimalSeparator(locale: string): string {
+  return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')!.value;
+}
+
+// A pasted amount ("€ 1 234,56", "1,234.56", "1'234.50", "-12 EUR") as a
+// plain decimal string ("1234.56"), or undefined when it holds no digit.
+// Two different separators: the last one is the decimal. A single one
+// followed by exactly three digits ("1,234") is ambiguous: it is the decimal
+// only if it is the locale's own. Repeated ("1.234.567") it groups thousands.
+export function sanitizeAmount(raw: string, locale: string): string | undefined {
+  const firstDigit = raw.search(/\d/);
+  if (firstDigit < 0) return undefined;
+  const negative = /[-−]/.test(raw.slice(0, firstDigit));
+  const body = raw.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
+  const last = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','));
+  const sep = body[last];
+  const single = body.indexOf(sep) === last;
+  const other = body.includes(sep === '.' ? ',' : '.');
+  const digitsAfter = body.length - last - 1;
+  const isDecimal =
+    last >= 0 && (other || (single && (digitsAfter !== 3 || sep === decimalSeparator(locale))));
+  const int = (isDecimal ? body.slice(0, last) : body).replace(/[.,]/g, '') || '0';
+  const fraction = isDecimal ? body.slice(last + 1) : '';
+  return `${negative ? '-' : ''}${int}${fraction ? `.${fraction}` : ''}`;
+}
+
+// `paste` handler for amount inputs. A `type=number` input would drop a
+// string such as "1 234,56 €", so the cleaned value is written instead.
+export function onAmountPaste(event: ClipboardEvent): void {
+  event.preventDefault();
+  const cleaned = sanitizeAmount(event.clipboardData?.getData('text') ?? '', currentLocale());
+  if (cleaned === undefined) return;
+  const input = event.target as HTMLInputElement;
+  input.value = cleaned;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
