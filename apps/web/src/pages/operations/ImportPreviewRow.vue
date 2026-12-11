@@ -5,7 +5,7 @@ import AccountOptions from '../../components/AccountOptions.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import { formatDate, formatMoney } from '../../domain/money';
 import type { PreviewRow } from './import.types';
-import { canEditLabel, canReconcileRecorded } from './importRows';
+import { canEditLabel, canReconcileRecorded } from './importDraft';
 import ImportLabelEditor from './ImportLabelEditor.vue';
 import SuggestionMark from './SuggestionMark.vue';
 import type { RowChoices } from './useImportChoices';
@@ -18,6 +18,8 @@ const props = defineProps<{
   choices: RowChoices;
   // Whether a skipped row is imported anyway.
   included: boolean;
+  // Whether the confirmation imports the row.
+  willImport: boolean;
   // Whether the confirmation reconciles the operation a skipped row matches.
   reconciles: boolean;
   // Whether the label of the row is being edited.
@@ -33,10 +35,6 @@ const emit = defineEmits<{
   keep: [change: { thirdParty: string; remember: boolean }];
   cancel: [];
 }>();
-
-const willBeImported = computed(
-  () => props.row.status === 'import' || (props.row.status === 'skipped' && props.included),
-);
 
 const amountLabel = computed(() => {
   const { amount, type } = props.row;
@@ -221,7 +219,7 @@ const amountLabel = computed(() => {
           v-if="
             row.paymentMethodId &&
             choices.isTransfer(row) &&
-            willBeImported &&
+            willImport &&
             choices.mirrorAccountName(row)
           "
           class="text-muted small"

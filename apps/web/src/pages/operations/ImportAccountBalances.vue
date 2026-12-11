@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import StatCard from '../../components/StatCard.vue';
 import { formatMoney } from '../../domain/money';
-import type { AccountFigures } from './importRows';
+import type { AccountFigures } from './importDraft';
 
 // The account's balance and reconciled balance as the confirmation would leave
 // them, each with what it is now.

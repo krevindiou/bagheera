@@ -7,17 +7,17 @@ import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { invalidateAccountData, queryKeys } from '../../api/queryKeys';
 import { useToast } from '../../composables/useToast';
-import type { Preview, Upload } from './import.types';
+import type { PreviewRow, Upload } from './import.types';
 import { importDoneMessage } from './importDoneMessage';
-import { canReconcileRecorded, projectBalances } from './importRows';
+import * as importDraft from './importDraft';
 import type { ImportChoices } from './useImportChoices';
 
 /**
  * The course of one import on the server: the file uploaded, its preview as
  * the Member's choices change it, the confirmation, and the release of what the
- * server holds. What the Member decides about the file as a whole (the skipped
- * rows to import anyway, what to reconcile) is kept here too, since the
- * confirmation sends it.
+ * server holds. It holds the import draft (`importDraft.ts`), the Member's
+ * decision on the file as a whole, and turns it into requests, toasts and
+ * navigation; the draft's rules live in that module.
  */
 export function useImportSession(accountId: Readonly<Ref<string>>, choices: ImportChoices) {
   const router = useRouter();
@@ -29,19 +29,12 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
   // The import the server still holds for this page, released when the Member
   // replaces it, cancels or leaves.
   let heldImportId: string | null = null;
-  const preview = ref<Preview | null>(null);
-  const included = ref<Set<number>>(new Set());
+  const draft = ref<importDraft.ImportDraft>(importDraft.INITIAL_DRAFT);
+  const preview = computed(() => draft.value.preview);
   const uploading = ref(false);
   const previewing = ref(false);
   const confirming = ref(false);
   const fileName = ref<string | null>(null);
-  // Whether the operations imported, and the recorded operations that skipped
-  // rows match, are marked reconciled; and the rows where the Member overrides
-  // that for the recorded operation.
-  const reconcileImported = ref(true);
-  // Whether the Member accepts a file that seems to come from another account.
-  const acceptMismatch = ref(false);
-  const recordedOverrides = ref<Map<number, boolean>>(new Map());
   // What the live region says after the file is read or the preview changes.
   const announcement = ref('');
   // Changes when a new file or a new preview starts the view over.
@@ -64,7 +57,7 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       (error as { code?: string } | undefined)?.code === 'import_not_found'
     ) {
       upload.value = null;
-      preview.value = null;
+      draft.value = { ...draft.value, preview: null };
       heldImportId = null;
     }
     fail(error);
@@ -116,11 +109,8 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       heldImportId = data.importId;
       upload.value = data;
       fileName.value = file.name;
-      preview.value = null;
-      included.value = new Set();
-      recordedOverrides.value = new Map();
+      draft.value = importDraft.onNewUpload(draft.value);
       choices.reset();
-      acceptMismatch.value = false;
       viewReset.value++;
       announcement.value = t(
         'operations.import.preview.announceRead',
@@ -148,12 +138,7 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
         '/operations/import/{importId}/preview',
         {
           params: { path: { importId: upload.value.importId } },
-          body: {
-            labelChanges: choices.labelChanges.value,
-            paymentMethodChanges: choices.paymentMethodChanges.value,
-            categoryChanges: choices.categoryChanges.value,
-            transferAccountChanges: choices.transferAccountChanges.value,
-          },
+          body: choices.changes.value,
         },
       );
       if (run !== previewRun) return;
@@ -161,109 +146,80 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
         handleFailure(error, response);
         return;
       }
-      preview.value = data;
+      draft.value = importDraft.onNewPreview(draft.value, data, keepView);
+      if (!keepView) viewReset.value++;
       choices.markLabelsApplied(key);
       announcement.value = t('operations.import.preview.announceUpdated', {
         imported: data.importCount,
         skipped: data.skippedCount,
         invalid: data.invalidCount,
       });
-      if (keepView) {
-        const stillSkipped = new Set(
-          data.rows.filter((row) => row.status === 'skipped').map((row) => row.line),
-        );
-        included.value = new Set([...included.value].filter((line) => stillSkipped.has(line)));
-        const reconcilable = new Set(data.rows.filter(canReconcileRecorded).map((row) => row.line));
-        recordedOverrides.value = new Map(
-          [...recordedOverrides.value].filter(([line]) => reconcilable.has(line)),
-        );
-      } else {
-        included.value = new Set();
-        recordedOverrides.value = new Map();
-        viewReset.value++;
-      }
     } finally {
       if (run === previewRun) previewing.value = false;
     }
   }
 
-  const accountMismatch = computed(
+  // A label change takes effect at once: the preview is worked out again.
+  function keepLabel(row: PreviewRow, change: { thirdParty: string; remember: boolean }) {
+    choices.keepLabel(row, change);
+    if (choices.labelChangesPending.value) void runPreview(true);
+  }
+
+  // Tries again the label changes a preview could not apply.
+  function retryLabels() {
+    void runPreview(true);
+  }
+
+  const toImportCount = computed(() => importDraft.toImportCount(draft.value));
+  const reconcileCount = computed(() => importDraft.reconcileCount(draft.value));
+  // The account's balances once the confirmation runs with the choices made.
+  const accountAfter = computed(() => importDraft.projectBalances(draft.value));
+  const confirmBlocker = computed(() => importDraft.confirmBlocker(draft.value));
+  const canConfirm = computed(
     () =>
-      preview.value?.statement.accountCheck === 'different' ||
-      preview.value?.statement.accountCheck === 'elsewhere',
+      upload.value !== null &&
+      preview.value !== null &&
+      confirmBlocker.value === null &&
+      !choices.labelChangesPending.value &&
+      !previewing.value &&
+      !confirming.value,
   );
 
-  const toImportCount = computed(() => (preview.value?.importCount ?? 0) + included.value.size);
-
-  const reconcilableLines = computed(() =>
-    (preview.value?.rows ?? [])
-      .filter((row) => canReconcileRecorded(row) && !included.value.has(row.line))
-      .map((row) => row.line),
-  );
+  const reconcileImported = computed({
+    get: () => draft.value.reconcileImported,
+    set: (value: boolean) => {
+      draft.value = importDraft.chooseReconcile(draft.value, value);
+    },
+  });
+  const acceptMismatch = computed({
+    get: () => draft.value.acceptMismatch,
+    set: (value: boolean) => {
+      draft.value = { ...draft.value, acceptMismatch: value };
+    },
+  });
 
   function reconcilesRecorded(line: number): boolean {
-    return recordedOverrides.value.get(line) ?? reconcileImported.value;
+    return importDraft.reconcilesRecorded(draft.value, line);
   }
-
-  // The lines whose recorded operation the confirmation reconciles.
-  const reconcileLines = computed(() => reconcilableLines.value.filter(reconcilesRecorded));
-  const reconcileCount = computed(() => reconcileLines.value.length);
-
-  // The account's balances once the confirmation runs with the choices made.
-  const accountAfter = computed(() =>
-    preview.value
-      ? projectBalances(preview.value.account, preview.value.rows, {
-          included: included.value,
-          reconcileImported: reconcileImported.value,
-          reconcileLines: reconcileLines.value,
-        })
-      : null,
-  );
 
   function toggleReconcileRecorded(line: number) {
-    recordedOverrides.value = new Map(recordedOverrides.value).set(line, !reconcilesRecorded(line));
-  }
-
-  // A new choice for the whole file replaces the choices made row by row.
-  function chooseReconcile() {
-    recordedOverrides.value = new Map();
+    draft.value = importDraft.toggleReconcileRecorded(draft.value, line);
   }
 
   function toggleIncluded(line: number) {
-    const next = new Set(included.value);
-    if (!next.delete(line)) next.add(line);
-    included.value = next;
+    draft.value = importDraft.toggleIncluded(draft.value, line);
   }
 
   async function confirmImport() {
-    if (
-      !upload.value ||
-      !preview.value ||
-      (toImportCount.value === 0 && reconcileCount.value === 0) ||
-      choices.labelChangesPending.value ||
-      previewing.value ||
-      confirming.value ||
-      (accountMismatch.value && !acceptMismatch.value)
-    ) {
-      return;
-    }
+    const importId = upload.value?.importId;
+    if (!importId || !canConfirm.value) return;
     confirming.value = true;
     try {
       const { data, error, response } = await apiClient.POST(
         '/operations/import/{importId}/confirm',
         {
-          params: { path: { importId: upload.value.importId } },
-          body: {
-            revision: preview.value.revision,
-            includedLines: [...included.value],
-            reconcile: reconcileImported.value,
-            acceptAccountMismatch: accountMismatch.value && acceptMismatch.value,
-            reconcileLines: reconcileLines.value,
-            labelChanges: choices.labelChanges.value,
-            paymentMethodChanges: choices.paymentMethodChanges.value,
-            categoryChanges: choices.categoryChanges.value,
-            transferAccountChanges: choices.transferAccountChanges.value,
-          },
+          params: { path: { importId } },
+          body: { ...importDraft.confirmFields(draft.value), ...choices.changes.value },
         },
       );
       if (!response.ok || !data) {
@@ -275,17 +231,9 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       toast.push(importDoneMessage(t, data), 'success');
       // The other account of each transfer imported gets its mirror, whether the
       // Member picked it or it was suggested.
-      const touched = new Set([
-        accountId.value,
-        ...(preview.value?.rows ?? []).flatMap((row) => {
-          const other = choices.transferAccountOf(row);
-          return other !== null && (row.status === 'import' || included.value.has(row.line))
-            ? [other]
-            : [];
-        }),
-      ]);
+      const touched = importDraft.touchedAccounts(draft.value, accountId.value, choices.rowEdits);
       await Promise.all([
-        ...[...touched].map((id) => invalidateAccountData(queryClient, id)),
+        ...touched.map((id) => invalidateAccountData(queryClient, id)),
         data.rememberedCount > 0
           ? queryClient.invalidateQueries({ queryKey: queryKeys.labelCorrections })
           : undefined,
@@ -303,27 +251,27 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
 
   return {
     upload,
+    draft: computed(() => draft.value),
     preview,
-    included,
     uploading,
     previewing,
-    confirming,
     fileName,
     reconcileImported,
     acceptMismatch,
     announcement,
     viewReset,
-    accountMismatch,
     toImportCount,
     reconcileCount,
     accountAfter,
+    confirmBlocker,
+    canConfirm,
     reconcilesRecorded,
     uploadFile,
-    runPreview,
+    keepLabel,
+    retryLabels,
     confirmImport,
     cancel,
     toggleIncluded,
     toggleReconcileRecorded,
-    chooseReconcile,
   };
 }
