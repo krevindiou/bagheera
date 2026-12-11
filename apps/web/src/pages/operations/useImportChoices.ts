@@ -22,6 +22,7 @@ import type {
   PreviewRow,
   TransferAccountChange,
 } from './import.types';
+import type { RowEdits } from './importDraft';
 
 // A transfer is chosen together with its other account in the one list of the
 // row: `transfer:<account id>`, or `transfer:external` for an account that is
@@ -32,7 +33,8 @@ const OUTSIDE_ACCOUNT = 'external';
 /**
  * What the Member changed on the rows of an import preview, and what each row
  * shows once those changes are applied to it. The changes are sent with every
- * preview and with the confirmation; none of them is saved before.
+ * preview and with the confirmation; none of them is saved before. The
+ * decision on the file as a whole is the import draft (`importDraft.ts`).
  */
 export function useImportChoices(accountId: Readonly<Ref<string>>) {
   const { t } = useI18n();
@@ -257,10 +259,14 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
 
   return {
     // What is sent with a preview and with the confirmation.
-    labelChanges,
-    paymentMethodChanges,
-    categoryChanges,
-    transferAccountChanges,
+    changes: computed(() => ({
+      labelChanges: labelChanges.value,
+      paymentMethodChanges: paymentMethodChanges.value,
+      categoryChanges: categoryChanges.value,
+      transferAccountChanges: transferAccountChanges.value,
+    })),
+    // What the import draft needs of the rows' edits.
+    rowEdits: { categoryOf: shownCategory, transferAccountOf } satisfies RowEdits,
     labelChangesKey,
     labelChangesPending,
     placeChanges,
@@ -272,7 +278,6 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
     labelRemember,
     // What a row shows and offers.
     isTransfer,
-    transferAccountOf,
     shownChoice,
     choiceTitle,
     plainMethodsFor,

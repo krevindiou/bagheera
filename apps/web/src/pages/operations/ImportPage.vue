@@ -14,6 +14,7 @@ import ImportPreviewRow from './ImportPreviewRow.vue';
 import ImportAccountBalances from './ImportAccountBalances.vue';
 import ImportStatementSummary from './ImportStatementSummary.vue';
 import type { PreviewRow } from './import.types';
+import { willImport } from './importDraft';
 import { useImportChoices } from './useImportChoices';
 import { PREVIEW_PAGE_SIZE, ROW_FILTERS, useImportRows } from './useImportRows';
 import { useImportSession } from './useImportSession';
@@ -34,41 +35,38 @@ usePageTitle(
 
 const {
   upload,
+  draft,
   preview,
-  included,
   uploading,
   previewing,
-  confirming,
   fileName,
   reconcileImported,
   acceptMismatch,
   announcement,
   viewReset,
-  accountMismatch,
   toImportCount,
   reconcileCount,
   accountAfter,
+  confirmBlocker,
+  canConfirm,
   reconcilesRecorded,
   uploadFile,
-  runPreview,
+  keepLabel,
+  retryLabels,
   confirmImport,
   cancel,
   toggleIncluded,
   toggleReconcileRecorded,
-  chooseReconcile,
 } = useImportSession(accountId, choices);
 const { filter, page, editingLine, filterCounts, filteredRows, pageRows } = useImportRows(
-  preview,
-  included,
-  choices,
+  draft,
+  choices.rowEdits,
   viewReset,
 );
 
 function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boolean }) {
-  choices.keepLabel(row, change);
+  keepLabel(row, change);
   editingLine.value = null;
-  // The change takes effect at once; no further step.
-  if (choices.labelChangesPending.value) void runPreview(true);
 }
 
 const otherAccountName = computed(() => {
@@ -127,12 +125,7 @@ const otherAccountName = computed(() => {
 
           <div class="mb-3" data-testid="import-options">
             <label class="d-flex align-items-center gap-2 mb-1">
-              <input
-                v-model="reconcileImported"
-                type="checkbox"
-                data-testid="import-reconcile"
-                @change="chooseReconcile"
-              />
+              <input v-model="reconcileImported" type="checkbox" data-testid="import-reconcile" />
               {{ $t('operations.import.reconcileImported') }}
             </label>
             <p
@@ -197,7 +190,7 @@ const otherAccountName = computed(() => {
               type="button"
               class="btn btn-sm btn-primary"
               data-testid="import-apply-labels"
-              @click="runPreview(true)"
+              @click="retryLabels"
             >
               {{ $t('operations.import.preview.retry') }}
             </button>
@@ -234,7 +227,8 @@ const otherAccountName = computed(() => {
                     :row="row"
                     :currency="currency"
                     :choices="choices"
-                    :included="included.has(row.line)"
+                    :included="draft.included.has(row.line)"
+                    :will-import="willImport(draft, row)"
                     :reconciles="reconcilesRecorded(row.line)"
                     :editing="editingLine === row.line"
                     @toggle-included="toggleIncluded"
@@ -259,11 +253,7 @@ const otherAccountName = computed(() => {
     </template>
 
     <BottomBar v-if="preview" data-testid="import-actions">
-      <p
-        v-if="toImportCount === 0 && reconcileCount === 0"
-        class="text-muted mb-0"
-        data-testid="import-nothing"
-      >
+      <p v-if="confirmBlocker === 'nothing'" class="text-muted mb-0" data-testid="import-nothing">
         {{ $t('operations.import.nothingToImport') }}
       </p>
       <p v-else class="text-muted small mb-0" data-testid="import-not-saved">
@@ -273,13 +263,7 @@ const otherAccountName = computed(() => {
         <button
           type="button"
           class="btn btn-primary d-inline-flex align-items-center gap-2"
-          :disabled="
-            (toImportCount === 0 && reconcileCount === 0) ||
-            confirming ||
-            choices.labelChangesPending.value ||
-            previewing ||
-            (accountMismatch && !acceptMismatch)
-          "
+          :disabled="!canConfirm"
           data-testid="import-confirm"
           @click="confirmImport"
         >

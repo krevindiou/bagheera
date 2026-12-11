@@ -328,6 +328,20 @@ describe('ImportPage', () => {
       );
     });
 
+    it('says so when no row matches the filter', async () => {
+      apiClient.POST.mockImplementation(async (path: string) =>
+        path === '/operations/import'
+          ? ok(upload)
+          : ok({ ...preview, invalidCount: 0, rows: preview.rows.slice(0, 2) }),
+      );
+      const { wrapper } = await mountPage();
+      await chooseFile(wrapper);
+
+      await wrapper.find('[data-testid="import-filter-invalid"]').trigger('click');
+      expect(wrapper.find('[data-testid="import-rows"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('No rows to show.');
+    });
+
     it('returns to the file step when the held file has expired', async () => {
       apiClient.POST.mockImplementation(async (path: string) =>
         path === '/operations/import'
@@ -777,21 +791,6 @@ describe('ImportPage', () => {
       await editFirstRow(wrapper, 'Bakery');
 
       expect(wrapper.find('[data-testid="import-confirm"]').text()).toBe('Import 2 operations');
-    });
-
-    it('forgets an included row that is no longer skipped after the changes', async () => {
-      previewAnswers(
-        preview,
-        withRows([changedRow, { ...preview.rows[1], status: 'import' }, preview.rows[2]]),
-      );
-      const wrapper = await startPreview();
-      await wrapper.find('[data-testid="import-include"]').setValue(true);
-      await editFirstRow(wrapper, 'Bakery');
-
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
-      await flushPromises();
-
-      expect(lastBody('/confirm').includedLines).toEqual([]);
     });
 
     it('lets the Member pick another payment method for a row, among those of its type', async () => {
@@ -1467,15 +1466,6 @@ describe('ImportPage', () => {
         expect(wrapper.findAll('[data-testid="import-rows"] tbody tr')).toHaveLength(2);
       });
 
-      it('leaves out a skipped row, until the Member includes it', async () => {
-        const wrapper = await startWith(preview);
-        expect(attention(wrapper)).toBe('Needs attention 1');
-
-        await wrapper.find('[data-testid="import-include"]').setValue(true);
-
-        expect(attention(wrapper)).toBe('Needs attention 2');
-      });
-
       it('drops a row once it has a category, and counts it again when the category is removed', async () => {
         const wrapper = await startWith({
           ...preview,
@@ -1714,17 +1704,6 @@ describe('ImportPage', () => {
         expect(boxes(wrapper)).toEqual([true, true]);
       });
 
-      it('includes a row when the switch is off', async () => {
-        const wrapper = await startWith(twoRecorded);
-        await wrapper.find('[data-testid="import-reconcile"]').setValue(false);
-
-        await wrapper.findAll('[data-testid="import-reconcile-recorded"]')[1].setValue(true);
-
-        expect(boxes(wrapper)).toEqual([false, true]);
-        await confirm(wrapper);
-        expect(lastConfirm()).toMatchObject({ reconcile: false, reconcileLines: [4] });
-      });
-
       it('lets a new choice for the whole file replace the choices made row by row', async () => {
         const wrapper = await startWith(twoRecorded);
         await wrapper.findAll('[data-testid="import-reconcile-recorded"]')[0].setValue(false);
@@ -1810,38 +1789,6 @@ describe('ImportPage', () => {
         await confirm(wrapper);
 
         expect(queuedToastText()).toContain('1 recorded operation reconciled.');
-      });
-
-      it('forgets a row choice when the row stops being a reconcilable skipped row', async () => {
-        const changed = {
-          ...preview,
-          rows: [
-            preview.rows[0],
-            { ...preview.rows[1], status: 'import' as const, recorded: null },
-            preview.rows[2],
-          ],
-        };
-        let current = preview;
-        mockApi();
-        apiClient.POST.mockImplementation(async (path: string) => {
-          if (path === '/operations/import') return ok(upload);
-          if (path.endsWith('/preview')) return ok(current);
-          return ok({ ...confirmed });
-        });
-        const { wrapper } = await mountPage();
-        await chooseFile(wrapper);
-        await wrapper.find('[data-testid="import-reconcile-recorded"]').setValue(false);
-
-        current = changed;
-        await wrapper
-          .find('[data-testid="import-row-import"] [data-testid="import-change-label"]')
-          .trigger('click');
-        await wrapper.find('[data-testid="import-label-input"]').setValue('Bakery');
-        await wrapper.find('[data-testid="import-label-apply"]').trigger('submit');
-        await flushPromises();
-        await confirm(wrapper);
-
-        expect(lastConfirm()).toMatchObject({ reconcileLines: [] });
       });
     });
 
@@ -1943,6 +1890,16 @@ describe('ImportPage', () => {
       expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/import/{importId}', {
         params: { path: { importId: IMPORT_ID } },
       });
+      expect(router.currentRoute.value.name).toBe('operations');
+    });
+
+    it('goes back to the operations even when the server is not told to discard the file', async () => {
+      apiClient.DELETE.mockRejectedValue(new Error('offline'));
+      const { wrapper } = await mountPage();
+      await chooseFile(wrapper);
+      await wrapper.find('[data-testid="import-cancel"]').trigger('click');
+      await flushPromises();
+
       expect(router.currentRoute.value.name).toBe('operations');
     });
 

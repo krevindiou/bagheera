@@ -1,6 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import type { Preview, PreviewRow } from './import.types';
-import type { ImportChoices } from './useImportChoices';
+import type { PreviewRow } from './import.types';
+import { needsAttention, type ImportDraft, type RowEdits } from './importDraft';
 
 export type RowFilter = 'all' | PreviewRow['status'] | 'attention';
 
@@ -14,9 +14,8 @@ export const PREVIEW_PAGE_SIZE = 50;
  * them over.
  */
 export function useImportRows(
-  preview: Readonly<Ref<Preview | null>>,
-  included: Readonly<Ref<Set<number>>>,
-  choices: ImportChoices,
+  draft: Readonly<Ref<ImportDraft>>,
+  rowEdits: RowEdits,
   viewReset: Readonly<Ref<number>>,
 ) {
   const filter = ref<RowFilter>('all');
@@ -33,14 +32,8 @@ export function useImportRows(
     editingLine.value = null;
   });
 
-  // A row needs attention when it is invalid, or will be imported without a
-  // category.
-  function needsAttention(row: PreviewRow): boolean {
-    if (row.status === 'invalid') return true;
-    return (
-      (row.status === 'import' || included.value.has(row.line)) && choices.shownCategory(row) === ''
-    );
-  }
+  const preview = computed(() => draft.value.preview);
+  const attention = (row: PreviewRow) => needsAttention(draft.value, row, rowEdits);
 
   const filterCounts = computed<Record<RowFilter, number>>(() => {
     const rows = preview.value?.rows ?? [];
@@ -49,14 +42,14 @@ export function useImportRows(
       import: preview.value?.importCount ?? 0,
       skipped: preview.value?.skippedCount ?? 0,
       invalid: preview.value?.invalidCount ?? 0,
-      attention: rows.filter(needsAttention).length,
+      attention: rows.filter(attention).length,
     };
   });
 
   const filteredRows = computed(() =>
     (preview.value?.rows ?? []).filter((row) => {
       if (filter.value === 'all') return true;
-      return filter.value === 'attention' ? needsAttention(row) : row.status === filter.value;
+      return filter.value === 'attention' ? attention(row) : row.status === filter.value;
     }),
   );
 
