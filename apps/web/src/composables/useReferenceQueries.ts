@@ -37,6 +37,15 @@ export function useBanksQuery() {
   return { banksQuery: query, banks: list };
 }
 
+// The member's tags, across their accounts.
+export function useOperationTagsQuery() {
+  const query = useQuery({
+    queryKey: queryKeys.operationTags,
+    queryFn: async () => unwrap(await apiClient.GET('/operations/autocomplete/tags')).tags,
+  });
+  return { operationTags: computed(() => query.data.value ?? []) };
+}
+
 // Seeded and not user-editable, so one fetch per session is enough.
 const REFERENCE_DATA_OPTIONS = { staleTime: Infinity };
 

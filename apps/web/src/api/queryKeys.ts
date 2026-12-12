@@ -29,6 +29,7 @@ export const queryKeys = {
   webauthnCredentials: ['webauthn-credentials'] as const,
   sessions: ['sessions'] as const,
   labelCorrections: ['label-corrections'] as const,
+  operationTags: ['operation-tags'] as const,
 
   reports: ['reports'] as const,
   // `null` until a report is expanded (the query is disabled meanwhile).
@@ -59,5 +60,6 @@ export function invalidateAccountData(queryClient: QueryClient, accountId: strin
     queryClient.invalidateQueries({ queryKey: queryKeys.chart.all(accountId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.accounts }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.operationTags }),
   ]);
 }

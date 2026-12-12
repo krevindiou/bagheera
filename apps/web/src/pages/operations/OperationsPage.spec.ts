@@ -83,6 +83,7 @@ function operation(overrides: Partial<Operation> = {}): Operation {
     valueDate: '2026-01-15',
     reconciled: false,
     notes: '',
+    tags: [],
     ...overrides,
   };
 }
@@ -107,6 +108,7 @@ interface MockState {
     points: { period: string; value: number }[];
   } | null;
   operations?: OperationList;
+  tags?: string[];
 }
 
 function mockGet(state: MockState = {}) {
@@ -117,6 +119,7 @@ function mockGet(state: MockState = {}) {
     paymentMethods = [paymentMethod],
     chart = null,
     operations = { items: [], total: 0, page: 1, pageSize: 20 },
+    tags = [],
   } = state;
   apiClient.GET.mockImplementation(async (path: string) => {
     const ok = (data: unknown) => ({ data, error: undefined, response: new Response() });
@@ -126,6 +129,7 @@ function mockGet(state: MockState = {}) {
     if (path === '/reference-data/payment-methods') return ok(paymentMethods);
     if (path === '/accounts/{id}/chart') return ok(chart);
     if (path === '/operations') return ok(operations);
+    if (path === '/operations/autocomplete/tags') return ok({ tags });
     return ok(undefined);
   });
 }
@@ -320,6 +324,27 @@ describe('OperationsPage', () => {
     expect(rows[0].get('td.amount').classes()).not.toContain('text-danger');
     expect(rows[0].get('td.amount').classes()).not.toContain('text-success');
     expect(rows[1].get('td.amount').classes()).toContain('text-success');
+  });
+
+  it("shows an operation's tags under its third party, and offers the member's tags to the search", async () => {
+    mockGet({
+      operations: {
+        items: [operation({ id: 'o1', tags: ['Summer 2026'] }), operation({ id: 'o2' })],
+        total: 2,
+        page: 1,
+        pageSize: 20,
+      },
+      tags: ['Home', 'Summer 2026'],
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-testid="operation-row"]');
+    expect(rows[0].get('[data-testid="operation-tags"]').text()).toBe('Summer 2026');
+    expect(rows[1].find('[data-testid="operation-tags"]').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    expect(wrapper.find('#search-tags-Home').exists()).toBe(true);
   });
 
   it('signs and tints a zero debit as a debit, not by its falsy amount', async () => {

@@ -325,6 +325,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operations/autocomplete/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperationAutocompleteController_tags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/import": {
         parameters: {
             query?: never;
@@ -1010,6 +1026,7 @@ export interface components {
             valueDate: string;
             reconciled: boolean;
             notes: string;
+            tags: string[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1031,6 +1048,7 @@ export interface components {
             dateTo?: string;
             notes?: string;
             reconciled?: boolean;
+            tags?: string[];
         };
         OperationSearchRecallDto: {
             items: components["schemas"]["OperationDto"][];
@@ -1055,6 +1073,7 @@ export interface components {
             transferAccountId?: string;
             valueDate?: string;
             notes?: string;
+            tags?: string[];
             reconciled?: boolean;
         };
         OperationSavedResponseDto: {
@@ -1075,6 +1094,7 @@ export interface components {
             /** Format: uuid */
             transferAccountId?: string;
             notes?: string;
+            tags?: string[];
             reconciled?: boolean;
             valueDate: string;
         };
@@ -1099,6 +1119,7 @@ export interface components {
             dateTo?: string;
             notes?: string;
             reconciled?: boolean;
+            tags?: string[];
         };
         OperationListDto: {
             items: components["schemas"]["OperationDto"][];
@@ -1109,6 +1130,9 @@ export interface components {
         ThirdPartySuggestionDto: {
             thirdParty: string;
             categoryId: string | null;
+        };
+        TagListDto: {
+            tags: string[];
         };
         ImportUploadDto: {
             importId: string;
@@ -2067,6 +2091,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThirdPartySuggestionDto"][];
+                };
+            };
+        };
+    };
+    OperationAutocompleteController_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagListDto"];
                 };
             };
         };

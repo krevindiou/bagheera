@@ -33,7 +33,7 @@ describe('queryKeys', () => {
 });
 
 describe('invalidateAccountData', () => {
-  it("invalidates the account's operations, and chart, plus the dashboard and accounts list (which carries the balances)", async () => {
+  it("invalidates the account's operations, and chart, plus the dashboard, accounts list (which carries the balances) and the member's tags", async () => {
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
     const queryClient = { invalidateQueries } as unknown as Parameters<
       typeof invalidateAccountData
@@ -46,6 +46,7 @@ describe('invalidateAccountData', () => {
     expect(invalidatedKeys).toContainEqual(queryKeys.chart.all('a1'));
     expect(invalidatedKeys).toContainEqual(queryKeys.dashboard.all);
     expect(invalidatedKeys).toContainEqual(queryKeys.accounts);
+    expect(invalidatedKeys).toContainEqual(queryKeys.operationTags);
   });
 });
 

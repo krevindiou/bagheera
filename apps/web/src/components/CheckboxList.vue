@@ -23,8 +23,9 @@ const sections = computed(() => {
   return result;
 });
 
+// Encoded, as an item id can be free text (a tag) and an id holds no spaces.
 function inputId(itemId: string): string | undefined {
-  return typeof attrs.id === 'string' ? `${attrs.id}-${itemId}` : undefined;
+  return typeof attrs.id === 'string' ? `${attrs.id}-${encodeURIComponent(itemId)}` : undefined;
 }
 </script>
 

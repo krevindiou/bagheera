@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { FIELD_LIMITS } from '@bagheera/reference-data';
+import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
+import TagsInput from './TagsInput.vue';
+
+function mountInput(modelValue: string[] = [], suggestions: string[] = []) {
+  const wrapper: VueWrapper = mount(TagsInput, {
+    ...withGlobalPlugins(),
+    props: {
+      id: 'tags',
+      suggestions,
+      modelValue,
+      'onUpdate:modelValue': (value: string[]) => wrapper.setProps({ modelValue: value }),
+    },
+  });
+  return wrapper;
+}
+
+async function type(wrapper: VueWrapper, text: string, key = 'Enter') {
+  await wrapper.find('#tags').setValue(text);
+  await wrapper.find('#tags').trigger('keydown', { key });
+}
+
+function chips(wrapper: VueWrapper) {
+  return wrapper.findAll('[data-testid="tag-chip"]').map((chip) => chip.text());
+}
+
+describe('TagsInput', () => {
+  it('adds the trimmed tag on Enter or a comma, and empties the field', async () => {
+    const wrapper = mountInput();
+    await type(wrapper, '  Summer 2026 ');
+    await type(wrapper, 'Work', ',');
+
+    expect(chips(wrapper)).toEqual(['Summer 2026', 'Work']);
+    expect((wrapper.find('#tags').element as HTMLInputElement).value).toBe('');
+  });
+
+  it('adds the typed tag when the field is left', async () => {
+    const wrapper = mountInput();
+    await wrapper.find('#tags').setValue('Work');
+    await wrapper.find('#tags').trigger('blur');
+
+    expect(chips(wrapper)).toEqual(['Work']);
+  });
+
+  it('spells a tag as the known one matching it but for case', async () => {
+    const wrapper = mountInput([], ['Summer 2026']);
+    await type(wrapper, 'summer 2026');
+
+    expect(chips(wrapper)).toEqual(['Summer 2026']);
+  });
+
+  it('ignores a tag already there, case-insensitively', async () => {
+    const wrapper = mountInput(['Work']);
+    await type(wrapper, 'WORK');
+
+    expect(chips(wrapper)).toEqual(['Work']);
+  });
+
+  it('suggests only the known tags not picked yet', () => {
+    const wrapper = mountInput(['work'], ['Work', 'Home']);
+    const options = wrapper.findAll('datalist option').map((option) => option.attributes('value'));
+
+    expect(options).toEqual(['Home']);
+  });
+
+  it('removes a tag through its button', async () => {
+    const wrapper = mountInput(['Home', 'Work']);
+    await wrapper.find('button[aria-label="Remove the tag Home"]').trigger('click');
+
+    expect(chips(wrapper)).toEqual(['Work']);
+  });
+
+  it('leaves Enter to the form while the field is empty', () => {
+    const wrapper = mountInput();
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    wrapper.find('#tags').element.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('disables the field once an operation carries the most tags it can', () => {
+    const full = Array.from({ length: FIELD_LIMITS.TAGS_PER_OPERATION }, (_, i) => `tag ${i}`);
+
+    expect(mountInput(full).find('#tags').attributes('disabled')).toBeDefined();
+  });
+});
