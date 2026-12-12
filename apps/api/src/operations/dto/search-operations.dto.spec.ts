@@ -40,6 +40,19 @@ describe('SearchOperationsDto', () => {
     expect(errors.some((e) => e.property === 'categoryIds')).toBe(true);
   });
 
+  it('normalizes tags and rejects an empty tag list', async () => {
+    const dto = plainToInstance(SearchOperationsDto, {
+      accountId: UUID_V7,
+      tags: [' Kitchen ', 'kitchen'],
+    });
+    expect(dto.tags).toEqual(['Kitchen']);
+    expect(await validate(dto)).toEqual([]);
+
+    const empty = plainToInstance(SearchOperationsDto, { accountId: UUID_V7, tags: [] });
+    const errors = await validate(empty);
+    expect(errors.some((e) => e.property === 'tags')).toBe(true);
+  });
+
   it('rejects an invalid dateFrom', async () => {
     const dto = plainToInstance(SearchOperationsDto, {
       accountId: UUID_V7,

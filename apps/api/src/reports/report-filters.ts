@@ -1,13 +1,14 @@
 import { eq, gte, lte, SQL, inArray } from 'drizzle-orm';
 import { ilikeContains } from '../common/like-pattern.js';
 import { operation, report } from '../db/schema/index.js';
+import { hasAnyTag } from '../operations/tag-filter.js';
 
 // Operation filters shared by every report aggregation, scoped to
 // `accountIds`.
 export function reportOperationConditions(
   rpt: Pick<
     typeof report.$inferSelect,
-    'valueDateStart' | 'valueDateEnd' | 'thirdParties' | 'reconciledOnly'
+    'valueDateStart' | 'valueDateEnd' | 'thirdParties' | 'reconciledOnly' | 'tags'
   >,
   accountIds: string[],
   // Empty = no category filter.
@@ -28,6 +29,9 @@ export function reportOperationConditions(
   }
   if (categoryIds.length > 0) {
     conditions.push(inArray(operation.categoryId, categoryIds));
+  }
+  if (rpt.tags.length > 0) {
+    conditions.push(hasAnyTag(rpt.tags));
   }
   return conditions;
 }

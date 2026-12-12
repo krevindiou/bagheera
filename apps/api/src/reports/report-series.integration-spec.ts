@@ -32,6 +32,7 @@ async function createOperation(
   amount: number,
   valueDate: string,
   categoryId?: string,
+  tags?: string[],
 ) {
   const res = await mutate('post', '/operations', {
     accountId,
@@ -41,6 +42,7 @@ async function createOperation(
     paymentMethodId: type === 'debit' ? PAYMENT_METHOD_ID.CREDIT_CARD : PAYMENT_METHOD_ID.DEPOSIT,
     valueDate,
     categoryId,
+    tags,
   });
   expect(res.status).toBe(200);
 }
@@ -149,6 +151,29 @@ describe('GET /reports/:id/series', () => {
     const res = await agent.get(`/reports/${id}/series`).expect(200);
     const body = res.body as SeriesBody & { series: { credit: { value: number }[] }[] };
     expect(body.series[0].credit).toEqual([{ period: '2026-01-01', value: toMinorUnits(1000) }]);
+  });
+
+  it('scopes the series to operations bearing any of the tags, across accounts, case-insensitively', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const checking = await createAccount(mutate, bankId);
+    const joint = await createAccount(mutate, bankId);
+    await createOperation(mutate, checking, 'debit', 1000, '2026-01-15', undefined, ['Kitchen']);
+    await createOperation(mutate, joint, 'debit', 200, '2026-01-20', undefined, ['kitchen']);
+    await createOperation(mutate, checking, 'debit', 50, '2026-01-25', undefined, ['Holidays']);
+    await createOperation(mutate, checking, 'debit', 30, '2026-01-26');
+
+    const created = await mutate('post', '/reports', {
+      type: 'sum',
+      title: 'Kitchen',
+      periodGrouping: 'month',
+      tags: ['KITCHEN'],
+    });
+    const { id } = (created.body as { report: { id: string } }).report;
+
+    const res = await agent.get(`/reports/${id}/series`).expect(200);
+    const body = res.body as SeriesBody & { series: { debit: { value: number }[] }[] };
+    expect(body.series[0].debit).toEqual([{ period: '2026-01-01', value: toMinorUnits(1200) }]);
   });
 
   it("groups everything into a single bucket for 'all'", async () => {

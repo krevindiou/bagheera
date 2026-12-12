@@ -59,6 +59,7 @@ function reportOf(
     valueDateEnd: null,
     thirdParties: null,
     reconciledOnly: false,
+    tags: [] as string[],
   } as typeof report.$inferSelect;
 }
 

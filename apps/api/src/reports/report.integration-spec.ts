@@ -351,6 +351,23 @@ describe('reports', () => {
       expect(links.map((l) => l.accountId)).toEqual([liveAccount]);
     });
 
+    it('stores normalized tags, and clears them on an edit that omits them', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const created = await mutate(
+        'post',
+        '/reports',
+        reportPayload({ tags: [' Kitchen ', 'kitchen', 'Works'] }),
+      );
+      expect(created.status).toBe(200);
+      const saved = (created.body as { report: { id: string; tags: string[] } }).report;
+      expect(saved.tags).toEqual(['Kitchen', 'Works']);
+
+      const res = await mutate('patch', `/reports/${saved.id}`, reportPayload());
+      expect(res.status).toBe(200);
+      const [row] = await getDb(app).select().from(report).where(eq(report.id, saved.id));
+      expect(row.tags).toEqual([]);
+    });
+
     it('replaces the category selection wholesale', async () => {
       const { mutate } = await seedSignedInMember(app);
       const created = await mutate(

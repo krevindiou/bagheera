@@ -11,6 +11,7 @@ import { MemberId, AccountId } from '../security/ids.js';
 import { OwnershipService } from '../security/ownership.service.js';
 import { SESSION_IDLE_TTL_SECONDS, VALKEY_CLIENT } from '../session/session.constants.js';
 import { SearchOperationsDto } from './dto/search-operations.dto.js';
+import { hasAnyTag } from './tag-filter.js';
 
 // The subset of SearchOperationsDto that gets remembered across requests —
 // accountId is the Valkey key's scope, not part of the stored payload.
@@ -121,13 +122,7 @@ export class OperationSearchService {
       conditions.push(eq(operation.reconciled, criteria.reconciled));
     }
     if (criteria.tags?.length) {
-      const wanted = sql.join(
-        criteria.tags.map((tag) => sql`lower(${tag})`),
-        sql`, `,
-      );
-      conditions.push(
-        sql`exists (select 1 from unnest(${operation.tags}) as tag where lower(tag) in (${wanted}))`,
-      );
+      conditions.push(hasAnyTag(criteria.tags));
     }
 
     const where = and(...conditions);

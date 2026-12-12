@@ -22,6 +22,7 @@ export class ReportDto {
   valueDateEnd!: string | null;
   thirdParties!: string | null;
   reconciledOnly!: boolean | null;
+  tags!: string[];
   @ApiProperty({ enum: PERIOD_GROUPINGS })
   periodGrouping!: PeriodGrouping;
   // Set only for a 'distribution' report.
