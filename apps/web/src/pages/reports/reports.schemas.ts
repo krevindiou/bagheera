@@ -26,6 +26,7 @@ export const reportSchema = z
     ),
     accountIds: z.array(z.string()).optional(),
     categoryIds: z.array(z.string()).optional(),
+    tags: z.array(z.string()).optional(),
     reconciledOnly: z.boolean().optional(),
     periodGrouping: z.enum(PERIOD_GROUPINGS),
     dataGrouping: z.enum(DATA_GROUPINGS).optional(),

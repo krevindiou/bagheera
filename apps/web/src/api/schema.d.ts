@@ -1401,6 +1401,7 @@ export interface components {
             valueDateEnd: string | null;
             thirdParties: string | null;
             reconciledOnly: boolean | null;
+            tags: string[];
             significantResultsNumber: number | null;
             /** Format: date-time */
             createdAt: string;
@@ -1445,6 +1446,7 @@ export interface components {
             accountIds?: string[];
             reconciledOnly?: boolean;
             categoryIds?: string[];
+            tags?: string[];
             /** @enum {string} */
             periodGrouping: "month" | "quarter" | "year" | "all";
             /** @enum {string} */
@@ -1466,6 +1468,7 @@ export interface components {
             accountIds?: string[];
             reconciledOnly?: boolean;
             categoryIds?: string[];
+            tags?: string[];
             /** @enum {string} */
             periodGrouping: "month" | "quarter" | "year" | "all";
             /** @enum {string} */

@@ -418,6 +418,7 @@ export default {
     accounts: 'Accounts',
     accountsHint: 'Leave empty to include every account.',
     categoriesHint: 'Leave empty to include every category.',
+    tagsHint: 'Only operations with one of the ticked tags count. Leave empty to include every operation.',
     significantResultsNumberInvalid: 'Enter a whole number between 1 and {max}.',
     periodGrouping: 'Break down over',
     periodGroupingHint: '"Whole period" groups every matching operation into a single value.',

@@ -427,6 +427,8 @@ export default {
     accounts: 'Comptes',
     accountsHint: 'Laissez vide pour inclure tous les comptes.',
     categoriesHint: 'Laissez vide pour inclure toutes les catégories.',
+    tagsHint:
+      'Seules les opérations portant l’un des tags cochés comptent. Laissez vide pour inclure toutes les opérations.',
     significantResultsNumberInvalid: 'Saisissez un nombre entier entre 1 et {max}.',
     periodGrouping: 'Répartir sur',
     periodGroupingHint:
