@@ -54,7 +54,7 @@ const dateTo = ref('');
 const notes = ref('');
 // Three-state, default "Reconciled & not reconciled" (no filter).
 const reconciled = ref<'' | 'true' | 'false'>('');
-const tags = ref<string[]>([]);
+const selectedTags = ref<string[]>([]);
 
 // Fills the fields from the remembered search, so the panel shows what's
 // applied.
@@ -73,7 +73,7 @@ function hydrate(criteria: SearchCriteria | undefined) {
   notes.value = criteria.notes ?? '';
   reconciled.value =
     criteria.reconciled === undefined ? '' : criteria.reconciled ? 'true' : 'false';
-  tags.value = criteria.tags ?? [];
+  selectedTags.value = criteria.tags ?? [];
 }
 
 watch(() => props.initialCriteria, hydrate, { immediate: true });
@@ -84,7 +84,7 @@ const { suggestions } = useThirdPartyAutocomplete(thirdParty);
 // A remembered tag no operation bears any more stays listed, so it can be
 // unticked.
 const tagItems = computed(() =>
-  [...new Set([...props.tags, ...tags.value])].map((tag) => ({ id: tag, label: tag })),
+  [...new Set([...props.tags, ...selectedTags.value])].map((tag) => ({ id: tag, label: tag })),
 );
 
 const AMOUNT_OPERATORS: AmountComparatorOperator[] = ['gt', 'gte', 'lt', 'lte', 'eq'];
@@ -148,7 +148,7 @@ function buildCriteria(): SearchCriteria {
     dateTo: dateTo.value || undefined,
     notes: notes.value.trim() || undefined,
     reconciled: reconciled.value === '' ? undefined : reconciled.value === 'true',
-    tags: tags.value.length ? tags.value : undefined,
+    tags: selectedTags.value.length ? selectedTags.value : undefined,
   };
 }
 
@@ -179,7 +179,7 @@ function reset() {
   dateTo.value = '';
   notes.value = '';
   reconciled.value = '';
-  tags.value = [];
+  selectedTags.value = [];
 }
 
 function onClear() {
@@ -339,7 +339,7 @@ function onClear() {
     </FormField>
 
     <FormField v-if="tagItems.length" :label="$t('operations.tags')" for="search-tags">
-      <CheckboxList id="search-tags" v-model="tags" :items="tagItems" />
+      <CheckboxList id="search-tags" v-model="selectedTags" :items="tagItems" />
     </FormField>
 
     <template #actions>
