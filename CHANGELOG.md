@@ -1,5 +1,58 @@
 # Changelog
 
+## [3.1.0](https://github.com/krevindiou/bagheera/compare/v3.0.0...v3.1.0) (2026-12-12)
+
+
+### Features
+
+* **api:** name a new passkey after its authenticator ([6189281](https://github.com/krevindiou/bagheera/commit/618928174275339d019282e335a7ec7cd2c7793e))
+* **api:** name the Sentry release after the app version ([c7c530f](https://github.com/krevindiou/bagheera/commit/c7c530f138995c5287aad34ff5092044ff81daf3))
+* name a passkey at sign-up and rename it afterwards ([2672a38](https://github.com/krevindiou/bagheera/commit/2672a38764a6ba7d0951fd0bb2e80eaefa3e412f))
+* **web:** add the clock icon to the scheduled operations button ([e36a113](https://github.com/krevindiou/bagheera/commit/e36a113059531206cb0b105cd8ddc39a3930d1e8))
+* **web:** clean pasted amounts in amount fields ([eb657d6](https://github.com/krevindiou/bagheera/commit/eb657d630b4691b93e0434443c0cfae58b4c6acc))
+* **web:** give the scheduled operations page the wide layout ([0f3e1fe](https://github.com/krevindiou/bagheera/commit/0f3e1fee9bc499a8c3f0aa47130a82de1d5bc554))
+* **web:** group report creation under a single button ([d66b8e8](https://github.com/krevindiou/bagheera/commit/d66b8e8f7ee0d45c98d314152e4b2922cfd3a4c9))
+* **web:** put the app version in the page source and Sentry reports ([c00aeed](https://github.com/krevindiou/bagheera/commit/c00aeed01d8cedaa2393d3d4c0db3a658bb8639a))
+* **web:** suggest known third parties in the import label editor and the search panel ([27d6bf5](https://github.com/krevindiou/bagheera/commit/27d6bf5086fc10f91ff0f7827ec120a406b7d71c))
+* **web:** suggest known third parties in the report filter ([08eade4](https://github.com/krevindiou/bagheera/commit/08eade47bfa560027cfbfadafd12331fb7aae02b))
+
+
+### Bug Fixes
+
+* **api:** count quota on the create's transaction, not the pool ([02091ac](https://github.com/krevindiou/bagheera/commit/02091ac5f68fad3e36636a84481c9248a6d31ae8))
+* **api:** expose the currency enum on account response DTOs ([46bad42](https://github.com/krevindiou/bagheera/commit/46bad4220b4b017077cff3920e0e06bc575829cf))
+* **api:** ignore internal transfers in the biggest income and expense ([91a78e4](https://github.com/krevindiou/bagheera/commit/91a78e498eaf00aeac059b0a3da31c1bfab1382a))
+* **api:** preload Sentry's init with node --import in production ([6ff0275](https://github.com/krevindiou/bagheera/commit/6ff02755eae928b141b7dd206edac80a29530afb))
+* **api:** prune security events even when the sweep's catch-ups fail ([c50c07c](https://github.com/krevindiou/bagheera/commit/c50c07cfbe99bdce7fb4346c2835f7cc522bfd5b))
+* **api:** prune security events older than a year ([ab49bf8](https://github.com/krevindiou/bagheera/commit/ab49bf85c9f61ce4e032207db088f828bf885158))
+* **ci:** key the apk upgrade rebuild on the run attempt ([9881af6](https://github.com/krevindiou/bagheera/commit/9881af6b4fc1bfcb1ff1dbaf34d4732fe06e36ee))
+* **deps:** clear OSV findings on minimatch and vue-i18n ([9f90648](https://github.com/krevindiou/bagheera/commit/9f90648e5627fc7055a1aa395e404bcd3da5bf65))
+* **deps:** update cross-spawn and glob for security advisories ([4c97f23](https://github.com/krevindiou/bagheera/commit/4c97f23672fbbb1157969cab7794a32447550f28))
+* **deps:** update minor and patch updates ([172678c](https://github.com/krevindiou/bagheera/commit/172678cdde8f61a1ddbecb79cec52fa3bf32d607))
+* **docker:** rebuild the apk upgrade layer on every CI image build ([dbbbd97](https://github.com/krevindiou/bagheera/commit/dbbbd9770d9ceafd38bf86611ad6e8523f32bd62))
+* handle review findings on passkey rename and naming ([2fd07ac](https://github.com/krevindiou/bagheera/commit/2fd07acdc85f0a8f2780e1e913547a9e8ebfc49b))
+* **money:** keep toMajorUnits exact at the scale's own decimals ([79316e6](https://github.com/krevindiou/bagheera/commit/79316e60190718274925e5688a69b9bfff0b2d3b))
+* open the name editor on the id the API returns for a new passkey ([f0c2ba6](https://github.com/krevindiou/bagheera/commit/f0c2ba69284745b2a4e495618194da0e38122404))
+* **reports:** build the distribution sides by name ([dad8ec7](https://github.com/krevindiou/bagheera/commit/dad8ec7df1ec99f293fbf5afd8f806a67a8e97dd))
+* type the WebAuthn endpoints in the generated API client ([d8e7fec](https://github.com/krevindiou/bagheera/commit/d8e7fecfdbb526293e0a442d12c001e48c4b3b7c))
+* **web:** cap the report third-party filter at its column width ([7478786](https://github.com/krevindiou/bagheera/commit/7478786dd68c92ca5217aa6beea454fabda7a084))
+* **web:** close popover menus when attention moves elsewhere ([bf4a311](https://github.com/krevindiou/bagheera/commit/bf4a3110bf0d499976848a04a956b6d7d8c05f03))
+* **web:** draw charts in the accent until the accounts load ([5285c50](https://github.com/krevindiou/bagheera/commit/5285c500f5b6cd2bd0e9bd7eefc77bfada1312c5))
+* **web:** drop the no-op type from the new third-party suggestions ([57af68c](https://github.com/krevindiou/bagheera/commit/57af68c68315b0651da220fb17229b8324b82293))
+* **web:** fall back to the palette when the accounts fail to load ([9ef6750](https://github.com/krevindiou/bagheera/commit/9ef675043d72d5f24ea8be7a80a9cd23c35cbf65))
+* **web:** group report form accounts by bank ([99a3f30](https://github.com/krevindiou/bagheera/commit/99a3f307e5a30671d37af8f550a00d34306291de))
+* **web:** group transfer account choices by bank ([c67787a](https://github.com/krevindiou/bagheera/commit/c67787abf0fed10434846466aff9c913b00e9371))
+* **web:** harden pasted amount cleaning ([8302dfa](https://github.com/krevindiou/bagheera/commit/8302dfa847eae7205abe8d4a9cb12dc9a4f2e5a6))
+* **web:** harden the passkey name inputs after review ([14b78d4](https://github.com/krevindiou/bagheera/commit/14b78d49407928c1c16e7d21b026a58983d6b7a9))
+* **web:** hide chart point markers on long histories ([d0d18b7](https://github.com/krevindiou/bagheera/commit/d0d18b7b318a0e29afce841f042a0725838ca9b9))
+* **web:** key account option groups by position, list the outside transfer first ([4e5a6d3](https://github.com/krevindiou/bagheera/commit/4e5a6d30f6792d0be3b3d71d51d5cc8af64d8693))
+* **web:** take the import's touched accounts before confirming ([01b5980](https://github.com/krevindiou/bagheera/commit/01b5980cc4ad767ddcbbf0fe6f1ef7fcb0a70e95))
+
+
+### Performance Improvements
+
+* **api:** generate a scheduler's occurrences in one batch ([2fe0738](https://github.com/krevindiou/bagheera/commit/2fe07386b367b5c102b7b03576ec8530035fb85c))
+
 ## [3.0.0](https://github.com/krevindiou/bagheera/compare/v2.1.0...v3.0.0) (2026-11-28)
 
 
