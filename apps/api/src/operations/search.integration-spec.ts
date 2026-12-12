@@ -232,7 +232,11 @@ describe('operations search', () => {
       ['notes, case-insensitively', { notes: 'LUNCH' }, ['Cafe']],
       ['reconciled: true', { reconciled: true }, ['Cafe']],
       ['reconciled: false', { reconciled: false }, ['Employer', 'Landlord']],
-      ['any of the tags, case-insensitively', { tags: ['SUMMER 2026', 'home'] }, ['Cafe', 'Landlord']],
+      [
+        'any of the tags, case-insensitively',
+        { tags: ['SUMMER 2026', 'home'] },
+        ['Cafe', 'Landlord'],
+      ],
     ])('filters by %s', async (_name, criteria, expected) => {
       const res = await mutate('post', '/operations/search?page=1', { accountId, ...criteria });
       expect(res.status).toBe(200);
