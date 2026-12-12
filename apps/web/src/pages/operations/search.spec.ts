@@ -20,10 +20,10 @@ const paymentMethods: PaymentMethod[] = [
   { id: 'p2', name: 'Deposit', type: 'credit' },
 ];
 
-function mountPanel(initialCriteria?: SearchCriteria) {
+function mountPanel(initialCriteria?: SearchCriteria, tags: string[] = []) {
   return mount(SearchPanel, {
     ...withGlobalPlugins(),
-    props: { categories, paymentMethods, initialCriteria },
+    props: { categories, paymentMethods, tags, initialCriteria },
   });
 }
 
@@ -171,6 +171,26 @@ describe('SearchPanel', () => {
         },
       ],
     ]);
+  });
+
+  it('offers no tag filter while the member has no tags', () => {
+    expect(mountPanel().find('#search-tags').exists()).toBe(false);
+  });
+
+  it('filters by the ticked tags, and hydrates them', async () => {
+    const wrapper = mountPanel(undefined, ['Home', 'Summer 2026']);
+    await wrapper.find('[id="search-tags-Summer%202026"]').setValue(true);
+    await wrapper.find('form').trigger('submit');
+    const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
+    expect(criteria.tags).toEqual(['Summer 2026']);
+
+    const hydrated = mountPanel({ tags: ['Home'] }, ['Home', 'Summer 2026']);
+    expect((hydrated.find('#search-tags-Home').element as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('keeps listing a remembered tag no operation bears any more, so it can be unticked', () => {
+    const wrapper = mountPanel({ tags: ['Gone'] }, ['Home']);
+    expect((wrapper.find('#search-tags-Gone').element as HTMLInputElement).checked).toBe(true);
   });
 
   it("groups categories with children under their parent's name", () => {

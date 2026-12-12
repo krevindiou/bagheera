@@ -25,11 +25,16 @@ import type {
   SearchCriteria,
 } from '../../domain/referenceData';
 
-const props = defineProps<{
-  categories: Category[];
-  paymentMethods: PaymentMethod[];
-  initialCriteria?: SearchCriteria;
-}>();
+const props = withDefaults(
+  defineProps<{
+    categories: Category[];
+    paymentMethods: PaymentMethod[];
+    // The member's known tags, offered as a filter when there are any.
+    tags?: string[];
+    initialCriteria?: SearchCriteria;
+  }>(),
+  { tags: () => [], initialCriteria: undefined },
+);
 const emit = defineEmits<{ submit: [SearchCriteria]; clear: []; cancel: [] }>();
 
 const { locale, t } = useI18n();
@@ -49,6 +54,7 @@ const dateTo = ref('');
 const notes = ref('');
 // Three-state, default "Reconciled & not reconciled" (no filter).
 const reconciled = ref<'' | 'true' | 'false'>('');
+const tags = ref<string[]>([]);
 
 // Fills the fields from the remembered search, so the panel shows what's
 // applied.
@@ -67,12 +73,19 @@ function hydrate(criteria: SearchCriteria | undefined) {
   notes.value = criteria.notes ?? '';
   reconciled.value =
     criteria.reconciled === undefined ? '' : criteria.reconciled ? 'true' : 'false';
+  tags.value = criteria.tags ?? [];
 }
 
 watch(() => props.initialCriteria, hydrate, { immediate: true });
 // Registered after the first hydrate, so a remembered third party isn't
 // looked up before the Member types anything.
 const { suggestions } = useThirdPartyAutocomplete(thirdParty);
+
+// A remembered tag no operation bears any more stays listed, so it can be
+// unticked.
+const tagItems = computed(() =>
+  [...new Set([...props.tags, ...tags.value])].map((tag) => ({ id: tag, label: tag })),
+);
 
 const AMOUNT_OPERATORS: AmountComparatorOperator[] = ['gt', 'gte', 'lt', 'lte', 'eq'];
 
@@ -135,6 +148,7 @@ function buildCriteria(): SearchCriteria {
     dateTo: dateTo.value || undefined,
     notes: notes.value.trim() || undefined,
     reconciled: reconciled.value === '' ? undefined : reconciled.value === 'true',
+    tags: tags.value.length ? tags.value : undefined,
   };
 }
 
@@ -165,6 +179,7 @@ function reset() {
   dateTo.value = '';
   notes.value = '';
   reconciled.value = '';
+  tags.value = [];
 }
 
 function onClear() {
@@ -321,6 +336,10 @@ function onClear() {
         <option value="true">{{ $t('operations.search.yes') }}</option>
         <option value="false">{{ $t('operations.search.no') }}</option>
       </select>
+    </FormField>
+
+    <FormField v-if="tagItems.length" :label="$t('operations.tags')" for="search-tags">
+      <CheckboxList id="search-tags" v-model="tags" :items="tagItems" />
     </FormField>
 
     <template #actions>

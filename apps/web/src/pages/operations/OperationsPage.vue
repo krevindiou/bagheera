@@ -18,6 +18,7 @@ import {
   useAccountsQuery,
   useBanksQuery,
   useCategoriesQuery,
+  useOperationTagsQuery,
   usePaymentMethodsQuery,
 } from '../../composables/useReferenceQueries';
 import { useCurrencyColors } from '../../composables/useCurrencyColors';
@@ -71,6 +72,7 @@ const { accounts } = useAccountsQuery({ staleTime: 0 });
 const { banks } = useBanksQuery();
 const { categories } = useCategoriesQuery();
 const { paymentMethods } = usePaymentMethodsQuery();
+const { operationTags } = useOperationTagsQuery();
 const { account, bank, isFullyActive, currency } = useAccountContext(accountId);
 
 const { t } = useI18n();
@@ -381,6 +383,19 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
                   <div class="d-md-none text-muted small text-nowrap">
                     {{ formatDate(operation.valueDate) }}
                   </div>
+                  <ul
+                    v-if="operation.tags.length"
+                    class="list-inline mb-0"
+                    data-testid="operation-tags"
+                  >
+                    <li
+                      v-for="tag in operation.tags"
+                      :key="tag"
+                      class="list-inline-item badge text-bg-light fw-normal"
+                    >
+                      {{ tag }}
+                    </li>
+                  </ul>
                   <!-- Under the label only where the Payment method column is
                        hidden; from md up the counterpart is that column's hint. -->
                   <div
@@ -453,6 +468,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :accounts="accounts"
         :banks="banks"
         :operation="editingOperation"
+        :tag-suggestions="operationTags"
         @saved="onSavedAndClose"
         @saved-and-new="onSaved"
         @deleted="onSavedAndClose"
@@ -463,6 +479,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         v-if="showSearch"
         :categories="categories"
         :payment-methods="paymentMethods"
+        :tags="operationTags"
         :initial-criteria="recalledCriteria"
         @submit="runSearch"
         @clear="clearSearch"

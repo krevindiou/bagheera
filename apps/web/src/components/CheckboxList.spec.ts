@@ -29,6 +29,16 @@ describe('CheckboxList', () => {
     expect(wrapper.find('#accounts-a2').exists()).toBe(true);
   });
 
+  it('encodes a free-text item id into a valid element id, still labelling its checkbox', () => {
+    const wrapper = mountList({
+      props: { items: [{ id: 'Summer 2026', label: 'Summer 2026' }] },
+      attrs: { id: 'tags' },
+    });
+
+    expect(wrapper.find('label').attributes('for')).toBe('tags-Summer%202026');
+    expect(wrapper.find('[id="tags-Summer%202026"]').exists()).toBe(true);
+  });
+
   it('puts items under their group heading, each group named for assistive tech', () => {
     const wrapper = mount(CheckboxList, {
       props: {

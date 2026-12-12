@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { useForm } from 'vee-validate';
+import { useField, useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import FormDrawer from '../../components/FormDrawer.vue';
+import FormField from '../../components/FormField.vue';
+import TagsInput from '../../components/TagsInput.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
@@ -15,9 +17,9 @@ import { deleteConfirmKey } from './deleteConfirm';
 import { entryFormValues, entryRequestFields } from './entryForm';
 import OperationFields from './OperationFields.vue';
 import {
-  operationSchema,
-  type OperationForm,
-  type OperationFormValues,
+  taggedOperationSchema,
+  type TaggedOperationForm,
+  type TaggedOperationFormValues,
 } from './operations.schemas';
 import type { Category, Operation, PaymentMethod } from '../../domain/referenceData';
 
@@ -29,8 +31,10 @@ const props = withDefaults(
     accounts: Account[];
     banks?: Bank[];
     operation?: Operation | null;
+    // The member's known tags, suggested while typing one.
+    tagSuggestions?: string[];
   }>(),
-  { banks: () => [], operation: null },
+  { banks: () => [], operation: null, tagSuggestions: () => [] },
 );
 const emit = defineEmits<{ saved: []; savedAndNew: []; deleted: []; cancel: [] }>();
 
@@ -42,13 +46,24 @@ const session = useSessionStore();
 const fields = ref<InstanceType<typeof OperationFields> | null>(null);
 const isDeleting = ref(false);
 
-const { handleSubmit, isSubmitting, resetForm } = useForm<OperationFormValues, OperationForm>({
-  validationSchema: toTypedSchema(operationSchema),
-  initialValues: entryFormValues(props.operation, session.member?.timeZone),
-});
+function formValues(operation: Operation | null): TaggedOperationFormValues {
+  return {
+    ...entryFormValues(operation, session.member?.timeZone),
+    tags: operation?.tags ?? [],
+  };
+}
 
-async function submitForm(submitted: OperationForm): Promise<boolean> {
-  const body = entryRequestFields(props.accountId, submitted);
+const { handleSubmit, isSubmitting, resetForm } = useForm<
+  TaggedOperationFormValues,
+  TaggedOperationForm
+>({
+  validationSchema: toTypedSchema(taggedOperationSchema),
+  initialValues: formValues(props.operation),
+});
+const { value: tags } = useField<string[]>('tags');
+
+async function submitForm(submitted: TaggedOperationForm): Promise<boolean> {
+  const body = { ...entryRequestFields(props.accountId, submitted), tags: submitted.tags };
 
   const { error, response } = props.operation
     ? await apiClient.PATCH('/operations/{id}', {
@@ -76,7 +91,7 @@ const onSubmit = handleSubmit(async (submitted) => {
 // form for the same account, instead of closing, focused on its first field.
 const onSubmitAndNew = handleSubmit(async (submitted) => {
   if (await submitForm(submitted)) {
-    resetForm({ values: entryFormValues(null, session.member?.timeZone) });
+    resetForm({ values: formValues(null) });
     emit('savedAndNew');
     await nextTick();
     fields.value?.focus();
@@ -129,7 +144,17 @@ async function onDelete() {
       :banks="banks"
       :stored-transfer-account-id="operation?.transferAccountId"
       :value-date-label="$t('operations.valueDate')"
-    />
+    >
+      <template #end>
+        <FormField
+          :label="$t('operations.tags')"
+          for="operation-tags"
+          :hint="$t('operations.tagsHint')"
+        >
+          <TagsInput id="operation-tags" v-model="tags" :suggestions="tagSuggestions" />
+        </FormField>
+      </template>
+    </OperationFields>
 
     <template #actions>
       <button type="submit" class="btn btn-primary" :disabled="isSubmitting">

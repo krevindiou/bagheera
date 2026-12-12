@@ -31,6 +31,7 @@ function operation(id: string, overrides: Partial<Operation> = {}): Operation {
     valueDate: '2026-01-15',
     reconciled: false,
     notes: '',
+    tags: [],
     ...overrides,
   };
 }

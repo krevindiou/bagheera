@@ -39,3 +39,11 @@ export type FormValues<T extends { amount: number; paymentMethodId: string }> = 
   'amount' | 'paymentMethodId'
 > & { amount: number | undefined; paymentMethodId: string | undefined };
 export type OperationFormValues = FormValues<OperationForm>;
+
+// The operation form's own fields on top of what it shares with the
+// scheduler form: schedulers carry no tags.
+export const taggedOperationSchema = operationSchema.extend({
+  tags: z.array(z.string().max(FIELD_LIMITS.TAG)).max(FIELD_LIMITS.TAGS_PER_OPERATION),
+});
+export type TaggedOperationForm = z.infer<typeof taggedOperationSchema>;
+export type TaggedOperationFormValues = FormValues<TaggedOperationForm>;

@@ -70,6 +70,7 @@ const operation: Operation = {
   valueDate: '2026-01-15',
   reconciled: false,
   notes: 'rent',
+  tags: ['Home'],
 };
 
 function mountForm(overrides: { operation?: Operation | null; attachTo?: Element } = {}) {
@@ -125,6 +126,7 @@ describe('OperationForm', () => {
         valueDate: expect.any(String),
         notes: '',
         reconciled: false,
+        tags: [],
       },
     });
     expect(useToast().toasts[0]?.text).toBe('Operation saved');
@@ -248,6 +250,24 @@ describe('OperationForm', () => {
       body: expect.objectContaining({ amount: 75 }),
     });
     expect(wrapper.emitted('saved')).toHaveLength(1);
+  });
+
+  it("prefills the edited operation's tags and sends the ones added or removed", async () => {
+    apiClient.PATCH.mockResolvedValueOnce(jsonResult(200));
+    const wrapper = mountForm({ operation });
+    expect(wrapper.findAll('[data-testid="tag-chip"]').map((chip) => chip.text())).toEqual([
+      'Home',
+    ]);
+
+    await wrapper.find('button[aria-label="Remove the tag Home"]').trigger('click');
+    await wrapper.find('#operation-tags').setValue('Summer 2026');
+    await wrapper.find('#operation-tags').trigger('keydown', { key: 'Enter' });
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/operations/{id}', {
+      params: { path: { id: 'o1' } },
+      body: expect.objectContaining({ tags: ['Summer 2026'] }),
+    });
   });
 
   it('shows the transfer-account field only for a transfer payment method, and includes it in the body', async () => {
