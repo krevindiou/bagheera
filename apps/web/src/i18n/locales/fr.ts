@@ -176,7 +176,8 @@ export default {
     valueDate: 'Date de valeur',
     notes: 'Notes',
     tags: 'Tags',
-    tagsHint: 'Appuyez sur Entrée pour ajouter un tag, par exemple « Vacances été 2026 ».',
+    tagsHint:
+      'Appuyez sur Entrée pour ajouter un tag, par exemple « Vacances été 2026 ». {max} tags au maximum.',
     removeTag: 'Retirer le tag {tag}',
     reconciled: 'Rapprochée',
     submit: 'Enregistrer',
