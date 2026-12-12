@@ -55,7 +55,7 @@ function onKeydown(event: KeyboardEvent) {
         {{ tag }}
         <button
           type="button"
-          class="btn btn-link p-0 ms-1 align-baseline"
+          class="btn btn-link p-0 ms-1"
           :aria-label="$t('operations.removeTag', { tag })"
           @click="remove(tag)"
         >
@@ -83,6 +83,16 @@ function onKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped>
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+}
+/* Bootstrap's 16px / 1.5 button line would make the pill taller than the
+   list's and push its 12px text 2px low. */
+.tag-chip .btn {
+  font-size: inherit;
+  line-height: 1;
+}
 .tag-chip svg {
   width: 10px;
   height: 10px;
