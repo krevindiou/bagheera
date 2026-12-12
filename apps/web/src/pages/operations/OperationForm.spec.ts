@@ -258,6 +258,7 @@ describe('OperationForm', () => {
     expect(wrapper.findAll('[data-testid="tag-chip"]').map((chip) => chip.text())).toEqual([
       'Home',
     ]);
+    expect(wrapper.text()).toContain('Up to 10 tags.');
 
     await wrapper.find('button[aria-label="Remove the tag Home"]').trigger('click');
     await wrapper.find('#operation-tags').setValue('Summer 2026');

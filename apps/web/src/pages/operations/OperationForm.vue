@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { useField, useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
 import { nextTick, ref } from 'vue';
@@ -149,7 +150,7 @@ async function onDelete() {
         <FormField
           :label="$t('operations.tags')"
           for="operation-tags"
-          :hint="$t('operations.tagsHint')"
+          :hint="$t('operations.tagsHint', { max: FIELD_LIMITS.TAGS_PER_OPERATION })"
         >
           <TagsInput id="operation-tags" v-model="tags" :suggestions="tagSuggestions" />
         </FormField>
