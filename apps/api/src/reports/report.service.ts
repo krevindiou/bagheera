@@ -120,6 +120,7 @@ export class ReportService {
           valueDateEnd: dto.valueDateEnd,
           thirdParties: dto.thirdParties,
           reconciledOnly: dto.reconciledOnly,
+          tags: dto.tags ?? [],
           periodGrouping: dto.periodGrouping,
           ...this.distributionOnlyFields(dto),
         })
@@ -175,6 +176,7 @@ export class ReportService {
           valueDateEnd: dto.valueDateEnd ?? null,
           thirdParties: dto.thirdParties ?? null,
           reconciledOnly: dto.reconciledOnly ?? null,
+          tags: dto.tags ?? [],
           periodGrouping: dto.periodGrouping,
           ...this.distributionOnlyFields(dto),
         })

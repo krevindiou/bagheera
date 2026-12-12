@@ -23,7 +23,13 @@ import {
   type PeriodGrouping,
   type ReportType,
 } from '@bagheera/reference-data';
-import { IsOnOrAfter, NoNul, ReportTitleField, ValueDateField } from '../../common/dto-fields.js';
+import {
+  IsOnOrAfter,
+  NoNul,
+  ReportTitleField,
+  TagSelectionField,
+  ValueDateField,
+} from '../../common/dto-fields.js';
 
 export class CreateReportDto {
   @IsIn(REPORT_TYPES)
@@ -73,6 +79,11 @@ export class CreateReportDto {
   @ArrayMaxSize(FIELD_LIMITS.CATEGORY_SELECTION)
   @IsUUID('7', { each: true })
   categoryIds?: string[];
+
+  // Operations bearing any of these tags, case-insensitively; empty/omitted
+  // = no tag filter.
+  @TagSelectionField()
+  tags?: string[];
 
   // Required for every type: a 'distribution' report ranks within each
   // period too.

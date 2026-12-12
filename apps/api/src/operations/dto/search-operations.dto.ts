@@ -15,7 +15,13 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { IsOnOrAfter, NoNul, ThirdPartyField, ValueDateField } from '../../common/dto-fields.js';
+import {
+  IsOnOrAfter,
+  NoNul,
+  TagSelectionField,
+  ThirdPartyField,
+  ValueDateField,
+} from '../../common/dto-fields.js';
 import { ENTRY_TYPES, FIELD_LIMITS, type EntryType } from '@bagheera/reference-data';
 
 export class AmountComparatorDto {
@@ -91,13 +97,10 @@ export class SearchOperationsDto {
   @IsBoolean()
   reconciled?: boolean;
 
-  // Operations bearing any of these tags, compared case-insensitively.
-  @IsOptional()
-  @IsArray()
+  // Operations bearing any of these tags, compared case-insensitively. Not
+  // empty, like the other lists: an empty one would be remembered as an
+  // active search that filters nothing.
+  @TagSelectionField()
   @ArrayNotEmpty()
-  @ArrayMaxSize(FIELD_LIMITS.TAG_SELECTION)
-  @IsString({ each: true })
-  @NoNul({ each: true })
-  @MaxLength(FIELD_LIMITS.TAG, { each: true })
   tags?: string[];
 }

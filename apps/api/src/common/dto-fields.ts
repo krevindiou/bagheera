@@ -159,6 +159,22 @@ export function TagsField(): PropertyDecorator {
 }
 
 /**
+ * Tags picked as a filter (operation search, report), normalized by
+ * normalizeTags. Optional; empty means no filter.
+ */
+export function TagSelectionField(): PropertyDecorator {
+  return function (target: object, propertyKey: string | symbol): void {
+    Transform(({ value }: { value: unknown }) => normalizeTags(value))(target, propertyKey);
+    IsOptional()(target, propertyKey);
+    IsArray()(target, propertyKey);
+    ArrayMaxSize(FIELD_LIMITS.TAG_SELECTION)(target, propertyKey);
+    IsString({ each: true })(target, propertyKey);
+    NoNul({ each: true })(target, propertyKey);
+    MaxLength(FIELD_LIMITS.TAG, { each: true })(target, propertyKey);
+  };
+}
+
+/**
  * A monetary amount, always positive: the sign comes from the
  * operation/scheduler's `type`. At least one minor unit, since anything
  * smaller rounds to a stored 0 in `toMinorUnits()`. AMOUNT_CEILING is a

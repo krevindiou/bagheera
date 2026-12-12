@@ -3,7 +3,7 @@ import { report } from '../db/schema/index.js';
 
 type ReportPick = Pick<
   typeof report.$inferSelect,
-  'valueDateStart' | 'valueDateEnd' | 'thirdParties' | 'reconciledOnly'
+  'valueDateStart' | 'valueDateEnd' | 'thirdParties' | 'reconciledOnly' | 'tags'
 >;
 
 const baseReport: ReportPick = {
@@ -11,6 +11,7 @@ const baseReport: ReportPick = {
   valueDateEnd: null,
   thirdParties: null,
   reconciledOnly: false,
+  tags: [],
 };
 
 describe('reportOperationConditions', () => {
@@ -28,6 +29,13 @@ describe('reportOperationConditions', () => {
 
   it('adds an upper bound when valueDateEnd is set', () => {
     const conditions = reportOperationConditions({ ...baseReport, valueDateEnd: '2026-12-31' }, [
+      'account-1',
+    ]);
+    expect(conditions).toHaveLength(2);
+  });
+
+  it('adds a tag filter when tags are set', () => {
+    const conditions = reportOperationConditions({ ...baseReport, tags: ['Kitchen'] }, [
       'account-1',
     ]);
     expect(conditions).toHaveLength(2);
@@ -64,11 +72,12 @@ describe('reportOperationConditions', () => {
         valueDateEnd: '2026-12-31',
         thirdParties: 'landlord',
         reconciledOnly: true,
+        tags: ['Kitchen'],
       },
       ['account-1'],
       ['cat-1'],
     );
-    // accountIds + start + end + thirdParties + reconciledOnly + categoryIds
-    expect(conditions).toHaveLength(6);
+    // accountIds + start + end + thirdParties + reconciledOnly + categoryIds + tags
+    expect(conditions).toHaveLength(7);
   });
 });

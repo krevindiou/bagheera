@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -5,6 +6,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  text,
   timestamp,
   uuid,
   varchar,
@@ -30,6 +32,8 @@ export const report = pgTable(
     valueDateEnd: date('value_date_end'),
     thirdParties: varchar('third_parties', { length: FIELD_LIMITS.REPORT_THIRD_PARTIES }),
     reconciledOnly: boolean('reconciled_only'),
+    // Operations bearing any of these tags; empty = no tag filter.
+    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
     // Required for every report type — a 'distribution' report ranks *within*
     // each period (defaulting to 'all', a single whole-range bucket) rather
     // than needing no time axis at all.

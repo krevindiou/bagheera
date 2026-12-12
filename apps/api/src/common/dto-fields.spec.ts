@@ -13,6 +13,7 @@ import {
   ReportTitleField,
   SecretField,
   SignedAmountField,
+  TagSelectionField,
   TagsField,
   ThirdPartyField,
   UniqueWithin,
@@ -42,6 +43,9 @@ class NotesFieldHost {
 }
 class TagsFieldHost {
   @TagsField() value?: unknown;
+}
+class TagSelectionFieldHost {
+  @TagSelectionField() value?: unknown;
 }
 class NoNulHost {
   @NoNul() value!: string;
@@ -210,6 +214,34 @@ describe('TagsField', () => {
   it('rejects a tag containing a NUL character', async () => {
     const errors = await validate(plainToInstance(TagsFieldHost, { value: ['a\u0000b'] }));
     expect(errors[0]?.constraints).toHaveProperty('noNul');
+  });
+});
+
+describe('TagSelectionField', () => {
+  it('accepts an empty selection, as no filter', async () => {
+    expect(await validate(plainToInstance(TagSelectionFieldHost, { value: [] }))).toEqual([]);
+  });
+
+  it('normalizes like TagsField', () => {
+    const dto = plainToInstance(TagSelectionFieldHost, { value: [' Kitchen ', 'KITCHEN'] });
+    expect(dto.value).toEqual(['Kitchen']);
+  });
+
+  it('accepts up to 100 tags and rejects more', async () => {
+    const withTags = (count: number) =>
+      plainToInstance(TagSelectionFieldHost, {
+        value: Array.from({ length: count }, (_, i) => `tag ${i}`),
+      });
+    expect(await validate(withTags(100))).toEqual([]);
+    const errors = await validate(withTags(101));
+    expect(errors[0]?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('rejects a tag longer than 50 characters', async () => {
+    const errors = await validate(
+      plainToInstance(TagSelectionFieldHost, { value: ['x'.repeat(51)] }),
+    );
+    expect(errors[0]?.constraints).toHaveProperty('maxLength');
   });
 });
 
