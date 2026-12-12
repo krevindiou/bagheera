@@ -106,7 +106,7 @@ const [thirdParties, thirdPartiesAttrs] = defineField('thirdParties');
 const { suggestions } = useThirdPartyAutocomplete(thirdParties);
 const [accountIds, accountIdsAttrs] = defineField('accountIds');
 const [categoryIds, categoryIdsAttrs] = defineField('categoryIds');
-const [tags, tagsAttrs] = defineField('tags');
+const [selectedTags, selectedTagsAttrs] = defineField('tags');
 const [reconciledOnly, reconciledOnlyAttrs] = defineField('reconciledOnly');
 const [periodGrouping, periodGroupingAttrs] = defineField('periodGrouping');
 const [dataGrouping, dataGroupingAttrs] = defineField('dataGrouping');
@@ -253,7 +253,12 @@ const onSubmit = handleSubmit(async (submitted) => {
       for="report-tags"
       :hint="$t('reports.tagsHint')"
     >
-      <CheckboxList id="report-tags" v-model="tags" v-bind="tagsAttrs" :items="tagItems" />
+      <CheckboxList
+        id="report-tags"
+        v-model="selectedTags"
+        v-bind="selectedTagsAttrs"
+        :items="tagItems"
+      />
     </FormField>
 
     <FormField
