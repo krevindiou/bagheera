@@ -246,6 +246,45 @@ describe('operations', () => {
       expect(row.debit).toBe(toMinorUnits(20));
     });
 
+    it('stores normalized tags on create and clears them on an update that omits them', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const accountId = await createAccount(mutate, await createBank(mutate));
+      const fields = {
+        accountId,
+        type: 'debit',
+        thirdParty: 'Hotel',
+        amount: 10,
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        valueDate: '2026-07-01',
+      };
+      const created = await mutate('post', '/operations', {
+        ...fields,
+        tags: [' Summer 2026 ', 'summer 2026', 'Travel'],
+      });
+      expect(created.status).toBe(200);
+      const saved = (created.body as { operation: { id: string; tags: string[] } }).operation;
+      expect(saved.tags).toEqual(['Summer 2026', 'Travel']);
+
+      const res = await mutate('patch', `/operations/${saved.id}`, fields);
+      expect(res.status).toBe(200);
+      const [row] = await getDb(app).select().from(operation).where(eq(operation.id, saved.id));
+      expect(row.tags).toEqual([]);
+    });
+
+    it('rejects more than 10 tags', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const accountId = await createAccount(mutate, await createBank(mutate));
+      const res = await mutate('post', '/operations', {
+        accountId,
+        type: 'debit',
+        thirdParty: 'Hotel',
+        amount: 10,
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        tags: Array.from({ length: 11 }, (_, i) => `tag ${i}`),
+      });
+      expect(res.status).toBe(400);
+    });
+
     it('rejects moving an operation to a different account', async () => {
       const { mutate } = await seedSignedInMember(app);
       const bankId = await createBank(mutate);

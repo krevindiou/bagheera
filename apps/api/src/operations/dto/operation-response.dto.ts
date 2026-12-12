@@ -22,6 +22,7 @@ export class OperationDto {
   valueDate!: string;
   reconciled!: boolean;
   notes!: string;
+  tags!: string[];
   createdAt!: Date;
   updatedAt!: Date;
 }
@@ -44,6 +45,11 @@ export class OperationSearchRecallDto extends OperationListDto {
 export class OperationSavedResponseDto {
   message!: string;
   operation!: OperationDto;
+}
+
+export class TagListDto {
+  // Distinct case-insensitively, in alphabetical order.
+  tags!: string[];
 }
 
 export class ThirdPartySuggestionDto {

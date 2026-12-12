@@ -120,6 +120,15 @@ export class OperationSearchService {
     if (criteria.reconciled !== undefined) {
       conditions.push(eq(operation.reconciled, criteria.reconciled));
     }
+    if (criteria.tags?.length) {
+      const wanted = sql.join(
+        criteria.tags.map((tag) => sql`lower(${tag})`),
+        sql`, `,
+      );
+      conditions.push(
+        sql`exists (select 1 from unnest(${operation.tags}) as tag where lower(tag) in (${wanted}))`,
+      );
+    }
 
     const where = and(...conditions);
 

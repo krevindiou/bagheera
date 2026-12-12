@@ -148,6 +148,13 @@
       "when": 1796247626500,
       "tag": "0020_add_security_event_created_at_index",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797101624596,
+      "tag": "0021_operation_tags",
+      "breakpoints": true
     }
   ]
 }

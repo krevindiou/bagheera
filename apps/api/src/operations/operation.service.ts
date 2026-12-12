@@ -53,6 +53,7 @@ export class OperationService {
           transferAccountId,
           ...(dto.valueDate ? { valueDate: dto.valueDate } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+          ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
           ...(dto.reconciled !== undefined ? { reconciled: dto.reconciled } : {}),
         },
         {
@@ -90,6 +91,7 @@ export class OperationService {
       dto.transferAccountId,
     );
     const notes = dto.notes ?? '';
+    const tags = dto.tags ?? [];
     const reconciled = dto.reconciled ?? false;
 
     await this.db.transaction(async (tx) => {
@@ -130,6 +132,7 @@ export class OperationService {
           thirdParty: dto.thirdParty,
           valueDate: dto.valueDate,
           notes,
+          tags,
           schedulerId: lockedOp.schedulerId,
         },
       );
@@ -146,6 +149,7 @@ export class OperationService {
           transferOperationId,
           valueDate: dto.valueDate,
           notes,
+          tags,
           reconciled,
         })
         .where(eq(operation.id, id));

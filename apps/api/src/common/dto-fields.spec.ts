@@ -13,6 +13,7 @@ import {
   ReportTitleField,
   SecretField,
   SignedAmountField,
+  TagsField,
   ThirdPartyField,
   UniqueWithin,
   ValueDateField,
@@ -38,6 +39,9 @@ class BankNameFieldHost {
 }
 class NotesFieldHost {
   @NotesField() value?: string;
+}
+class TagsFieldHost {
+  @TagsField() value?: unknown;
 }
 class NoNulHost {
   @NoNul() value!: string;
@@ -166,6 +170,46 @@ describe('NotesField', () => {
     const dto = plainToInstance(NotesFieldHost, { value: 'x'.repeat(4097) });
     const errors = await validate(dto);
     expect(errors[0]?.constraints).toHaveProperty('maxLength');
+  });
+});
+
+describe('TagsField', () => {
+  it('is optional — undefined passes', async () => {
+    expect(await validate(plainToInstance(TagsFieldHost, {}))).toEqual([]);
+  });
+
+  it('trims, drops empty tags and keeps the first spelling of a case-insensitive duplicate', async () => {
+    const dto = plainToInstance(TagsFieldHost, {
+      value: [' Summer 2026 ', '', '  ', 'summer 2026', 'Work'],
+    });
+    expect(dto.value).toEqual(['Summer 2026', 'Work']);
+    expect(await validate(dto)).toEqual([]);
+  });
+
+  it('rejects a tag longer than 50 characters', async () => {
+    const errors = await validate(plainToInstance(TagsFieldHost, { value: ['x'.repeat(51)] }));
+    expect(errors[0]?.constraints).toHaveProperty('maxLength');
+  });
+
+  it('rejects more than 10 tags', async () => {
+    const value = Array.from({ length: 11 }, (_, i) => `tag ${i}`);
+    const errors = await validate(plainToInstance(TagsFieldHost, { value }));
+    expect(errors[0]?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('rejects a non-string tag, left untouched by the normalization', async () => {
+    const errors = await validate(plainToInstance(TagsFieldHost, { value: ['ok', 42] }));
+    expect(errors[0]?.constraints).toHaveProperty('isString');
+  });
+
+  it('rejects a non-array', async () => {
+    const errors = await validate(plainToInstance(TagsFieldHost, { value: 'ok' }));
+    expect(errors[0]?.constraints).toHaveProperty('isArray');
+  });
+
+  it('rejects a tag containing a NUL character', async () => {
+    const errors = await validate(plainToInstance(TagsFieldHost, { value: ['a\u0000b'] }));
+    expect(errors[0]?.constraints).toHaveProperty('noNul');
   });
 });
 

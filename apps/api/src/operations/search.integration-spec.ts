@@ -38,6 +38,7 @@ async function createOperation(
     paymentMethodId?: string;
     categoryId?: string;
     notes?: string;
+    tags?: string[];
   } = {},
 ) {
   const type = overrides.type ?? 'debit';
@@ -53,6 +54,7 @@ async function createOperation(
     valueDate: overrides.valueDate ?? '2026-01-01',
     notes: overrides.notes,
     reconciled: overrides.reconciled,
+    tags: overrides.tags,
   });
   expect(res.status).toBe(200);
 }
@@ -204,6 +206,7 @@ describe('operations search', () => {
         valueDate: '2026-01-01',
         notes: 'Team lunch',
         reconciled: true,
+        tags: ['Summer 2026', 'Food'],
       });
       await createOperation(mutate, accountId, {
         thirdParty: 'Landlord',
@@ -211,6 +214,7 @@ describe('operations search', () => {
         valueDate: '2026-06-01',
         notes: 'Rent',
         reconciled: false,
+        tags: ['Home'],
       });
       await createOperation(mutate, accountId, {
         thirdParty: 'Employer',
@@ -228,6 +232,7 @@ describe('operations search', () => {
       ['notes, case-insensitively', { notes: 'LUNCH' }, ['Cafe']],
       ['reconciled: true', { reconciled: true }, ['Cafe']],
       ['reconciled: false', { reconciled: false }, ['Employer', 'Landlord']],
+      ['any of the tags, case-insensitively', { tags: ['SUMMER 2026', 'home'] }, ['Cafe', 'Landlord']],
     ])('filters by %s', async (_name, criteria, expected) => {
       const res = await mutate('post', '/operations/search?page=1', { accountId, ...criteria });
       expect(res.status).toBe(200);

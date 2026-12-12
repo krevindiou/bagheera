@@ -33,6 +33,7 @@ async function createOperation(
     transferAccountId?: string;
     amount?: number;
     thirdParty?: string;
+    tags?: string[];
   } = {},
 ): Promise<string> {
   const res = await mutate('post', '/operations', {
@@ -43,6 +44,7 @@ async function createOperation(
     paymentMethodId: overrides.paymentMethodId ?? PAYMENT_METHOD_ID.TRANSFER_DEBIT,
     transferAccountId: overrides.transferAccountId,
     valueDate: '2026-01-01',
+    tags: overrides.tags,
   });
   expect(res.status).toBe(200);
   return (res.body as { operation: { id: string } }).operation.id;
@@ -73,6 +75,7 @@ describe('operation transfer pairing', () => {
     const sourceId = await createOperation(mutate, accountA, {
       transferAccountId: accountB,
       amount: 75,
+      tags: ['Summer 2026'],
     });
 
     const source = await opRow(app, sourceId);
@@ -86,6 +89,7 @@ describe('operation transfer pairing', () => {
     expect(mirror.debit).toBeNull();
     expect(mirror.transferOperationId).toBe(sourceId);
     expect(mirror.transferAccountId).toBe(accountA);
+    expect(mirror.tags).toEqual(['Summer 2026']);
   });
 
   it('rejects transferring to the same account', async () => {
@@ -214,6 +218,7 @@ describe('operation transfer pairing', () => {
       paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
       transferAccountId: accountB,
       valueDate: '2026-01-01',
+      tags: ['Works'],
     });
     expect(res.status).toBe(200);
 
@@ -222,6 +227,7 @@ describe('operation transfer pairing', () => {
     const mirror = await opRow(app, mirrorId);
     expect(mirror.thirdParty).toBe('Renamed');
     expect(mirror.credit).toBe(toMinorUnits(60));
+    expect(mirror.tags).toEqual(['Works']);
   });
 
   it('retargets: the same mirror row moves to the new target account', async () => {
