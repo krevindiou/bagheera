@@ -101,7 +101,7 @@ export const FIELD_LIMITS = {
   // the column is an unbounded `text[]`.
   TAG: 50,
   TAGS_PER_OPERATION: 10,
-  // Tags an operation search can select.
+  // Tags a report or an operation search can select.
   TAG_SELECTION: 100,
 } as const;
 
