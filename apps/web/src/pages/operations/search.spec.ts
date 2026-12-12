@@ -188,6 +188,13 @@ describe('SearchPanel', () => {
     expect((hydrated.find('#search-tags-Home').element as HTMLInputElement).checked).toBe(true);
   });
 
+  it('lists a remembered tag once when a known one differs only by case, ticked', () => {
+    const wrapper = mountPanel({ tags: ['Trip'] }, ['trip', 'Home']);
+    const labels = wrapper.findAll('#search-tags label').map((label) => label.text());
+    expect(labels).toEqual(['Trip', 'Home']);
+    expect((wrapper.find('#search-tags-Trip').element as HTMLInputElement).checked).toBe(true);
+  });
+
   it('keeps listing a remembered tag no operation bears any more, so it can be unticked', () => {
     const wrapper = mountPanel({ tags: ['Gone'] }, ['Home']);
     expect((wrapper.find('#search-tags-Gone').element as HTMLInputElement).checked).toBe(true);

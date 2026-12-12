@@ -46,12 +46,14 @@ const accountItems = computed(() =>
   ),
 );
 // A saved tag no operation bears any more stays listed, so it can be
-// unticked.
+// unticked. Merged case-insensitively, as the API compares tags, with the
+// saved spelling winning so its box shows ticked.
 const tagItems = computed(() =>
-  [...new Set([...(props.tags ?? []), ...(props.report?.tags ?? [])])].map((tag) => ({
-    id: tag,
-    label: tag,
-  })),
+  [
+    ...new Map(
+      [...(props.tags ?? []), ...(props.report?.tags ?? [])].map((tag) => [tag.toLowerCase(), tag]),
+    ).values(),
+  ].map((tag) => ({ id: tag, label: tag })),
 );
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 

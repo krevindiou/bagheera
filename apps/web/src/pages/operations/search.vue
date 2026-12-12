@@ -82,9 +82,14 @@ watch(() => props.initialCriteria, hydrate, { immediate: true });
 const { suggestions } = useThirdPartyAutocomplete(thirdParty);
 
 // A remembered tag no operation bears any more stays listed, so it can be
-// unticked.
+// unticked. Merged case-insensitively, as the API compares tags, with the
+// remembered spelling winning so its box shows ticked.
 const tagItems = computed(() =>
-  [...new Set([...props.tags, ...selectedTags.value])].map((tag) => ({ id: tag, label: tag })),
+  [
+    ...new Map(
+      [...props.tags, ...selectedTags.value].map((tag) => [tag.toLowerCase(), tag]),
+    ).values(),
+  ].map((tag) => ({ id: tag, label: tag })),
 );
 
 const AMOUNT_OPERATORS: AmountComparatorOperator[] = ['gt', 'gte', 'lt', 'lte', 'eq'];

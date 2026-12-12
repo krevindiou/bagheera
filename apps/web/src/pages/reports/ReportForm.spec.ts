@@ -180,6 +180,16 @@ describe('ReportForm', () => {
     expect((wrapper.find('#report-tags-Gone').element as HTMLInputElement).checked).toBe(true);
   });
 
+  it('lists a saved tag once when a known one differs only by case, ticked', () => {
+    const wrapper = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, report: { ...report, tags: ['Trip'] }, tags: ['trip'] },
+    });
+    const labels = wrapper.findAll('#report-tags label').map((label) => label.text());
+    expect(labels).toEqual(['Trip']);
+    expect((wrapper.find('#report-tags-Trip').element as HTMLInputElement).checked).toBe(true);
+  });
+
   it('updates a report via PATCH', async () => {
     apiClient.PATCH.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(ReportForm, {
