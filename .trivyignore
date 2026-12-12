@@ -7,3 +7,9 @@ CVE-2026-78661 exp:2027-01-31
 # (Go 1.27.3, fixed in 1.27.4). The Caddyfile only serves static files and sets
 # no request body limit. Drop once the image is built with Go >= 1.27.4.
 CVE-2026-97054 exp:2026-12-19
+
+# klauspost/compress zstd decoder panics on a crafted two-block frame, in the
+# caddy binary shipped by caddy:2-alpine (v1.20.1, fixed in 1.20.2). The
+# Caddyfile only compresses responses (`encode gzip`) and decodes no untrusted
+# zstd input. Drop once the image bundles klauspost/compress >= 1.20.2.
+CVE-2026-116591 exp:2027-01-12
