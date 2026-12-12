@@ -195,9 +195,15 @@ describe('SearchPanel', () => {
     expect((wrapper.find('#search-tags-Trip').element as HTMLInputElement).checked).toBe(true);
   });
 
-  it('keeps listing a remembered tag no operation bears any more, so it can be unticked', () => {
+  it('keeps listing a remembered tag no operation bears any more, even once unticked', async () => {
     const wrapper = mountPanel({ tags: ['Gone'] }, ['Home']);
     expect((wrapper.find('#search-tags-Gone').element as HTMLInputElement).checked).toBe(true);
+
+    await wrapper.find('#search-tags-Gone').setValue(false);
+    expect(wrapper.find('#search-tags-Gone').exists()).toBe(true);
+    await wrapper.find('form').trigger('submit');
+    const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
+    expect(criteria.tags).toBeUndefined();
   });
 
   it("groups categories with children under their parent's name", () => {
