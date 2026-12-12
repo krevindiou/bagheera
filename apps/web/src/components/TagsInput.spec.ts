@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import TagsInput from './TagsInput.vue';
 
+let mounted: VueWrapper | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+});
+
 function mountInput(modelValue: string[] = [], suggestions: string[] = []) {
   const wrapper: VueWrapper = mount(TagsInput, {
     ...withGlobalPlugins(),
+    attachTo: document.body,
     props: {
       id: 'tags',
       suggestions,
@@ -14,6 +22,7 @@ function mountInput(modelValue: string[] = [], suggestions: string[] = []) {
       'onUpdate:modelValue': (value: string[]) => wrapper.setProps({ modelValue: value }),
     },
   });
+  mounted = wrapper;
   return wrapper;
 }
 
@@ -65,11 +74,23 @@ describe('TagsInput', () => {
     expect(options).toEqual(['Home']);
   });
 
-  it('removes a tag through its button', async () => {
+  it('removes a tag through its button, moving focus to the field', async () => {
     const wrapper = mountInput(['Home', 'Work']);
     await wrapper.find('button[aria-label="Remove the tag Home"]').trigger('click');
+    await flushPromises();
 
     expect(chips(wrapper)).toEqual(['Work']);
+    expect(document.activeElement).toBe(wrapper.find('#tags').element);
+  });
+
+  it('re-enables and focuses the field when a tag is removed from a full set', async () => {
+    const full = Array.from({ length: FIELD_LIMITS.TAGS_PER_OPERATION }, (_, i) => `tag ${i}`);
+    const wrapper = mountInput(full);
+    await wrapper.find('button[aria-label="Remove the tag tag 0"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('#tags').attributes('disabled')).toBeUndefined();
+    expect(document.activeElement).toBe(wrapper.find('#tags').element);
   });
 
   it('leaves Enter to the form while the field is empty', () => {

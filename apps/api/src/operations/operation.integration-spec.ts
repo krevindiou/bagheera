@@ -271,6 +271,21 @@ describe('operations', () => {
       expect(row.tags).toEqual([]);
     });
 
+    it('stores no tags for an explicit null', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const accountId = await createAccount(mutate, await createBank(mutate));
+      const res = await mutate('post', '/operations', {
+        accountId,
+        type: 'debit',
+        thirdParty: 'Hotel',
+        amount: 10,
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        tags: null,
+      });
+      expect(res.status).toBe(200);
+      expect((res.body as { operation: { tags: string[] } }).operation.tags).toEqual([]);
+    });
+
     it('rejects more than 10 tags', async () => {
       const { mutate } = await seedSignedInMember(app);
       const accountId = await createAccount(mutate, await createBank(mutate));
