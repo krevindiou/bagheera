@@ -177,7 +177,7 @@ export default {
     notes: 'Notes',
     tags: 'Tags',
     tagsHint:
-      'Appuyez sur Entrée pour ajouter un tag, par exemple « Vacances été 2026 ». {max} tags au maximum.',
+      'Appuyez sur Entrée pour ajouter un tag, par exemple « Travaux cuisine 2026 ». {max} tags au maximum.',
     removeTag: 'Retirer le tag {tag}',
     reconciled: 'Rapprochée',
     submit: 'Enregistrer',
