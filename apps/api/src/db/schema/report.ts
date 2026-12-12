@@ -33,7 +33,10 @@ export const report = pgTable(
     thirdParties: varchar('third_parties', { length: FIELD_LIMITS.REPORT_THIRD_PARTIES }),
     reconciledOnly: boolean('reconciled_only'),
     // Operations bearing any of these tags; empty = no tag filter.
-    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     // Required for every report type — a 'distribution' report ranks *within*
     // each period (defaulting to 'all', a single whole-range bucket) rather
     // than needing no time axis at all.
