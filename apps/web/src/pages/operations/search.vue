@@ -83,11 +83,15 @@ const { suggestions } = useThirdPartyAutocomplete(thirdParty);
 
 // A remembered tag no operation bears any more stays listed, so it can be
 // unticked. Merged case-insensitively, as the API compares tags, with the
-// remembered spelling winning so its box shows ticked.
+// remembered spelling winning so its box shows ticked. From the remembered
+// criteria, not the live selection, so unticking a box never removes it.
 const tagItems = computed(() =>
   [
     ...new Map(
-      [...props.tags, ...selectedTags.value].map((tag) => [tag.toLowerCase(), tag]),
+      [...props.tags, ...(props.initialCriteria?.tags ?? [])].map((tag) => [
+        tag.toLowerCase(),
+        tag,
+      ]),
     ).values(),
   ].map((tag) => ({ id: tag, label: tag })),
 );
