@@ -90,4 +90,14 @@ export class SearchOperationsDto {
   @IsOptional()
   @IsBoolean()
   reconciled?: boolean;
+
+  // Operations bearing any of these tags, compared case-insensitively.
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(FIELD_LIMITS.TAG_SELECTION)
+  @IsString({ each: true })
+  @NoNul({ each: true })
+  @MaxLength(FIELD_LIMITS.TAG, { each: true })
+  tags?: string[];
 }

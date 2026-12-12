@@ -149,3 +149,55 @@ describe('GET /operations/autocomplete', () => {
     expect(res.body).toEqual([]);
   });
 });
+
+describe('GET /operations/autocomplete/tags', () => {
+  let app: INestApplication<Server>;
+
+  beforeAll(async () => {
+    ({ app } = await createTestApp());
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function tagOperation(
+    mutate: SignedInFixture['mutate'],
+    accountId: string,
+    valueDate: string,
+    tags: string[],
+  ) {
+    const res = await mutate('post', '/operations', {
+      accountId,
+      type: 'debit',
+      thirdParty: 'Shop',
+      amount: 10,
+      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+      valueDate,
+      tags,
+    });
+    expect(res.status).toBe(200);
+  }
+
+  it("lists the member's tags across accounts, case-insensitively distinct, latest spelling, sorted", async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const accountA = await createAccount(mutate, bankId);
+    const accountB = await createAccount(mutate, bankId);
+    await tagOperation(mutate, accountA, '2026-01-01', ['summer 2026', 'Work']);
+    await tagOperation(mutate, accountB, '2026-02-01', ['Summer 2026', 'books']);
+
+    const res = await agent.get('/operations/autocomplete/tags').expect(200);
+    expect(res.body).toEqual({ tags: ['books', 'Summer 2026', 'Work'] });
+  });
+
+  it("never returns another member's tags", async () => {
+    const { mutate: otherMutate } = await seedSignedInMember(app);
+    const otherAccountId = await createAccount(otherMutate, await createBank(otherMutate));
+    await tagOperation(otherMutate, otherAccountId, '2026-01-01', ['Private']);
+
+    const { agent } = await seedSignedInMember(app);
+    const res = await agent.get('/operations/autocomplete/tags').expect(200);
+    expect(res.body).toEqual({ tags: [] });
+  });
+});

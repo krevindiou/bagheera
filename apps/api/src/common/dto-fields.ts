@@ -1,6 +1,9 @@
 import { AMOUNT_CEILING, MONEY_SCALE } from '@bagheera/money';
 import { FIELD_LIMITS } from '@bagheera/reference-data';
+import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -68,14 +71,17 @@ export function SecretField(): PropertyDecorator {
  * A string without NUL characters, which Postgres rejects in text values.
  * Stacks on `@IsString()`; a non-string is left to that check.
  */
-export function NoNul(): PropertyDecorator {
-  return ValidateBy({
-    name: 'noNul',
-    validator: {
-      validate: (value: unknown) => typeof value !== 'string' || !value.includes('\u0000'),
-      defaultMessage: () => '$property must not contain NUL characters',
+export function NoNul(validationOptions?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'noNul',
+      validator: {
+        validate: (value: unknown) => typeof value !== 'string' || !value.includes('\u0000'),
+        defaultMessage: () => '$property must not contain NUL characters',
+      },
     },
-  });
+    validationOptions,
+  );
 }
 
 /** A required, non-empty string capped to `maxLength`. */
@@ -118,6 +124,37 @@ export function NotesField(): PropertyDecorator {
     IsString()(target, propertyKey);
     NoNul()(target, propertyKey);
     MaxLength(FIELD_LIMITS.NOTES)(target, propertyKey);
+  };
+}
+
+/**
+ * Trims each tag, drops the empty ones and keeps the first spelling of tags
+ * equal but for case. Anything but an array of strings is left to the
+ * validators.
+ */
+export function normalizeTags(value: unknown): unknown {
+  if (!Array.isArray(value) || !value.every((tag) => typeof tag === 'string')) return value;
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const tag of value.map((raw: string) => raw.trim())) {
+    const key = tag.toLowerCase();
+    if (tag === '' || seen.has(key)) continue;
+    seen.add(key);
+    tags.push(tag);
+  }
+  return tags;
+}
+
+/** An operation's tags, normalized by normalizeTags. Optional. */
+export function TagsField(): PropertyDecorator {
+  return function (target: object, propertyKey: string | symbol): void {
+    Transform(({ value }: { value: unknown }) => normalizeTags(value))(target, propertyKey);
+    IsOptional()(target, propertyKey);
+    IsArray()(target, propertyKey);
+    ArrayMaxSize(FIELD_LIMITS.TAGS_PER_OPERATION)(target, propertyKey);
+    IsString({ each: true })(target, propertyKey);
+    NoNul({ each: true })(target, propertyKey);
+    MaxLength(FIELD_LIMITS.TAG, { each: true })(target, propertyKey);
   };
 }
 

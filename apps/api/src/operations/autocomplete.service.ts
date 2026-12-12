@@ -62,4 +62,27 @@ export class OperationAutocompleteService {
         dto.type && row.categoryType && row.categoryType !== dto.type ? null : row.categoryId,
     }));
   }
+
+  // Every tag on the member's operations, same scope as search(), distinct
+  // case-insensitively in alphabetical order. A tag spelled several ways
+  // shows its spelling on the latest operation bearing it.
+  async tags(memberId: MemberId): Promise<string[]> {
+    const tagged = this.db
+      .select({
+        tag: sql<string>`unnest(${operation.tags})`.as('tag'),
+        valueDate: operation.valueDate,
+        id: operation.id,
+      })
+      .from(operation)
+      .innerJoin(account, eq(operation.accountId, account.id))
+      .where(and(reachableAccountsOf(this.db, memberId), sql`${operation.tags} <> '{}'`))
+      .as('tagged');
+
+    const lowerTag = sql`lower(${tagged.tag})`;
+    const rows = await this.db
+      .selectDistinctOn([lowerTag], { tag: tagged.tag })
+      .from(tagged)
+      .orderBy(lowerTag, desc(tagged.valueDate), desc(tagged.id));
+    return rows.map((row) => row.tag);
+  }
 }

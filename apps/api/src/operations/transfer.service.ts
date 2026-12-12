@@ -36,6 +36,7 @@ export interface MirrorContent {
   thirdParty: string;
   valueDate: string;
   notes: string;
+  tags: string[];
   schedulerId: string | null;
 }
 
@@ -87,6 +88,7 @@ export class TransferService {
       thirdParty: row.thirdParty,
       valueDate: row.valueDate,
       notes: row.notes,
+      tags: row.tags,
       schedulerId: row.schedulerId,
     };
   }
@@ -169,6 +171,7 @@ export class TransferService {
             thirdParty: values.thirdParty,
             valueDate: values.valueDate,
             notes: values.notes ?? '',
+            tags: values.tags ?? [],
             schedulerId: values.schedulerId ?? null,
           }),
         })),
@@ -255,6 +258,7 @@ export class TransferService {
       thirdParty: content.thirdParty,
       valueDate: content.valueDate,
       notes: content.notes,
+      tags: content.tags,
       schedulerId: content.schedulerId,
     };
   }

@@ -52,6 +52,9 @@ export const operation = pgTable(
     valueDate: date('value_date').notNull().defaultNow(),
     reconciled: boolean('reconciled').notNull().default(false),
     notes: text('notes').notNull().default(''),
+    // Free labels grouping operations across categories ("summer holidays
+    // 2026"); compared case-insensitively.
+    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()

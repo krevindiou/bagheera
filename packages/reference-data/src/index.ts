@@ -97,6 +97,12 @@ export const FIELD_LIMITS = {
   // Categories a report or an operation search can select; above the
   // seeded set's size so "select all" stays possible.
   CATEGORY_SELECTION: 150,
+  // One tag on an operation, and how many an operation carries — request-only,
+  // the column is an unbounded `text[]`.
+  TAG: 50,
+  TAGS_PER_OPERATION: 10,
+  // Tags an operation search can select.
+  TAG_SELECTION: 100,
 } as const;
 
 // The synthesis chart's window choices (the trailing 12 or 24 months, or the

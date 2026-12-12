@@ -2,6 +2,7 @@ import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import {
   AmountField,
   NotesField,
+  TagsField,
   ThirdPartyField,
   ValueDateField,
 } from '../../common/dto-fields.js';
@@ -41,6 +42,10 @@ export class CreateOperationDto {
 
   @NotesField()
   notes?: string;
+
+  // Omitted on create: none. Omitted on update: cleared, like notes.
+  @TagsField()
+  tags?: string[];
 
   @IsOptional()
   @IsBoolean()
