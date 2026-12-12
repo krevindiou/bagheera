@@ -26,6 +26,8 @@ function add() {
 }
 
 // Focus moves to the field, as the removed chip's button leaves the page.
+// The field is read-only, not disabled, once full: disabling it would drop
+// the focus of whoever just typed the last tag, and take it out of Tab order.
 async function remove(tag: string) {
   model.value = model.value.filter((taken) => taken !== tag);
   await nextTick();
@@ -69,7 +71,7 @@ function onKeydown(event: KeyboardEvent) {
       class="form-control"
       :list="`${id}-suggestions`"
       :maxlength="FIELD_LIMITS.TAG"
-      :disabled="full"
+      :readonly="full"
       autocomplete="off"
       @keydown="onKeydown"
       @blur="add"

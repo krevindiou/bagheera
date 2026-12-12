@@ -83,13 +83,23 @@ describe('TagsInput', () => {
     expect(document.activeElement).toBe(wrapper.find('#tags').element);
   });
 
-  it('re-enables and focuses the field when a tag is removed from a full set', async () => {
+  it('makes the field read-only when the 10th tag is added, keeping it focusable', async () => {
+    const nine = Array.from({ length: FIELD_LIMITS.TAGS_PER_OPERATION - 1 }, (_, i) => `tag ${i}`);
+    const wrapper = mountInput(nine);
+    await type(wrapper, 'last');
+
+    expect(chips(wrapper)).toHaveLength(FIELD_LIMITS.TAGS_PER_OPERATION);
+    expect(wrapper.find('#tags').attributes('readonly')).toBeDefined();
+    expect(wrapper.find('#tags').attributes('disabled')).toBeUndefined();
+  });
+
+  it('makes the field writable again and focuses it when a tag is removed from a full set', async () => {
     const full = Array.from({ length: FIELD_LIMITS.TAGS_PER_OPERATION }, (_, i) => `tag ${i}`);
     const wrapper = mountInput(full);
     await wrapper.find('button[aria-label="Remove the tag tag 0"]').trigger('click');
     await flushPromises();
 
-    expect(wrapper.find('#tags').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('#tags').attributes('readonly')).toBeUndefined();
     expect(document.activeElement).toBe(wrapper.find('#tags').element);
   });
 
@@ -101,9 +111,11 @@ describe('TagsInput', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it('disables the field once an operation carries the most tags it can', () => {
+  it('adds nothing more once an operation carries the most tags it can', async () => {
     const full = Array.from({ length: FIELD_LIMITS.TAGS_PER_OPERATION }, (_, i) => `tag ${i}`);
+    const wrapper = mountInput(full);
+    await type(wrapper, 'one more');
 
-    expect(mountInput(full).find('#tags').attributes('disabled')).toBeDefined();
+    expect(chips(wrapper)).toEqual(full);
   });
 });
