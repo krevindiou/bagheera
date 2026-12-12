@@ -113,7 +113,7 @@ services:
     # Pinned by digest so a floated `valkey:9-alpine` retag can't silently
     # change what production runs; Renovate's docker:pinDigests preset
     # (renovate.json) keeps this current as the tag moves.
-    image: valkey/valkey:9-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+    image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     restart: unless-stopped
     # maxmemory bounds how much of the host an anonymous flood (sessions,
     # rate-limit counters) can take. noeviction makes Valkey refuse writes
