@@ -53,7 +53,8 @@ export class OperationService {
           transferAccountId,
           ...(dto.valueDate ? { valueDate: dto.valueDate } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-          ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
+          // `?? []`, not a conditional spread: an explicit null is optional too.
+          tags: dto.tags ?? [],
           ...(dto.reconciled !== undefined ? { reconciled: dto.reconciled } : {}),
         },
         {

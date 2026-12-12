@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FIELD_LIMITS } from '@bagheera/reference-data';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 
 // Free tags as removable chips. Enter (or a comma, or leaving the field)
@@ -10,6 +10,7 @@ import AppIcon from './AppIcon.vue';
 const props = defineProps<{ id: string; suggestions: string[] }>();
 const model = defineModel<string[]>({ default: () => [] });
 const draft = ref('');
+const input = ref<HTMLInputElement | null>(null);
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const full = computed(() => model.value.length >= FIELD_LIMITS.TAGS_PER_OPERATION);
@@ -24,8 +25,11 @@ function add() {
   model.value = [...model.value, props.suggestions.find((tag) => sameTag(tag, typed)) ?? typed];
 }
 
-function remove(tag: string) {
+// Focus moves to the field, as the removed chip's button leaves the page.
+async function remove(tag: string) {
   model.value = model.value.filter((taken) => taken !== tag);
+  await nextTick();
+  input.value?.focus();
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -59,6 +63,7 @@ function onKeydown(event: KeyboardEvent) {
     </ul>
     <input
       :id="id"
+      ref="input"
       v-model="draft"
       type="text"
       class="form-control"
