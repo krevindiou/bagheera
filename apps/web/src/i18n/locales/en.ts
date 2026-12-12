@@ -172,7 +172,7 @@ export default {
     valueDate: 'Value date',
     notes: 'Notes',
     tags: 'Tags',
-    tagsHint: 'Press Enter to add a tag, e.g. “Summer holidays 2026”. Up to {max} tags.',
+    tagsHint: 'Press Enter to add a tag, e.g. “Kitchen renovation 2026”. Up to {max} tags.',
     removeTag: 'Remove the tag {tag}',
     reconciled: 'Reconciled',
     submit: 'Save',
