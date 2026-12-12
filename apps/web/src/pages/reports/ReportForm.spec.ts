@@ -37,6 +37,7 @@ const report: Report = {
   thirdParties: null,
   accountIds: ['a2'],
   categoryIds: ['c1'],
+  tags: ['Gone'],
   reconciledOnly: true,
   periodGrouping: 'quarter',
   dataGrouping: null,
@@ -123,6 +124,7 @@ describe('ReportForm', () => {
         thirdParties: undefined,
         accountIds: [],
         categoryIds: [],
+        tags: [],
         reconciledOnly: undefined,
         periodGrouping: 'year',
       },
@@ -159,6 +161,23 @@ describe('ReportForm', () => {
     expect((wrapper.find('#report-period-grouping').element as HTMLSelectElement).value).toBe(
       'quarter',
     );
+  });
+
+  it('offers no tag filter while the member has no tags', () => {
+    const wrapper = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, defaultType: 'sum' },
+    });
+    expect(wrapper.find('#report-tags').exists()).toBe(false);
+  });
+
+  it("ticks the edited report's tags, still listing one no operation bears any more", () => {
+    const wrapper = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, report, tags: ['Kitchen'] },
+    });
+    expect((wrapper.find('#report-tags-Kitchen').element as HTMLInputElement).checked).toBe(false);
+    expect((wrapper.find('#report-tags-Gone').element as HTMLInputElement).checked).toBe(true);
   });
 
   it('updates a report via PATCH', async () => {
@@ -233,7 +252,7 @@ describe('ReportForm', () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
-      props: { accounts, banks, categories, defaultType: 'sum' },
+      props: { accounts, banks, categories, defaultType: 'sum', tags: ['Kitchen', 'Holidays'] },
     });
     await wrapper.find('#report-title').setValue('Rent');
     await wrapper.find('#report-homepage').setValue(true);
@@ -244,6 +263,7 @@ describe('ReportForm', () => {
     await wrapper.find('#report-accounts-a2').setValue(true);
     await wrapper.find('#report-categories-c1').setValue(true);
     await wrapper.find('#report-categories-c2').setValue(true);
+    await wrapper.find('#report-tags-Kitchen').setValue(true);
     await wrapper.find('#report-reconciled').setValue(true);
     await wrapper.find('#report-period-grouping').setValue('year');
     await submitAndSettle(wrapper);
@@ -258,6 +278,7 @@ describe('ReportForm', () => {
         thirdParties: 'Amazon',
         accountIds: ['a1', 'a2'],
         categoryIds: ['c1', 'c2'],
+        tags: ['Kitchen'],
         reconciledOnly: true,
         periodGrouping: 'year',
       },

@@ -12,6 +12,7 @@ import {
   useAccountsQuery,
   useBanksQuery,
   useCategoriesQuery,
+  useOperationTagsQuery,
 } from '../../composables/useReferenceQueries';
 import { useSelection } from '../../composables/useSelection';
 import { useToast } from '../../composables/useToast';
@@ -41,6 +42,7 @@ const reportsPending = computed(() => reportsQuery.isPending.value);
 const { accounts } = useAccountsQuery();
 const { banks } = useBanksQuery();
 const { categories } = useCategoriesQuery();
+const { operationTags } = useOperationTagsQuery();
 
 async function reloadReports() {
   await invalidateReportData(queryClient);
@@ -316,6 +318,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       :accounts="accounts"
       :banks="banks"
       :categories="categories"
+      :tags="operationTags"
       :report="editingReport"
       :default-type="createType"
       @saved="onSaved"

@@ -34,6 +34,8 @@ const props = defineProps<{
   categories: Category[];
   report?: Report | null;
   defaultType?: ReportType;
+  // The member's known tags, offered as a filter when there are any.
+  tags?: string[];
 }>();
 
 // A report spans debit and credit, so every category is offered.
@@ -42,6 +44,14 @@ const accountItems = computed(() =>
   groupAccountsByBank(props.accounts, props.banks).flatMap(({ bank, accounts }) =>
     accounts.map((a) => ({ id: a.id, label: a.name, group: bank })),
   ),
+);
+// A saved tag no operation bears any more stays listed, so it can be
+// unticked.
+const tagItems = computed(() =>
+  [...new Set([...(props.tags ?? []), ...(props.report?.tags ?? [])])].map((tag) => ({
+    id: tag,
+    label: tag,
+  })),
 );
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
@@ -60,6 +70,7 @@ function initialValues(): ReportForm {
       thirdParties: undefined,
       accountIds: [],
       categoryIds: [],
+      tags: [],
       reconciledOnly: undefined,
       periodGrouping: 'year',
       dataGrouping: props.defaultType === 'distribution' ? 'category' : undefined,
@@ -75,6 +86,7 @@ function initialValues(): ReportForm {
     thirdParties: r.thirdParties ?? undefined,
     accountIds: r.accountIds,
     categoryIds: r.categoryIds,
+    tags: r.tags,
     reconciledOnly: r.reconciledOnly ?? undefined,
     periodGrouping: r.periodGrouping ?? undefined,
     dataGrouping: r.dataGrouping ?? undefined,
@@ -94,6 +106,7 @@ const [thirdParties, thirdPartiesAttrs] = defineField('thirdParties');
 const { suggestions } = useThirdPartyAutocomplete(thirdParties);
 const [accountIds, accountIdsAttrs] = defineField('accountIds');
 const [categoryIds, categoryIdsAttrs] = defineField('categoryIds');
+const [tags, tagsAttrs] = defineField('tags');
 const [reconciledOnly, reconciledOnlyAttrs] = defineField('reconciledOnly');
 const [periodGrouping, periodGroupingAttrs] = defineField('periodGrouping');
 const [dataGrouping, dataGroupingAttrs] = defineField('dataGrouping');
@@ -113,6 +126,7 @@ const onSubmit = handleSubmit(async (submitted) => {
     thirdParties: submitted.thirdParties,
     accountIds: submitted.accountIds,
     categoryIds: submitted.categoryIds,
+    tags: submitted.tags,
     reconciledOnly: submitted.reconciledOnly || undefined,
     periodGrouping: submitted.periodGrouping,
     dataGrouping: submitted.dataGrouping,
@@ -231,6 +245,15 @@ const onSubmit = handleSubmit(async (submitted) => {
         :groups="groupedCategories"
         :all-categories="props.categories"
       />
+    </FormField>
+
+    <FormField
+      v-if="tagItems.length"
+      :label="$t('operations.tags')"
+      for="report-tags"
+      :hint="$t('reports.tagsHint')"
+    >
+      <CheckboxList id="report-tags" v-model="tags" v-bind="tagsAttrs" :items="tagItems" />
     </FormField>
 
     <FormField

@@ -46,6 +46,7 @@ function report(overrides: Partial<Report> = {}): Report {
     thirdParties: null,
     accountIds: [],
     categoryIds: [],
+    tags: [],
     reconciledOnly: null,
     periodGrouping: 'month',
     dataGrouping: null,
@@ -74,6 +75,7 @@ function mockGet(
     if (path === '/reference-data/categories') return ok([]);
     if (path === '/reports/{id}/series') return ok(series);
     if (path === '/reports/{id}/distribution') return ok(distribution);
+    if (path === '/operations/autocomplete/tags') return ok({ tags: ['Kitchen'] });
     return ok(undefined);
   });
 }
@@ -406,6 +408,8 @@ describe('ReportsPage', () => {
     expect(createOptions(wrapper)).toHaveLength(0);
     expect(wrapper.find('h2').text()).toBe('New report');
     expect(wrapper.find('#report-title').exists()).toBe(true);
+    // The member's tags are offered as a filter.
+    expect(wrapper.find('#report-tags-Kitchen').exists()).toBe(true);
 
     await wrapper.find('.drawer button.btn-outline-secondary').trigger('click');
     expect(wrapper.find('#report-title').exists()).toBe(false);
