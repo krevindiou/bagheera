@@ -49,7 +49,7 @@ function onKeydown(event: KeyboardEvent) {
       <li
         v-for="tag in model"
         :key="tag"
-        class="list-inline-item badge text-bg-light tag-chip"
+        class="list-inline-item pill pill-tag tag-chip"
         data-testid="tag-chip"
       >
         {{ tag }}

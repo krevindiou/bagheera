@@ -391,7 +391,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
                     <li
                       v-for="tag in operation.tags"
                       :key="tag"
-                      class="list-inline-item badge text-bg-light fw-normal"
+                      class="list-inline-item pill pill-tag"
                     >
                       {{ tag }}
                     </li>

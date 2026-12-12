@@ -316,7 +316,7 @@ button:focus-visible,
   margin-top: 10px;
 }
 
-/* ---------- Pills (Closed/Deleted/Homepage tags) ---------- */
+/* ---------- Pills (Closed/Deleted/Homepage tags, operation tags) ---------- */
 .pill {
   display: inline-block;
   font-size: 12px;
@@ -343,6 +343,13 @@ button:focus-visible,
 .pill-accent {
   background: var(--accent-soft);
   color: var(--accent-strong);
+}
+/* An operation's free tag: neutral, as it's a label, not a state or an
+   action. Its fill barely shows on a white row (1.12:1), so the edge draws
+   the shape; the padding gives back the border's pixel. */
+.pill-tag {
+  border: 1px solid var(--border-strong);
+  padding: 1px 9px;
 }
 
 /* ---------- Panels & tables ---------- */
