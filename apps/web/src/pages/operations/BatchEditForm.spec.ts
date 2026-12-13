@@ -118,18 +118,6 @@ describe('BatchEditForm', () => {
     expect(wrapper.text()).toContain('The selection mixes debits and credits');
   });
 
-  it("ignores the opening operation's type", async () => {
-    const wrapper = await mountForm([
-      operation('o1'),
-      operation('o2', {
-        debit: null,
-        credit: 100,
-        paymentMethodId: PAYMENT_METHOD_ID.INITIAL_BALANCE,
-      }),
-    ]);
-    expect(wrapper.find('#batch-edit-change-category').attributes('disabled')).toBeUndefined();
-  });
-
   it("offers the selection's tags, once each whatever their case, for removal", async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200, { updatedCount: 2 }));
     const wrapper = await mountForm([

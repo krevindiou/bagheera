@@ -12,7 +12,7 @@ import { useConfirm } from '../../composables/useConfirm';
 import { useCategoriesQuery, useOperationTagsQuery } from '../../composables/useReferenceQueries';
 import { useToast } from '../../composables/useToast';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
-import { PAYMENT_METHOD_ID, type Operation } from '../../domain/referenceData';
+import type { Operation } from '../../domain/referenceData';
 
 // Sets the category and adds/removes tags on the selected operations at
 // once; the API applies all of it or nothing (see its batch.service.ts).
@@ -25,15 +25,9 @@ const { confirm } = useConfirm();
 const { push: toast } = useToast();
 const { t } = useI18n();
 
-// The API drops the opening operation, so its type doesn't count. A
-// category fits one type only, so none is offered for a mixed selection.
+// A category fits one type only, so none is offered for a mixed selection.
 const types = computed(
-  () =>
-    new Set(
-      props.operations
-        .filter((o) => o.paymentMethodId !== PAYMENT_METHOD_ID.INITIAL_BALANCE)
-        .map((o) => (o.debit === null ? 'credit' : 'debit')),
-    ),
+  () => new Set(props.operations.map((o) => (o.debit === null ? 'credit' : 'debit'))),
 );
 const type = computed(() => (types.value.size === 1 ? [...types.value][0] : undefined));
 const { groupedCategories } = useTypedReferenceData(
