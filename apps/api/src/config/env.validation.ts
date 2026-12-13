@@ -19,6 +19,9 @@ const REQUIRED = [
 // is brute-forceable offline.
 const MIN_SECRET_BYTES = 32;
 
+// Browsers drop cookies past a few KB: a suffix this long is a mistake, not a name.
+const MAX_COOKIE_SUFFIX_LENGTH = 32;
+
 // Values that ship in the repo — the example env file, the CI test env
 // (.github/actions/write-api-test-env), git history — and so are public.
 // The dev stack boots with them; production must not.
@@ -79,9 +82,14 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
   if (
     typeof cookieSuffix === 'string' &&
     cookieSuffix !== '' &&
-    !/^[a-z0-9-]+$/.test(cookieSuffix)
+    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cookieSuffix)
   ) {
-    problems.push('COOKIE_NAME_SUFFIX must be lower-case letters, digits and dashes');
+    problems.push(
+      'COOKIE_NAME_SUFFIX must be lower-case letters and digits, joined by single dashes',
+    );
+  }
+  if (typeof cookieSuffix === 'string' && cookieSuffix.length > MAX_COOKIE_SUFFIX_LENGTH) {
+    problems.push(`COOKIE_NAME_SUFFIX must be at most ${MAX_COOKIE_SUFFIX_LENGTH} characters`);
   }
 
   const timeZone = env.APP_TIMEZONE;

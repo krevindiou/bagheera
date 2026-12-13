@@ -51,7 +51,10 @@ done
 # The worktree goes before `down -v`: a refused removal leaves the stack and its database intact. A stack that
 # then fails to go is reported with its command, since this script cannot find the worktree again.
 # `remove`, not `prune`: prune would forget every stale entry, such as one on an unplugged drive.
-git worktree remove ${force:+--force} "$dir"
+git worktree remove ${force:+--force} "$dir" || {
+  echo "Removal refused: the stacks of $slug were stopped, not removed. Restart them with make up from that worktree." >&2
+  exit 1
+}
 
 status=0
 for project in "bagheera-wt-$slug" "bagheera-e2e-$slug"; do

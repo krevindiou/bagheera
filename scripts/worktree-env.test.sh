@@ -65,6 +65,10 @@ mk "$main" -n ps >/dev/null
 if [[ -e $main/apps/api/.env ]]; then report none created 'main checkout: no .env created'; else report none none 'main checkout: no .env created'; fi
 if mk "$tmp/wt/Feat.A" -n deploy | grep -q 'env -u COMPOSE_PROJECT_NAME'; then report unset unset 'worktree: deploy leaves the project name out'; else report unset kept 'worktree: deploy leaves the project name out'; fi
 
+# The api's cookie names follow the web port (the app reads COOKIE_NAME_SUFFIX): the override must say so.
+suffix_line="      COOKIE_NAME_SUFFIX: \${WEB_PORT:?}"
+if grep -qxF "$suffix_line" "$root/docker/compose.worktree.yml"; then report set set 'worktree override: COOKIE_NAME_SUFFIX is the web port'; else report set missing 'worktree override: COOKIE_NAME_SUFFIX is the web port'; fi
+
 # `e2e-auth`'s dev project must not be `auth`'s e2e project
 report 'bagheera-wt-e2e-auth' "$(var "$tmp/wt/e2e-auth" COMPOSE_PROJECT_NAME)" 'worktree e2e-auth: dev project'
 report 'docker compose -p bagheera-e2e-auth' "$(mk "$tmp/wt/auth" -n test-e2e | grep -o 'docker compose -p bagheera-e2e-[a-z0-9_-]*' | head -n 1)" 'worktree auth: e2e project'
