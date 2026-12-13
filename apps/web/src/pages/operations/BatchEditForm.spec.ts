@@ -172,4 +172,21 @@ describe('BatchEditForm', () => {
 
     expect(apiClient.POST).not.toHaveBeenCalled();
   });
+
+  it('shows an error but still closes when the server updates nothing', async () => {
+    apiClient.POST.mockResolvedValueOnce(jsonResult(200, { updatedCount: 0 }));
+    const wrapper = await mountForm([operation('o1')]);
+    await wrapper.find('#batch-edit-change-category').setValue(true);
+
+    await submit(wrapper);
+
+    expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
+    expect(wrapper.emitted('done')).toHaveLength(1);
+  });
+
+  it('emits close from the drawer', async () => {
+    const wrapper = await mountForm([operation('o1')]);
+    await wrapper.find('[aria-label="Close"]').trigger('click');
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
 });

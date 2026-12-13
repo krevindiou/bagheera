@@ -233,6 +233,20 @@ describe('BatchActions', () => {
       expect(useToast().toasts[0]?.text).toBe('Operations unreconciled');
       expect(wrapper.emitted('done')).toHaveLength(1);
     });
+
+    it("shows an error and doesn't close when the request itself fails", async () => {
+      apiClient.POST.mockResolvedValueOnce(jsonResult(400));
+      const wrapper = mount(BatchActions, {
+        ...withGlobalPlugins(),
+        props: { selectedIds: ['o1'], operations: operations(['o1']) },
+      });
+      await wrapper.find('[data-testid="batch-unreconcile"]').trigger('click');
+      useConfirm().settle(true);
+      await flushPromises();
+
+      expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
+      expect(wrapper.emitted('done')).toBeUndefined();
+    });
   });
 
   describe('edit', () => {
@@ -253,6 +267,22 @@ describe('BatchActions', () => {
 
       expect(wrapper.findComponent({ name: 'BatchEditForm' }).exists()).toBe(false);
       expect(wrapper.emitted('done')).toHaveLength(1);
+    });
+
+    it('closes the edit form without reloading when it is dismissed', async () => {
+      apiClient.GET.mockImplementation(async (path: string) =>
+        jsonResult(200, path === '/operations/autocomplete/tags' ? { tags: [] } : []),
+      );
+      const wrapper = mount(BatchActions, {
+        ...withGlobalPlugins(),
+        props: { selectedIds: ['o1'], operations: operations(['o1']) },
+      });
+      await wrapper.find('[data-testid="batch-edit"]').trigger('click');
+      wrapper.findComponent({ name: 'BatchEditForm' }).vm.$emit('close');
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'BatchEditForm' }).exists()).toBe(false);
+      expect(wrapper.emitted('done')).toBeUndefined();
     });
   });
 });
