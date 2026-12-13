@@ -65,7 +65,8 @@ build-images: ## Build Docker images
 # Not dev tooling: it runs the `uc` CLI installed on this machine, which only
 # talks to the production host over SSH (scripts/deploy.sh).
 deploy: ## Roll published images out to production: make deploy [TAG=<version>], latest release by default
-	scripts/deploy.sh $(TAG)
+	@# A worktree's COMPOSE_PROJECT_NAME would override compose.prod.yml's `name: bagheera`.
+	env -u COMPOSE_PROJECT_NAME scripts/deploy.sh $(TAG)
 
 # The api container's env_file. A fresh worktree has none (it is gitignored): copy the main
 # checkout's, or fall back to the example.
@@ -96,19 +97,20 @@ urls: ## Print this checkout's local URLs
 worktree-clean: ## Remove a worktree, its stack and volumes: make worktree-clean WORKTREE=<directory name> [FORCE=1]
 	@test -n '$(WORKTREE)' || { echo 'Usage: make worktree-clean WORKTREE=<directory name> [FORCE=1]' >&2; exit 1; }
 	@set -e; \
-	dir=$$(git worktree list --porcelain | sed -n 's/^worktree //p' | grep -x '.*/$(WORKTREE)' | head -n 1); \
+	dir=$$(git worktree list --porcelain | awk -v n='$(WORKTREE)' '/^worktree /{p=substr($$0,10); b=p; sub(".*/","",b); if (b==n) {print p; exit}}'); \
 	test -n "$$dir" || { echo 'No worktree named $(WORKTREE).' >&2; exit 1; }; \
 	test "$$dir" != '$(CURDIR)' || { echo 'Run it from another checkout.' >&2; exit 1; }; \
 	branch=$$(git -C "$$dir" branch --show-current); \
 	merged=; \
-	if [ -n "$$branch" ] && [ "$$(gh pr view "$$branch" --json state -q .state 2>/dev/null)" = MERGED ]; then merged=1; fi; \
+	head=$$(git -C "$$dir" rev-parse HEAD); \
+	if [ -n "$$branch" ] && [ "$$(gh pr view "$$branch" --json state,headRefOid -q '.state + " " + .headRefOid' 2>/dev/null)" = "MERGED $$head" ]; then merged=1; fi; \
 	if [ -z '$(FORCE)' ]; then \
 		test -z "$$(git -C "$$dir" status --porcelain)" || { echo "Uncommitted changes in $$dir (FORCE=1 discards them)." >&2; exit 1; }; \
 		[ -n "$$merged" ] || test -z "$$(git -C "$$dir" log --oneline HEAD --not --remotes | head -n 1)" || { echo "Commits of $$branch are not pushed and its PR is not merged (FORCE=1 discards them)." >&2; exit 1; }; \
 	fi; \
+	git worktree remove $(if $(FORCE),--force) "$$dir"; \
 	docker compose -p "bagheera-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
 	docker compose -p "bagheera-e2e-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
-	git worktree remove $(if $(FORCE),--force) "$$dir"; \
 	if [ -n "$$merged" ]; then git branch -D "$$branch"; elif [ -n "$$branch" ]; then echo "Branch $$branch kept: its PR is not merged."; fi
 
 ps: ## List containers
