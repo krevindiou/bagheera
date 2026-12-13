@@ -5,10 +5,34 @@ export PLAYWRIGHT_VERSION := $(shell sed -n 's/.*"@playwright\/test": "^\{0,1\}\
 # (Testcontainers) can reach it without `docker compose exec -u root`.
 export DOCKER_GID := $(shell stat -c %g /var/run/docker.sock)
 
-COMPOSE := docker compose -f docker/compose.yml
-COMPOSE_E2E := docker compose -p bagheera-e2e -f docker/compose.yml -f docker/compose.e2e.yml
+# A directory name as a Compose project name: lower case, [a-z0-9_-] only.
+slug = $(shell printf %s '$(1)' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_-' '-')
 
-.PHONY: help check prepush build build-images deploy up down ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
+# A linked git worktree gets its own Compose project and host ports, so its
+# stack, volumes and database never collide with the main checkout's (or, worse,
+# silently run its tests against the main checkout's containers, which mount the
+# main checkout's code). The main checkout keeps project `docker` and the default ports.
+GIT_DIR := $(shell git rev-parse --path-format=absolute --git-dir 2>/dev/null)
+GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+MAIN_ROOT := $(if $(GIT_COMMON_DIR),$(patsubst %/.git,%,$(GIT_COMMON_DIR)),.)
+ifneq ($(GIT_DIR),$(GIT_COMMON_DIR))
+WT := $(call slug,$(notdir $(CURDIR)))
+# shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
+# `make up` then fails on a port already allocated; pass SLOT=<1-90> to pick another.
+SLOT ?= $(shell printf %s '$(WT)' | cksum | awk '{print $$1 % 90 + 1}')
+export COMPOSE_PROJECT_NAME := bagheera-$(WT)
+export API_PORT := $(shell echo $$((3000 + $(SLOT))))
+export WEB_PORT := $(shell echo $$((5173 + $(SLOT))))
+export POSTGRES_PORT := $(shell echo $$((5432 + $(SLOT))))
+export VALKEY_PORT := $(shell echo $$((6379 + $(SLOT))))
+export MAILPIT_SMTP_PORT := $(shell echo $$((1025 + $(SLOT))))
+export MAILPIT_HTTP_PORT := $(shell echo $$((8025 + $(SLOT))))
+endif
+
+COMPOSE := docker compose -f docker/compose.yml
+COMPOSE_E2E := docker compose -p bagheera-e2e$(if $(WT),-$(WT)) -f docker/compose.yml -f docker/compose.e2e.yml
+
+.PHONY: help check prepush build build-images deploy up down urls worktree-clean ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -40,11 +64,49 @@ build-images: ## Build Docker images
 deploy: ## Roll published images out to production: make deploy [TAG=<version>], latest release by default
 	scripts/deploy.sh $(TAG)
 
-up: ## Start stack
-	$(COMPOSE) up
+# The api container's env_file. A fresh worktree has none (it is gitignored): copy the main
+# checkout's, or fall back to the example.
+apps/api/.env:
+	@src='$(MAIN_ROOT)/apps/api/.env'; [ -f "$$src" ] || src=apps/api/.env.example; cp "$$src" $@ && echo "Created $@ from $$src"
 
-down: ## Stop stack
-	$(COMPOSE) down
+up test-e2e: apps/api/.env
+
+# packages/*/dist is gitignored and the api imports it: a fresh checkout or worktree has none, and
+# without it the api never compiles. Built once; later edits to packages/*/src are a manual rebuild (CLAUDE.md).
+packages/money/dist:
+	$(COMPOSE) run --rm --no-deps --workdir /app api pnpm --filter 'api^...' build
+
+up: packages/money/dist
+
+up: ## Start stack: make up [UP_ARGS="-d --wait"] to detach and wait until healthy
+	$(COMPOSE) up $(UP_ARGS)
+
+down: ## Stop stack: make down [DOWN_ARGS=-v] to drop its volumes too
+	$(COMPOSE) down $(DOWN_ARGS)
+
+urls: ## Print this checkout's local URLs
+	@echo 'Web      http://localhost:$(or $(WEB_PORT),5173)'
+	@echo 'API      http://localhost:$(or $(API_PORT),3000)/api/docs'
+	@echo 'Mailpit  http://localhost:$(or $(MAILPIT_HTTP_PORT),8025)'
+
+# Run from another checkout (usually the main one): a worktree cannot remove the directory it runs in.
+worktree-clean: ## Remove a worktree, its stack and volumes: make worktree-clean WORKTREE=<directory name> [FORCE=1]
+	@test -n '$(WORKTREE)' || { echo 'Usage: make worktree-clean WORKTREE=<directory name> [FORCE=1]' >&2; exit 1; }
+	@set -e; \
+	dir=$$(git worktree list --porcelain | sed -n 's/^worktree //p' | grep -x '.*/$(WORKTREE)' | head -n 1); \
+	test -n "$$dir" || { echo 'No worktree named $(WORKTREE).' >&2; exit 1; }; \
+	test "$$dir" != '$(CURDIR)' || { echo 'Run it from another checkout.' >&2; exit 1; }; \
+	branch=$$(git -C "$$dir" branch --show-current); \
+	merged=; \
+	if [ -n "$$branch" ] && [ "$$(gh pr view "$$branch" --json state -q .state 2>/dev/null)" = MERGED ]; then merged=1; fi; \
+	if [ -z '$(FORCE)' ]; then \
+		test -z "$$(git -C "$$dir" status --porcelain)" || { echo "Uncommitted changes in $$dir (FORCE=1 discards them)." >&2; exit 1; }; \
+		[ -n "$$merged" ] || test -z "$$(git -C "$$dir" log --oneline HEAD --not --remotes | head -n 1)" || { echo "Commits of $$branch are not pushed and its PR is not merged (FORCE=1 discards them)." >&2; exit 1; }; \
+	fi; \
+	docker compose -p "bagheera-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
+	docker compose -p "bagheera-e2e-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
+	git worktree remove $(if $(FORCE),--force) "$$dir"; \
+	if [ -n "$$merged" ]; then git branch -D "$$branch"; elif [ -n "$$branch" ]; then echo "Branch $$branch kept: its PR is not merged."; fi
 
 ps: ## List containers
 	$(COMPOSE) ps
