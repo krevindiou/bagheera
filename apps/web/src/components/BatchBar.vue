@@ -74,6 +74,8 @@ async function perform(action: BatchAction) {
       $t('common.selectedCount', selectedIds.length)
     }}</span>
     <div class="d-flex flex-wrap gap-2">
+      <!-- Actions with their own flow (a form before the request). -->
+      <slot />
       <button
         v-for="action in actions"
         :key="action.testid"

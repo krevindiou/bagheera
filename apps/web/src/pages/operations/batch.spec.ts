@@ -214,4 +214,45 @@ describe('BatchActions', () => {
       expect(wrapper.emitted('done')).toBeUndefined();
     });
   });
+
+  describe('unreconcile', () => {
+    it('un-reconciles the selected operations once confirmed', async () => {
+      apiClient.POST.mockResolvedValueOnce(jsonResult(200, { reconciledCount: 2 }));
+      const wrapper = mount(BatchActions, {
+        ...withGlobalPlugins(),
+        props: { selectedIds: ['o1', 'o2'], operations: operations(['o1', 'o2']) },
+      });
+      await wrapper.find('[data-testid="batch-unreconcile"]').trigger('click');
+      expect(useConfirm().state.options?.body).toBe('Mark 2 operations as not reconciled?');
+      useConfirm().settle(true);
+      await flushPromises();
+
+      expect(apiClient.POST).toHaveBeenCalledWith('/operations/batch/reconcile', {
+        body: { ids: ['o1', 'o2'], reconciled: false },
+      });
+      expect(useToast().toasts[0]?.text).toBe('Operations unreconciled');
+      expect(wrapper.emitted('done')).toHaveLength(1);
+    });
+  });
+
+  describe('edit', () => {
+    it('opens the edit form on the selected operations only, and closes it once done', async () => {
+      apiClient.GET.mockImplementation(async (path: string) =>
+        jsonResult(200, path === '/operations/autocomplete/tags' ? { tags: [] } : []),
+      );
+      const wrapper = mount(BatchActions, {
+        ...withGlobalPlugins(),
+        props: { selectedIds: ['o2'], operations: operations(['o1', 'o2']) },
+      });
+      await wrapper.find('[data-testid="batch-edit"]').trigger('click');
+
+      const form = wrapper.findComponent({ name: 'BatchEditForm' });
+      expect(form.props('operations')).toEqual([operation('o2')]);
+      form.vm.$emit('done');
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'BatchEditForm' }).exists()).toBe(false);
+      expect(wrapper.emitted('done')).toHaveLength(1);
+    });
+  });
 });
