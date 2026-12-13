@@ -181,6 +181,7 @@ export const BUSINESS_ERROR_CODES = [
   'signup_link_invalid',
   'step_up_failed',
   'step_up_required',
+  'tags_limit_exceeded',
   'transfer_account_invalid',
   'transfer_account_not_active',
   'transfer_currency_mismatch',
