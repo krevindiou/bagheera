@@ -3,6 +3,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BusinessError } from '../../common/filters/business-error.js';
 import { DRIZZLE } from '../../db/db.constants.js';
 import { MemberId } from '../../security/ids.js';
+import { categoryInvalid } from '../entry-rules.js';
 import { TransferService } from '../transfer.service.js';
 import { ImportHistory } from './import.history.js';
 import type { RowOutcome } from './rows/types.js';
@@ -68,11 +69,7 @@ export class ImportPicks {
       for (const [line, id] of categoryPicks) {
         const rowType = typeOfRow.get(line);
         if (id !== null && rowType !== undefined && typeOfCategory.get(id) !== rowType) {
-          throw new BusinessError(
-            HttpStatus.BAD_REQUEST,
-            'category_invalid',
-            'Invalid category for this type.',
-          );
+          throw categoryInvalid();
         }
       }
     }
