@@ -62,7 +62,7 @@ rm "$main/apps/api/.env"
 mk "$tmp/wt/e2e-auth" -n ps >/dev/null
 report EXAMPLE "$(cat "$tmp/wt/e2e-auth/apps/api/.env" 2>/dev/null)" 'worktree: .env falls back to the example'
 mk "$main" -n ps >/dev/null
-[[ ! -e $main/apps/api/.env ]] && report none none 'main checkout: no .env created' || report none created 'main checkout: no .env created'
+if [[ -e $main/apps/api/.env ]]; then report none created 'main checkout: no .env created'; else report none none 'main checkout: no .env created'; fi
 if mk "$tmp/wt/Feat.A" -n deploy | grep -q 'env -u COMPOSE_PROJECT_NAME'; then report unset unset 'worktree: deploy leaves the project name out'; else report unset kept 'worktree: deploy leaves the project name out'; fi
 
 # `e2e-auth`'s dev project must not be `auth`'s e2e project
