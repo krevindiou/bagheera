@@ -67,6 +67,15 @@ Every `make` target above is dev-only except `make deploy [TAG=<version>]` (late
 
 Before the first edit of a new feature or fix, create a branch from the remote's `main`, since PRs are merged on GitHub and the local `main` falls behind (`git fetch origin && git switch -c <type>/<slug> --no-track origin/main`; the branch has no upstream yet, so push it the first time with `git push -u origin HEAD`). If the current branch is another, unrelated one, ask first. A hook (`.claude/hooks/guard-branch.sh`) refuses edits while on `main`.
 
+## Worktrees
+
+Features can be developed in parallel in linked git worktrees (`git worktree add`, `claude --worktree`, `.claude/worktrees/<name>`). The Makefile detects a linked worktree and gives it its own Compose project (`bagheera-<directory name>`), its own volumes and database, and its own host ports (the defaults plus a slot derived from the directory name; `make urls` prints them, `SLOT=<1-90>` overrides a collision). The main checkout keeps project `docker` and the default ports, so a worktree's stack runs beside it. It also copies `apps/api/.env` from the main checkout when the worktree has none.
+
+- Every `make` target needs the worktree's own stack: `make up UP_ARGS="-d --wait"` first (detached, returns once healthy), then `test*`, `lint`, `build`, `prepush`. Start it yourself, never run those against another checkout's containers: they mount that checkout's code.
+- A worktree's web app is at its own `localhost:<WEB_PORT>`, never `localhost:5173`; `make test-e2e` is unaffected (its own project per worktree, no published port).
+- The first `make up`, and the first `make format` or `make check` (the `check` service installs the whole workspace into fresh volumes), take a few minutes.
+- Once the PR is merged or closed, offer to clean up and wait for the go: from another checkout, `make worktree-clean WORKTREE=<directory name>` removes the stack, its volumes, the worktree and (PR merged) the branch. It refuses while there are uncommitted changes, or commits that are neither pushed nor merged (`FORCE=1` overrides).
+
 ## Before pushing
 
 Commit as you go without asking, never on `main`. Push without asking once every step below passes, never to `main` and never with force: `.claude/hooks/guard-bash.sh` refuses a commit on `main`, a push to `main` and a force-push.

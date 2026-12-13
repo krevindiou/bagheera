@@ -17,5 +17,9 @@ services:
       # Short enough for idle-timeout.spec.ts to exercise a real expiry
       # without waiting out the 30-minute production default.
       SESSION_IDLE_TTL_SECONDS: '8'
+      # Playwright shares web's network namespace and browses http://localhost:5173,
+      # whatever WEB_PORT a git worktree publishes (no port is published here).
+      APP_URL: http://localhost:5173
+      RP_ORIGIN: http://localhost:5173
   web:
     ports: !reset []

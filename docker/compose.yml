@@ -81,6 +81,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-bagheera}:${POSTGRES_PASSWORD:-bagheera}@postgres:5432/${POSTGRES_DB:-bagheera}
       VALKEY_URL: redis://valkey:6379
       EMAIL_SMTP_URL: smtp://mailpit:1025
+      # Follow the published web port, which a git worktree's stack moves (see the
+      # Makefile): the passkey ceremonies check the exact origin the browser sends.
+      APP_URL: http://localhost:${WEB_PORT:-5173}
+      RP_ORIGIN: http://localhost:${WEB_PORT:-5173}
     ports:
       - '127.0.0.1:${API_PORT:-3000}:3000'
     volumes:
