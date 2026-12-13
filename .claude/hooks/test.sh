@@ -23,13 +23,6 @@ bash_case() { # deny|ask|allow command
   report "$1" "$got" "$2"
 }
 
-reason_case() { # contains|lacks substring command
-  local out got=lacks
-  out=$(jq -n --arg c "$3" '{tool_input:{command:$c}}' | "$here/guard-bash.sh" 2>/dev/null)
-  [[ $out == *"$2"* ]] && got=contains
-  report "$1" "$got" "reason '$2' :: $3"
-}
-
 generated_case() { # deny|allow path
   local rc got=allow
   jq -n --arg f "$root/$2" '{tool_input:{file_path:$f}}' | "$here/guard-generated.sh" >/dev/null 2>&1; rc=$?
@@ -85,30 +78,30 @@ bash_case allow 'echo pnpm'
 bash_case allow 'git commit -m x'
 bash_case allow 'git add . && git commit -m z'
 bash_case allow 'git --no-pager log --grep push'
-bash_case ask   'git push'
-bash_case ask   'rtk git push origin main'
-bash_case ask   'rtk proxy git push'
-bash_case ask   'git -C /tmp/x push'
-bash_case ask   'git --no-pager push'
-bash_case ask   'git commit -m x && git push'
-bash_case ask   'git push; echo done'
-bash_case ask   $'cd x\ngit push'
-bash_case ask   $'cd x\n  git push'
-bash_case ask   'GIT_TRACE=1 git push'
-bash_case ask   'GIT_SSH_COMMAND="ssh -i k" git push'
-bash_case ask   '  git push'
-bash_case ask   '(git push)'
-bash_case ask   '{ git push; }'
-bash_case ask   'if true; then git push; fi'
-bash_case ask   'for r in a; do git push; done'
-bash_case ask   '$(git push 2>&1)'
-bash_case ask   'git push>log'
-bash_case ask   'git -C "/a b" push'
-bash_case ask   'git --git-dir /x push'
-bash_case ask   'env A=1 git push'
-bash_case ask   'timeout 60 git push'
-bash_case ask   '/usr/bin/git push'
-bash_case ask   $'git \\\npush'
+bash_case allow 'git push'
+bash_case deny  'rtk git push origin main'
+bash_case allow 'rtk proxy git push'
+bash_case allow 'git -C /tmp/x push'
+bash_case allow 'git --no-pager push'
+bash_case allow 'git commit -m x && git push'
+bash_case allow 'git push; echo done'
+bash_case allow $'cd x\ngit push'
+bash_case allow $'cd x\n  git push'
+bash_case allow 'GIT_TRACE=1 git push'
+bash_case allow 'GIT_SSH_COMMAND="ssh -i k" git push'
+bash_case allow '  git push'
+bash_case allow '(git push)'
+bash_case allow '{ git push; }'
+bash_case allow 'if true; then git push; fi'
+bash_case allow 'for r in a; do git push; done'
+bash_case allow '$(git push 2>&1)'
+bash_case allow 'git push>log'
+bash_case allow 'git -C "/a b" push'
+bash_case allow 'git --git-dir /x push'
+bash_case allow 'env A=1 git push'
+bash_case allow 'timeout 60 git push'
+bash_case allow '/usr/bin/git push'
+bash_case allow $'git \\\npush'
 bash_case deny  $'cd apps/api\npnpm test'
 bash_case deny  'CI=1 pnpm install'
 bash_case deny  '  pnpm test'
@@ -120,13 +113,32 @@ bash_case allow $'git commit -m "docs: x\n\npnpm runs in Docker"'
 bash_case allow $'git commit -F - <<\'EOF\'\ndocs: x\n\npnpm isn\'t local\nEOF'
 bash_case allow 'grep -E "(pnpm|npm)" README.md'
 bash_case allow 'command -v pnpm'
-reason_case contains 'make prepush' 'git push origin main'
+bash_case deny  'git push origin main'
+bash_case deny  'git push origin HEAD:main'
+bash_case deny  'git push origin feat/x:refs/heads/main'
+bash_case deny  'git push origin :main'
+bash_case deny  'git push --delete origin main'
+bash_case deny  'git push -f'
+bash_case deny  'git push --force origin feat/x'
+bash_case deny  'git push --force-with-lease origin feat/x'
+bash_case deny  'git push -uf origin feat/x'
+bash_case deny  'git push origin +feat/x'
+bash_case deny  'git push --mirror'
+bash_case deny  'git push --all origin'
+bash_case deny  'git push origin feat/x && git push origin main'
+bash_case deny  'git push origin feat/x; rtk git push -f'
+bash_case allow 'git push -u origin HEAD'
+bash_case allow 'git push origin main:feat/x'
+bash_case allow 'git push origin feat/main-menu'
+bash_case allow 'git push -o ci.skip origin feat/x'
+bash_case allow 'git commit -m "git push -f origin main"'
+bash_case allow 'echo git push -f'
 
 other=$tmp/other
 git init -q "$other"
 git -C "$other" symbolic-ref HEAD refs/heads/feat/y
 
-commit_case() { # deny|allow branch-of-$repo command [cwd]
+on_branch_case() { # deny|allow branch-of-$repo command [cwd]
   local rc got=allow
   git -C "$repo" symbolic-ref HEAD "refs/heads/$2"
   jq -n --arg c "$3" --arg d "${4:-$repo}" '{cwd:$d,tool_input:{command:$c}}' | "$here/guard-bash.sh" >/dev/null 2>&1; rc=$?
@@ -134,17 +146,26 @@ commit_case() { # deny|allow branch-of-$repo command [cwd]
   report "$1" "$got" "${3//"$tmp"\//} on $2"
 }
 
-commit_case deny  main   'git commit -m x'
-commit_case deny  main   'git add . && git commit -m x'
-commit_case deny  main   "cd $repo && git commit -m x" "$tmp"
-commit_case deny  main   "git -C $repo commit -m x" "$tmp"
-commit_case deny  main   "git -C \"$repo\" commit -m x" "$other"
-commit_case allow feat/x 'git commit -m x'
-commit_case allow main   "cd $other && git commit -m x"
-commit_case allow main   "git -C $other commit -m x"
-commit_case allow main   'git log --grep commit'
-commit_case allow main   'echo "then git commit"'
-commit_case allow main   'git commit-tree HEAD'
+on_branch_case deny  main   'git commit -m x'
+on_branch_case deny  main   'git add . && git commit -m x'
+on_branch_case deny  main   "cd $repo && git commit -m x" "$tmp"
+on_branch_case deny  main   "git -C $repo commit -m x" "$tmp"
+on_branch_case deny  main   "git -C \"$repo\" commit -m x" "$other"
+on_branch_case allow feat/x 'git commit -m x'
+on_branch_case allow main   "cd $other && git commit -m x"
+on_branch_case allow main   "git -C $other commit -m x"
+on_branch_case allow main   'git log --grep commit'
+on_branch_case allow main   'echo "then git commit"'
+on_branch_case allow main   'git commit-tree HEAD'
+on_branch_case deny  main   'git push'
+on_branch_case deny  main   'git push origin'
+on_branch_case deny  main   'git push -u origin HEAD'
+on_branch_case deny  main   "cd $repo && git push" "$tmp"
+on_branch_case deny  main   "git -C $repo push" "$tmp"
+on_branch_case allow main   'git push origin feat/x'
+on_branch_case allow main   "git -C $other push"
+on_branch_case allow feat/x 'git push'
+on_branch_case allow feat/x 'git push -u origin HEAD'
 
 echo '# guard-generated'
 generated_case deny  apps/web/src/api/schema.d.ts
