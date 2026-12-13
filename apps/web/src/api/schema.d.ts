@@ -293,6 +293,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operations/batch/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OperationBatchController_update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/search": {
         parameters: {
             query?: never;
@@ -1102,9 +1118,24 @@ export interface components {
             message: string;
             deletedCount: number;
         };
+        BatchReconcileDto: {
+            ids: string[];
+            reconciled?: boolean;
+        };
         BatchReconcileResponseDto: {
             message: string;
             reconciledCount: number;
+        };
+        BatchUpdateOperationsDto: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            addTags?: string[];
+            removeTags?: string[];
+            ids: string[];
+        };
+        BatchUpdateResponseDto: {
+            message: string;
+            updatedCount: number;
         };
         SearchOperationsDto: {
             /** Format: uuid */
@@ -2016,7 +2047,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BatchIdsDto"];
+                "application/json": components["schemas"]["BatchReconcileDto"];
             };
         };
         responses: {
@@ -2026,6 +2057,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchReconcileResponseDto"];
+                };
+            };
+        };
+    };
+    OperationBatchController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchUpdateOperationsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchUpdateResponseDto"];
                 };
             };
         };
