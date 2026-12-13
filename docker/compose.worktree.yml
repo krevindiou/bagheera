@@ -1,8 +1,14 @@
-# Added by the Makefile in a linked git worktree only. A worktree's `.git` is a file pointing at
-# the main checkout's .git directory by its host path: mount that directory at the same path, or
-# git fails inside the `check` container (e.g. the hooks test, which asks git for the branch). Read-only:
-# the checks only read it, and it is shared by every worktree.
+# Added by the Makefile in a linked git worktree only.
 services:
+  api:
+    environment:
+      # The web port is moved here (see the Makefile): the passkey ceremonies check the exact origin
+      # the browser sends. Main checkout: apps/api/.env keeps saying it.
+      APP_URL: http://localhost:${WEB_PORT:?}
+      RP_ORIGIN: http://localhost:${WEB_PORT:?}
+  # A worktree's `.git` is a file pointing at the main checkout's .git directory by its host path:
+  # mount that directory at the same path, or git fails inside the `check` container (e.g. the hooks
+  # test, which asks git for the branch). Read-only: the checks only read it, and it is shared by every worktree.
   check:
     volumes:
       - ${WORKTREE_GIT_COMMON_DIR:?}:${WORKTREE_GIT_COMMON_DIR:?}:ro
