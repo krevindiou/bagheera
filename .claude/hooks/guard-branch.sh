@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# PreToolUse(Edit|Write) guard: no edits to the project while it is on main.
+# PreToolUse(Edit|Write) guard: no edits to the project's main checkout, whose HEAD every
+# session in it shares, nor to a linked worktree that is on main.
 # deny = exit 2 + stderr (shown to the model).
-# shortcut: writes made through Bash are not covered; parse them in guard-bash.sh if they slip through.
+# shortcut: writes made through Bash are not covered (guard-bash.sh only refuses committing
+# them); parse them there if they slip through.
+
+. "${BASH_SOURCE[0]%/*}/checkout.sh"
 
 file=$(jq -r '.tool_input.file_path // ""')
 [[ -n $file ]] || exit 0
-
-root=$(realpath -m -- "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}")
 file=$(realpath -m -- "$file")
-[[ $file == "$root"/* ]] || exit 0
 
-# A new file's folder may not exist yet. A worktree under the project answers for its own branch.
+# A new file's folder may not exist yet.
 dir=${file%/*}
-while [[ ! -d $dir ]]; do dir=${dir%/*}; done
+while [[ ! -d ${dir:=/} ]]; do dir=${dir%/*}; done
 
-[[ $(git -C "$dir" branch --show-current) == main ]] || exit 0
+case $(checkout_of "$dir") in
+  main) ;;
+  linked) [[ $(git -C "$dir" branch --show-current) == main ]] || exit 0 ;;
+  *) exit 0 ;;
+esac
 # Ignored files (.env) never reach a branch.
 git -C "$dir" check-ignore -q -- "$file" && exit 0
 
-echo 'On main: create a branch first (`git fetch origin && git switch -c <type>/<slug> --no-track origin/main`), then retry (CLAUDE.md).' >&2
+echo 'No edits in the main checkout nor on `main`: work in a worktree (`git fetch origin && git worktree add .claude/worktrees/<slug> -b <type>/<slug> --no-track origin/main`) and edit its files there (CLAUDE.md, "Branches").' >&2
 exit 2
