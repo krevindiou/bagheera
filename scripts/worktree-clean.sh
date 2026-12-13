@@ -43,7 +43,12 @@ else
   # The folder was deleted by hand: git still lists it. Its branch is left alone, as nothing says it is merged.
   echo "$dir is already gone: dropping its entry and its stack."
 fi
-# The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
+# Stopped first, not removed: a container with a restart policy would otherwise make Docker recreate its
+# bind-mount sources, as root, in the folder removed below. Nothing is lost if that removal is refused.
+for project in "bagheera-wt-$slug" "bagheera-e2e-$slug"; do
+  docker compose -p "$project" stop || true
+done
+# The worktree goes before `down -v`: a refused removal leaves the stack and its database intact. A stack that
 # then fails to go is reported with its command, since this script cannot find the worktree again.
 # `remove`, not `prune`: prune would forget every stale entry, such as one on an unplugged drive.
 git worktree remove ${force:+--force} "$dir"

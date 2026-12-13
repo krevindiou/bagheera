@@ -77,7 +77,7 @@ git -C "$tmp/main" worktree remove --force "$tmp/w5/feat-a"
 GH_OUT="MERGED $sha" run_case remove 'PR merged at this HEAD' Feat.A
 if [[ -d $tmp/w1/Feat.A ]]; then report gone present 'worktree removed'; else report gone gone 'worktree removed'; fi
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/a >/dev/null; then report gone present 'branch deleted'; else report gone gone 'branch deleted'; fi
-report 'compose -p bagheera-wt-feat-a down -v --remove-orphans compose -p bagheera-e2e-feat-a down -v --remove-orphans' \
+report 'compose -p bagheera-wt-feat-a stop compose -p bagheera-e2e-feat-a stop compose -p bagheera-wt-feat-a down -v --remove-orphans compose -p bagheera-e2e-feat-a down -v --remove-orphans' \
   "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'stack and e2e project dropped under the slug'
 
 new_worktree w3 pushed feat/c
@@ -96,7 +96,7 @@ rm -rf "$tmp/w9/stale"
 new_worktree w8 gone feat/h
 rm -rf "$tmp/w8/gone"
 run_case remove 'folder deleted by hand' gone
-report 'compose -p bagheera-wt-gone down -v --remove-orphans compose -p bagheera-e2e-gone down -v --remove-orphans' \
+report 'compose -p bagheera-wt-gone stop compose -p bagheera-e2e-gone stop compose -p bagheera-wt-gone down -v --remove-orphans compose -p bagheera-e2e-gone down -v --remove-orphans' \
   "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'its stack is still dropped'
 if git -C "$tmp/main" worktree list | grep -q gone; then report removed listed 'its worktree entry is removed'; else report removed removed 'its worktree entry is removed'; fi
 
