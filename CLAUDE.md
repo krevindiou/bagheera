@@ -69,7 +69,7 @@ Before the first edit of a new feature or fix, create a branch from the remote's
 
 ## Before pushing
 
-Commit and push as you go without asking, never on `main` and never with force: `.claude/hooks/guard-bash.sh` refuses a commit on `main`, a push to `main` and a force-push.
+Commit as you go without asking, never on `main`. Push without asking once every step below passes, never to `main` and never with force: `.claude/hooks/guard-bash.sh` refuses a commit on `main`, a push to `main` and a force-push.
 
 Run these in order on the whole branch; if any fail, fix and re-run before moving to the next. Do not push until every step passes:
 
