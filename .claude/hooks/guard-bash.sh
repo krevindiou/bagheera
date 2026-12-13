@@ -14,7 +14,7 @@ cmd=${cmd//"$bs_newline"/ }
 # or a server-side protection would catch those.
 word="(\"[^\"]*\"|'[^']*'|[^[:space:]\"';&|])+"
 separator=$'[;&|(){`\n]'
-start="(^|${separator}|(^|[[:space:];])(then|do|else|!)[[:space:]])[[:space:]]*"
+start="(^|${separator}|(^|[[:space:];])(if|elif|then|do|else|while|until|!)[[:space:]])[[:space:]]*"
 wrapper="[A-Za-z_][A-Za-z0-9_]*=(${word})?|env|command|time|nohup|sudo|rtk|proxy|timeout([[:space:]]+-[^[:space:]]+)*[[:space:]]+[0-9]+[smhd]?"
 prefix="((${wrapper})[[:space:]]+)*"
 end=$'([[:space:];&|(){}<>`]|$)'
