@@ -23,6 +23,7 @@ export default {
       previous: 'Précédent',
       next: 'Suivant',
       goTo: 'Aller à la page {page}',
+      pageSize: 'Par page',
     },
   },
   chartRange: {

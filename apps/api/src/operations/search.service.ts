@@ -4,7 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Redis as IORedis } from 'ioredis';
 import { ilikeContains } from '../common/like-pattern.js';
 import { toMinorUnits } from '../common/money.js';
-import { PAGE_SIZE } from '../common/pagination.js';
+import { PAGE_SIZE, type PageSize } from '../common/pagination.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { operation } from '../db/schema/index.js';
 import { MemberId, AccountId } from '../security/ids.js';
@@ -61,12 +61,17 @@ export class OperationSearchService {
   }
 
   // Runs a fresh search and remembers the criteria for this member+account.
-  async search(memberId: MemberId, dto: SearchOperationsDto, page: number) {
+  async search(
+    memberId: MemberId,
+    dto: SearchOperationsDto,
+    page: number,
+    pageSize: PageSize = PAGE_SIZE,
+  ) {
     await this.ownership.requireOwnedAccount(dto.accountId as AccountId, memberId);
 
     const { accountId, ...criteria } = dto;
     // Run first so criteria that make the query fail are never stored.
-    const result = await this.run(accountId, criteria, page);
+    const result = await this.run(accountId, criteria, page, pageSize);
     await this.remember(memberId, accountId, criteria);
     return result;
   }
@@ -74,11 +79,16 @@ export class OperationSearchService {
   // Re-runs the last remembered search (empty criteria if none stored yet).
   // Exposes the criteria and whether any is set, so the frontend can
   // restore the search panel's open/hydrated state on mount.
-  async recallAndRun(memberId: MemberId, accountId: string, page: number) {
+  async recallAndRun(
+    memberId: MemberId,
+    accountId: string,
+    page: number,
+    pageSize: PageSize = PAGE_SIZE,
+  ) {
     await this.ownership.requireOwnedAccount(accountId as AccountId, memberId);
 
     const criteria = await this.recall(memberId, accountId);
-    const result = await this.run(accountId, criteria, page);
+    const result = await this.run(accountId, criteria, page, pageSize);
     return {
       ...result,
       criteria,
@@ -86,7 +96,12 @@ export class OperationSearchService {
     };
   }
 
-  private async run(accountId: string, criteria: SearchCriteria, page: number) {
+  private async run(
+    accountId: string,
+    criteria: SearchCriteria,
+    page: number,
+    pageSize: PageSize,
+  ) {
     const conditions = [eq(operation.accountId, accountId)];
 
     if (criteria.type) {
@@ -138,14 +153,14 @@ export class OperationSearchService {
         sql`${operation.createdAt} desc nulls last`,
         sql`${operation.id} desc nulls last`,
       )
-      .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE);
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
 
     const [{ total }] = await this.db
       .select({ total: sql<number>`count(*)::int` })
       .from(operation)
       .where(where);
 
-    return { items: rows, total, page, pageSize: PAGE_SIZE };
+    return { items: rows, total, page, pageSize };
   }
 }

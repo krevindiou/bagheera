@@ -9,6 +9,7 @@ import {
   MAX_VALUE_DATE,
   MIN_VALUE_DATE,
   PAGE_SIZE,
+  PAGE_SIZE_OPTIONS,
   PAYMENT_METHOD_ID,
   SUPPORTED_LOCALES,
   TRANSFER_PAYMENT_METHOD_IDS,
@@ -61,6 +62,10 @@ describe('FIELD_LIMITS', () => {
 describe('PAGE_SIZE', () => {
   it('is a positive integer', () => {
     expect(Number.isInteger(PAGE_SIZE) && PAGE_SIZE > 0).toBe(true);
+  });
+
+  it('is the smallest of the pickable sizes', () => {
+    expect(PAGE_SIZE).toBe(Math.min(...PAGE_SIZE_OPTIONS));
   });
 });
 

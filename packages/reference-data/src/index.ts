@@ -66,8 +66,11 @@ export const IMPORT_LIMITS = {
   MAX_RECORDED_OPERATIONS: 10_000,
 } as const;
 
-// Page size of the paginated lists, shared so the web's placeholder matches.
-export const PAGE_SIZE = 20;
+// Page sizes a member can pick for the paginated lists; PAGE_SIZE is the
+// default, shared so the web's placeholder matches.
+export const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
+export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
+export const PAGE_SIZE: PageSize = 20;
 
 // Caps on member-submitted fields, shared by the API's column widths, its
 // DTOs and the web forms. Text caps are character counts; changing one

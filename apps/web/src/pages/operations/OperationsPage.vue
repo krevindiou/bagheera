@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { PAGE_SIZE_OPTIONS } from '@bagheera/reference-data';
 import { apiClient } from '../../api/client';
 import { invalidateAccountData, queryKeys } from '../../api/queryKeys';
 import { unwrap } from '../../api/unwrap';
@@ -50,6 +51,7 @@ const editingOperation = ref<Operation | null>(null);
 const { selectedIds, selectedIdList, toggleSelected, toggleAll, allSelectState } = useSelection();
 const {
   page,
+  setPageSize,
   list,
   isError: operationsError,
   isPending: operationsPending,
@@ -456,7 +458,9 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
           :total="list.total"
           :page-size="list.pageSize"
           :count-label="$t('operations.count', list.total)"
+          :page-size-options="PAGE_SIZE_OPTIONS"
           @update:page="page = $event"
+          @update:page-size="setPageSize"
         />
       </ListState>
 

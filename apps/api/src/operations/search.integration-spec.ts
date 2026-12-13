@@ -1,6 +1,8 @@
 import type { EntryType } from '@bagheera/reference-data';
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
+import { toMinorUnits } from '../common/money.js';
+import { operation } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -121,6 +123,34 @@ describe('operations search', () => {
     };
     expect(afterClearBody.active).toBe(false);
     expect(afterClearBody.total).toBe(2);
+  });
+
+  it('pages by the requested pageSize and rejects one outside the options', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const { accountId } = await createAccount(mutate);
+    await getDb(app)
+      .insert(operation)
+      .values(
+        Array.from({ length: 21 }, (_, i) => ({
+          accountId,
+          thirdParty: `Shop ${i}`,
+          debit: toMinorUnits(1),
+          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        })),
+      );
+
+    const byDefault = await agent.get(`/operations?accountId=${accountId}`).expect(200);
+    expect(byDefault.body).toMatchObject({ total: 21, pageSize: 20 });
+    expect((byDefault.body as SearchResult).items).toHaveLength(20);
+
+    const wide = await agent.get(`/operations?accountId=${accountId}&pageSize=50`).expect(200);
+    expect(wide.body).toMatchObject({ total: 21, pageSize: 50 });
+    expect((wide.body as SearchResult).items).toHaveLength(21);
+
+    const searched = await mutate('post', '/operations/search?page=2&pageSize=20', { accountId });
+    expect((searched.body as SearchResult).items).toHaveLength(1);
+
+    await agent.get(`/operations?accountId=${accountId}&pageSize=30`).expect(400);
   });
 
   it('rejects a NUL character in a criterion and keeps listing the account', async () => {

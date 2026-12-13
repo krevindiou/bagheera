@@ -19,11 +19,13 @@ export const queryKeys = {
   },
   operations: {
     all: (accountId: string) => ['operations', accountId] as const,
-    page: (accountId: string, page: number) => ['operations', accountId, page] as const,
+    page: (accountId: string, page: number, pageSize: number) =>
+      ['operations', accountId, page, pageSize] as const,
   },
   schedulers: {
     all: (accountId: string) => ['schedulers', accountId] as const,
-    page: (accountId: string, page: number) => ['schedulers', accountId, page] as const,
+    page: (accountId: string, page: number, pageSize: number) =>
+      ['schedulers', accountId, page, pageSize] as const,
   },
 
   webauthnCredentials: ['webauthn-credentials'] as const,

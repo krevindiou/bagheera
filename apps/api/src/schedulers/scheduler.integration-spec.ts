@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq } from 'drizzle-orm';
+import { toMinorUnits } from '../common/money.js';
 import { operation, scheduler, securityEvent } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { MEMBER_SCHEDULER_READ_LIMIT } from '../security/rate-limit.constants.js';
@@ -202,6 +203,33 @@ describe('schedulers', () => {
 
       const { agent: attackerAgent } = await seedSignedInMember(app);
       await attackerAgent.get(`/schedulers?accountId=${accountId}&page=1`).expect(404);
+    });
+
+    it('pages by the requested pageSize and rejects one outside the options', async () => {
+      const { agent, mutate } = await seedSignedInMember(app);
+      const accountId = await createAccount(mutate, await createBank(mutate));
+      await getDb(app)
+        .insert(scheduler)
+        .values(
+          Array.from({ length: 21 }, () => ({
+            accountId,
+            thirdParty: 'Rent',
+            debit: toMinorUnits(50),
+            paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+            valueDate: '2099-01-01',
+            frequencyValue: 1,
+          })),
+        );
+
+      const byDefault = await agent.get(`/schedulers?accountId=${accountId}`).expect(200);
+      expect(byDefault.body).toMatchObject({ total: 21, pageSize: 20 });
+      expect((byDefault.body as { items: object[] }).items).toHaveLength(20);
+
+      const wide = await agent.get(`/schedulers?accountId=${accountId}&pageSize=100`).expect(200);
+      expect(wide.body).toMatchObject({ total: 21, pageSize: 100 });
+      expect((wide.body as { items: object[] }).items).toHaveLength(21);
+
+      await agent.get(`/schedulers?accountId=${accountId}&pageSize=0`).expect(400);
     });
 
     it('limits reads per member without drawing on the write budget', async () => {

@@ -3,13 +3,14 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import { PAGE_SIZE } from '@bagheera/reference-data';
+import { PAGE_SIZE_OPTIONS } from '@bagheera/reference-data';
 import { apiClient } from '../../api/client';
 import { invalidateAccountData, queryKeys } from '../../api/queryKeys';
 import { unwrap } from '../../api/unwrap';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { usePageQuery } from '../../composables/usePageQuery';
+import { usePageSize } from '../../composables/usePageSize';
 import { useStepBackToLastPage } from '../../composables/useStepBackToLastPage';
 import {
   useAccountsQuery,
@@ -36,6 +37,7 @@ const accountId = computed(() => route.params.accountId as string);
 const queryClient = useQueryClient();
 
 const page = usePageQuery();
+const { pageSize, setPageSize } = usePageSize(page);
 watch(accountId, () => {
   page.value = 1;
 });
@@ -56,11 +58,11 @@ usePageTitle(
 );
 
 const schedulersQuery = useQuery({
-  queryKey: computed(() => queryKeys.schedulers.page(accountId.value, page.value)),
+  queryKey: computed(() => queryKeys.schedulers.page(accountId.value, page.value, pageSize.value)),
   queryFn: async () =>
     unwrap(
       await apiClient.GET('/schedulers', {
-        params: { query: { accountId: accountId.value, page: page.value } },
+        params: { query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value } },
       }),
     ),
   // The scheduler sweep advances each next date with no client-side event.
@@ -73,7 +75,7 @@ const schedulersQuery = useQuery({
 });
 useStepBackToLastPage(page, () => schedulersQuery.data.value);
 const list = computed(
-  () => schedulersQuery.data.value ?? { items: [], total: 0, page: 1, pageSize: PAGE_SIZE },
+  () => schedulersQuery.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
 );
 const isError = computed(() => schedulersQuery.isError.value);
 const isPending = computed(() => schedulersQuery.isPending.value);
@@ -274,7 +276,9 @@ async function onSaved() {
         :total="list.total"
         :page-size="list.pageSize"
         :count-label="$t('schedulers.count', list.total)"
+        :page-size-options="PAGE_SIZE_OPTIONS"
         @update:page="page = $event"
+        @update:page-size="setPageSize"
       />
     </ListState>
 

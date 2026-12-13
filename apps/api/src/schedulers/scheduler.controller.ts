@@ -31,9 +31,9 @@ export class SchedulerController {
   list(
     @CurrentMember() memberId: MemberId,
     @Query('accountId', ParseUuidV7Pipe) accountId: string,
-    @Query() { page }: PageQueryDto,
+    @Query() { page, pageSize }: PageQueryDto,
   ): Promise<SchedulerListDto> {
-    return this.schedulers.list(memberId, accountId, page);
+    return this.schedulers.list(memberId, accountId, page, pageSize);
   }
 
   @Post()

@@ -379,15 +379,30 @@ describe('SchedulersPage', () => {
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-      params: { query: { accountId: ACCOUNT_ID, page: 2 } },
+      params: { query: { accountId: ACCOUNT_ID, page: 2, pageSize: 20 } },
     });
 
     await prev.trigger('click');
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-      params: { query: { accountId: ACCOUNT_ID, page: 1 } },
+      params: { query: { accountId: ACCOUNT_ID, page: 1, pageSize: 20 } },
     });
+  });
+
+  it('re-queries with the picked page size and remembers it', async () => {
+    mockGet({ schedulers: { items: [scheduler()], total: 45, page: 1, pageSize: 20 } });
+    wrapper = mount(SchedulersPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await wrapper.get('nav.pager select').setValue('50');
+    await flushPromises();
+
+    expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
+      params: { query: { accountId: ACCOUNT_ID, page: 1, pageSize: 50 } },
+    });
+    expect(localStorage.getItem('bagheera.pageSize')).toBe('50');
+    localStorage.clear();
   });
 
   it('starts from the ?page= query param', async () => {
@@ -401,7 +416,7 @@ describe('SchedulersPage', () => {
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-      params: { query: { accountId: ACCOUNT_ID, page: 3 } },
+      params: { query: { accountId: ACCOUNT_ID, page: 3, pageSize: 20 } },
     });
   });
 
@@ -452,7 +467,7 @@ describe('SchedulersPage', () => {
       await flushPromises();
 
       expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-        params: { query: { accountId: ACCOUNT_ID, page: 1 } },
+        params: { query: { accountId: ACCOUNT_ID, page: 1, pageSize: 20 } },
       });
     },
   );
@@ -506,14 +521,14 @@ describe('SchedulersPage', () => {
     await next.trigger('click');
     await flushPromises();
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-      params: { query: { accountId: ACCOUNT_ID, page: 2 } },
+      params: { query: { accountId: ACCOUNT_ID, page: 2, pageSize: 20 } },
     });
 
     await router.push({ name: 'schedulers', params: { accountId: ACCOUNT_ID_2 } });
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
-      params: { query: { accountId: ACCOUNT_ID_2, page: 1 } },
+      params: { query: { accountId: ACCOUNT_ID_2, page: 1, pageSize: 20 } },
     });
   });
 
