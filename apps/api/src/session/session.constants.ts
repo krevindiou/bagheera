@@ -4,8 +4,15 @@ export const VALKEY_CLIENT = Symbol('VALKEY_CLIENT');
 // Secure, Path=/ and has no Domain — so a sibling subdomain can't plant a
 // session or CSRF cookie of its own (cookie tossing) by setting one for the
 // parent domain.
-export const SESSION_COOKIE_NAME = '__Host-bagheera.sid';
-export const CSRF_COOKIE_NAME = '__Host-bagheera.csrf';
+//
+// Browsers share cookies between the ports of one host, so development stacks side by side on
+// localhost (git worktrees, see CLAUDE.md) would sign each other out: `COOKIE_NAME_SUFFIX` gives
+// each stack's cookies names of its own. Unset, as in production, the names are the plain ones.
+const COOKIE_NAME_SUFFIX = process.env.COOKIE_NAME_SUFFIX
+  ? `-${process.env.COOKIE_NAME_SUFFIX}`
+  : '';
+export const SESSION_COOKIE_NAME = `__Host-bagheera${COOKIE_NAME_SUFFIX}.sid`;
+export const CSRF_COOKIE_NAME = `__Host-bagheera${COOKIE_NAME_SUFFIX}.csrf`;
 
 /** Key prefix connect-redis stores sessions under (`sess:<sid>`). */
 export const SESSION_KEY_PREFIX = 'sess:';
