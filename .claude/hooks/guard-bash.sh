@@ -50,6 +50,7 @@ branch() {
   for target in "^[[:space:]]*cd[[:space:]]+(${word})" "git[[:space:]]+-C[[:space:]]+(${word})[[:space:]]+$1"; do
     if [[ $cmd =~ $target ]]; then
       path=${BASH_REMATCH[1]//[\"\']/}
+      path=${path/#\~/$HOME}
       [[ $path == /* ]] && dir=$path || dir=$dir/$path
     fi
   done
