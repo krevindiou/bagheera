@@ -1,16 +1,14 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { PAGE_SIZE } from '@bagheera/reference-data';
 import { apiClient } from '../api/client';
 import { queryKeys } from '../api/queryKeys';
 import { unwrap } from '../api/unwrap';
 import type { SearchCriteria } from '../domain/referenceData';
 import { usePageQuery } from './usePageQuery';
+import { usePageSize } from './usePageSize';
 import { useStepBackToLastPage } from './useStepBackToLastPage';
 import { useToast } from './useToast';
-
-const EMPTY_PAGE = { items: [], total: 0, page: 1, pageSize: PAGE_SIZE };
 
 /**
  * An account's operations list, the search the server remembers for it
@@ -32,6 +30,7 @@ export function useOperationSearch(accountId: Ref<string>) {
   const queryClient = useQueryClient();
 
   const page = usePageQuery();
+  const { pageSize, setPageSize } = usePageSize(page);
   const panelOpen = ref(false);
   // What the panel's fields are hydrated with when it opens: the recalled
   // criteria on restore, or the last submitted ones after a search.
@@ -51,19 +50,19 @@ export function useOperationSearch(accountId: Ref<string>) {
   });
 
   const query = useQuery({
-    queryKey: computed(() => queryKeys.operations.page(accountId.value, page.value)),
+    queryKey: computed(() => queryKeys.operations.page(accountId.value, page.value, pageSize.value)),
     queryFn: async () => {
       const own = applied.value?.accountId === accountId.value ? applied.value.criteria : null;
       if (!own) {
         return unwrap(
           await apiClient.GET('/operations', {
-            params: { query: { accountId: accountId.value, page: page.value } },
+            params: { query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value } },
           }),
         );
       }
       const data = unwrap(
         await apiClient.POST('/operations/search', {
-          params: { query: { page: page.value } },
+          params: { query: { page: page.value, pageSize: pageSize.value } },
           body: { accountId: accountId.value, ...own },
         }),
       );
@@ -81,7 +80,10 @@ export function useOperationSearch(accountId: Ref<string>) {
 
   useStepBackToLastPage(page, () => query.data.value);
 
-  const list = computed(() => query.data.value ?? EMPTY_PAGE);
+  const list = computed(
+    () =>
+      query.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
+  );
   const isError = computed(() => query.isError.value);
   const isPending = computed(() => query.isPending.value);
   const isActive = computed(() => query.data.value?.active ?? false);
@@ -103,7 +105,7 @@ export function useOperationSearch(accountId: Ref<string>) {
     mutationFn: async (submitted: SearchCriteria) =>
       unwrap(
         await apiClient.POST('/operations/search', {
-          params: { query: { page: 1 } },
+          params: { query: { page: 1, pageSize: pageSize.value } },
           body: { accountId: accountId.value, ...submitted },
         }),
       ),
@@ -113,7 +115,7 @@ export function useOperationSearch(accountId: Ref<string>) {
       applied.value = { accountId: accountId.value, criteria: submitted };
       page.value = 1;
       // The search's first page, cached as the active search it now is.
-      queryClient.setQueryData(queryKeys.operations.page(accountId.value, 1), {
+      queryClient.setQueryData(queryKeys.operations.page(accountId.value, 1, pageSize.value), {
         ...data,
         active: true,
         criteria: submitted,
@@ -145,6 +147,7 @@ export function useOperationSearch(accountId: Ref<string>) {
 
   return {
     page,
+    setPageSize,
     list,
     isError,
     isPending,

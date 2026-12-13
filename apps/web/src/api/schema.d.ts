@@ -1835,6 +1835,7 @@ export interface operations {
         parameters: {
             query: {
                 accountId: string;
+                pageSize?: 20 | 50 | 100;
                 page: number;
             };
             header?: never;
@@ -1949,6 +1950,7 @@ export interface operations {
         parameters: {
             query: {
                 accountId: string;
+                pageSize?: 20 | 50 | 100;
                 page: number;
             };
             header?: never;
@@ -2087,6 +2089,7 @@ export interface operations {
     OperationSearchController_run: {
         parameters: {
             query: {
+                pageSize?: 20 | 50 | 100;
                 page: number;
             };
             header?: never;

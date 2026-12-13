@@ -37,6 +37,36 @@ describe('PagerNav', () => {
     ).toEqual(['Previous', '1', '2', '3', 'Next']);
   });
 
+  describe('rows-per-page picker', () => {
+    function mountWithSizes(total: number) {
+      return mount(PagerNav, {
+        ...withGlobalPlugins(),
+        props: { page: 1, total, pageSize: 20, countLabel: '', pageSizeOptions: [20, 50, 100] },
+      });
+    }
+
+    it('shows a labelled picker once there is more than the smallest size', () => {
+      const select = mountWithSizes(21).get('label.pager-size select');
+      expect(select.element.closest('label')?.textContent).toContain('Per page');
+      expect(select.findAll('option').map((o) => o.text())).toEqual(['20', '50', '100']);
+      expect((select.element as HTMLSelectElement).value).toBe('20');
+    });
+
+    it('hides it when every row fits the smallest size', () => {
+      expect(mountWithSizes(20).find('select').exists()).toBe(false);
+    });
+
+    it('hides it without options', () => {
+      expect(mountPager(1, 500).find('select').exists()).toBe(false);
+    });
+
+    it('emits update:pageSize with the picked size', async () => {
+      const wrapper = mountWithSizes(45);
+      await wrapper.get('select').setValue('50');
+      expect(wrapper.emitted('update:pageSize')).toEqual([[50]]);
+    });
+  });
+
   it('keeps a single page when the list is empty', () => {
     expect(pageButtons(mountPager(1, 0)).map((b) => b.number)).toEqual(['1']);
   });

@@ -23,9 +23,9 @@ export class OperationSearchController {
   run(
     @CurrentMember() memberId: MemberId,
     @Body() dto: SearchOperationsDto,
-    @Query() { page }: PageQueryDto,
+    @Query() { page, pageSize }: PageQueryDto,
   ): Promise<OperationListDto> {
-    return this.search.search(memberId, dto, page);
+    return this.search.search(memberId, dto, page, pageSize);
   }
 
   @Delete()

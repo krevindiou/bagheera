@@ -68,7 +68,7 @@ describe('useOperationSearch', () => {
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith('/operations', {
-      params: { query: { accountId: 'acc-1', page: 1 } },
+      params: { query: { accountId: 'acc-1', page: 1, pageSize: 20 } },
     });
     expect(search.list.value.total).toBe(3);
     expect(search.isActive.value).toBe(false);
@@ -116,7 +116,7 @@ describe('useOperationSearch', () => {
     await flushPromises();
 
     expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
-      params: { query: { page: 1 } },
+      params: { query: { page: 1, pageSize: 20 } },
       body: { accountId: 'acc-1', thirdParty: 'Landlord' },
     });
     expect(search.page.value).toBe(1);
@@ -147,7 +147,7 @@ describe('useOperationSearch', () => {
 
     expect(apiClient.GET).not.toHaveBeenCalled();
     expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
-      params: { query: { page: 2 } },
+      params: { query: { page: 2, pageSize: 20 } },
       body: { accountId: 'acc-1', thirdParty: 'Mine' },
     });
     expect(search.list.value.items).toEqual([{ id: 'op-p2' }]);
@@ -164,7 +164,7 @@ describe('useOperationSearch', () => {
     await flushPromises();
 
     expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
-      params: { query: { page: 2 } },
+      params: { query: { page: 2, pageSize: 20 } },
       body: { accountId: 'acc-1', thirdParty: 'Foo' },
     });
     expect(search.list.value.items).toEqual([{ id: 'op-2' }]);
@@ -184,7 +184,7 @@ describe('useOperationSearch', () => {
 
     expect(apiClient.POST).not.toHaveBeenCalled();
     expect(apiClient.GET).toHaveBeenLastCalledWith('/operations', {
-      params: { query: { accountId: 'acc-1', page: 2 } },
+      params: { query: { accountId: 'acc-1', page: 2, pageSize: 20 } },
     });
   });
 
@@ -322,7 +322,7 @@ describe('useOperationSearch', () => {
 
     expect(search.page.value).toBe(1);
     expect(apiClient.GET).toHaveBeenLastCalledWith('/operations', {
-      params: { query: { accountId: 'acc-2', page: 1 } },
+      params: { query: { accountId: 'acc-2', page: 1, pageSize: 20 } },
     });
     expect(search.panelOpen.value).toBe(false);
     expect(search.criteria.value).toEqual({ thirdParty: 'Bar' });
@@ -368,7 +368,7 @@ describe('useOperationSearch', () => {
 
     expect(search.page.value).toBe(3);
     expect(apiClient.GET).toHaveBeenCalledWith('/operations', {
-      params: { query: { accountId: 'acc-1', page: 3 } },
+      params: { query: { accountId: 'acc-1', page: 3, pageSize: 20 } },
     });
   });
 

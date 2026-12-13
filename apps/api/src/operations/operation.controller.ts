@@ -33,9 +33,9 @@ export class OperationController {
   list(
     @CurrentMember() memberId: MemberId,
     @Query('accountId', ParseUuidV7Pipe) accountId: string,
-    @Query() { page }: PageQueryDto,
+    @Query() { page, pageSize }: PageQueryDto,
   ): Promise<OperationSearchRecallDto> {
-    return this.search.recallAndRun(memberId, accountId, page);
+    return this.search.recallAndRun(memberId, accountId, page, pageSize);
   }
 
   @Post()

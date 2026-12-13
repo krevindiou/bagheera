@@ -23,8 +23,8 @@ describe('queryKeys', () => {
     // TanStack invalidateQueries matches by prefix — if `.all` ever drifted
     // out of sync with the fuller key, invalidating "every page/range"
     // would silently stop reaching what's actually cached.
-    expect(queryKeys.operations.page('a1', 2).slice(0, 2)).toEqual(queryKeys.operations.all('a1'));
-    expect(queryKeys.schedulers.page('a1', 2).slice(0, 2)).toEqual(queryKeys.schedulers.all('a1'));
+    expect(queryKeys.operations.page('a1', 2, 20).slice(0, 2)).toEqual(queryKeys.operations.all('a1'));
+    expect(queryKeys.schedulers.page('a1', 2, 20).slice(0, 2)).toEqual(queryKeys.schedulers.all('a1'));
     expect(queryKeys.chart.range('a1', '24').slice(0, 2)).toEqual(queryKeys.chart.all('a1'));
     expect(queryKeys.dashboard.range('24').slice(0, 1)).toEqual(queryKeys.dashboard.all);
     expect(queryKeys.reportSeries('r1').slice(0, 1)).toEqual(queryKeys.reportSeriesAll);

@@ -24,6 +24,7 @@ export default {
       previous: 'Previous',
       next: 'Next',
       goTo: 'Go to page {page}',
+      pageSize: 'Per page',
     },
   },
   chartRange: {

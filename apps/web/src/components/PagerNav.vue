@@ -5,9 +5,17 @@ import { pagerItems } from './pagerItems';
 // The item count (`countLabel`, already worded by the parent), then Previous,
 // the page numbers (a window around the current page, with gaps), Next, for a
 // server-paginated list. `page` is the page currently shown; `update:page`
-// asks the parent to load another one.
-const props = defineProps<{ page: number; total: number; pageSize: number; countLabel: string }>();
-const emit = defineEmits<{ 'update:page': [page: number] }>();
+// asks the parent to load another one. Given `pageSizeOptions`, a rows-per-page
+// picker shows once there is more than the smallest size to page through, and
+// `update:pageSize` asks the parent to switch.
+const props = defineProps<{
+  page: number;
+  total: number;
+  pageSize: number;
+  countLabel: string;
+  pageSizeOptions?: readonly number[];
+}>();
+const emit = defineEmits<{ 'update:page': [page: number]; 'update:pageSize': [size: number] }>();
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)));
 const items = computed(() => pagerItems(props.page, pageCount.value));
@@ -48,6 +56,19 @@ watch(
   >
     <span class="pager-status">{{ countLabel }}</span>
     <div class="pager-buttons d-flex flex-wrap justify-content-end gap-2">
+      <label
+        v-if="pageSizeOptions && total > Math.min(...pageSizeOptions)"
+        class="pager-size d-flex align-items-center gap-2"
+      >
+        {{ $t('common.pager.pageSize') }}
+        <select
+          class="form-select form-select-sm w-auto"
+          :value="pageSize"
+          @change="emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))"
+        >
+          <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }}</option>
+        </select>
+      </label>
       <button
         type="button"
         class="btn btn-sm btn-outline-secondary"
@@ -92,6 +113,11 @@ watch(
   align-self: center;
   min-width: 16px;
   text-align: center;
+  color: var(--text-faint);
+}
+
+.pager-size {
+  font-size: 13px;
   color: var(--text-faint);
 }
 

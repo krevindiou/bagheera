@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { count, desc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { PAGE_SIZE } from '../common/pagination.js';
+import { PAGE_SIZE, type PageSize } from '../common/pagination.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import {
   accountCannotBeChanged,
@@ -51,7 +51,7 @@ export class SchedulerService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(memberId: MemberId, accountId: string, page: number) {
+  async list(memberId: MemberId, accountId: string, page: number, pageSize: PageSize = PAGE_SIZE) {
     await this.ownership.requireOwnedAccount(accountId as AccountId, memberId);
 
     const rows = await this.db
@@ -59,15 +59,15 @@ export class SchedulerService {
       .from(scheduler)
       .where(eq(scheduler.accountId, accountId))
       .orderBy(desc(scheduler.createdAt), desc(scheduler.id))
-      .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE);
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
 
     const [{ total }] = await this.db
       .select({ total: count() })
       .from(scheduler)
       .where(eq(scheduler.accountId, accountId));
 
-    return { items: rows.map(toSchedulerResponse), total, page, pageSize: PAGE_SIZE };
+    return { items: rows.map(toSchedulerResponse), total, page, pageSize };
   }
 
   async create(memberId: MemberId, dto: CreateSchedulerDto) {
