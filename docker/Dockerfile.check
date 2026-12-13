@@ -6,10 +6,11 @@
 # Same digest as Dockerfile.api's base; Renovate keeps both current.
 FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 # GNU coreutils for `realpath --relative-to`, bash + jq + git for
-# .claude/hooks/test.sh (alpine's busybox has none of them); shellcheck for
-# check:shellcheck (0.11.0 on this Alpine: CI's lint job installs the same
-# version, see .github/workflows/ci.yml, so move both together).
-RUN apk add --no-cache bash coreutils git jq shellcheck
+# .claude/hooks/test.sh (alpine's busybox has none of them); make for
+# scripts/worktree-env.test.sh; shellcheck for check:shellcheck (0.11.0 on
+# this Alpine: CI's lint job installs the same version, see
+# .github/workflows/ci.yml, so move both together).
+RUN apk add --no-cache bash coreutils git jq make shellcheck
 # Node 25+ no longer bundles corepack. Installed from a lockfile (integrity
 # hashes) rather than `npm install -g`, so the version is pinned by hash.
 COPY docker/corepack/package.json docker/corepack/package-lock.json /opt/corepack/
