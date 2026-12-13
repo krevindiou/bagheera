@@ -74,6 +74,7 @@ unsafe_push() {
         [[ -z $remote ]] && { remote=$arg; continue; }
         refs=1
         dst=${arg##*:}
+        [[ $dst == *'*'* ]] && return 0 # a pattern like refs/heads/* matches main too
         dst=${dst#refs/}
         [[ ${dst#heads/} == main ]] && return 0
         [[ $arg == HEAD || $arg == @ ]] && [[ $(branch push) == main ]] && return 0
