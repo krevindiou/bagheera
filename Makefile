@@ -20,6 +20,9 @@ WT := $(shell scripts/worktree-slug.sh '$(notdir $(CURDIR))')
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
 # `make up` then fails on a port already allocated; pass SLOT=<1-90> to pick another.
 SLOT ?= $(shell printf %s '$(WT)' | cksum | awk '{print $$1 % 90 + 1}')
+ifeq ($(filter $(SLOT),$(shell seq 1 90)),)
+$(error SLOT must be a number from 1 to 90, got '$(SLOT)')
+endif
 # `wt` keeps it apart from the e2e projects, bagheera-e2e-<name>: no worktree name can make one equal the other.
 export COMPOSE_PROJECT_NAME := bagheera-wt-$(WT)
 export API_PORT := $(shell echo $$((3000 + $(SLOT))))
@@ -42,11 +45,13 @@ help: ## Show this help
 # The checks are the root package.json `check:*` scripts, the same ones CI's
 # lint job runs by name; the `check` compose service has the whole workspace
 # installed. `make check-<name>` runs a single one, e.g. `make check-knip`.
+# --build: the image is otherwise reused as is, so a change to docker/Dockerfile.check (a new tool a check needs)
+# would not reach a checkout that built it before; from the layer cache it costs a second.
 check: ## Run every root check:* script (lint, format, types, specs, hooks, audit, dedupe, knip)
-	$(COMPOSE) run --rm check pnpm run check
+	$(COMPOSE) run --rm --build check pnpm run check
 
 check-%:
-	$(COMPOSE) run --rm check pnpm run check:$*
+	$(COMPOSE) run --rm --build check pnpm run check:$*
 
 # Order matters: format and lint rewrite files, check then verifies them.
 prepush: format lint check build test-unit ## Everything CLAUDE.md asks before a push, except tests-in-sync and the security-review skill
