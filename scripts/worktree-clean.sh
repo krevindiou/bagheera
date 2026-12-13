@@ -9,7 +9,7 @@ force=${2:-}
 [[ -n $name ]] || { echo 'Usage: make worktree-clean WORKTREE=<directory name> [FORCE=1]' >&2; exit 1; }
 
 # The directory name as the Makefile's `slug` turns it into a Compose project name.
-slug=$(printf %s "$name" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_-' '-')
+slug=$(printf %s "$name" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-')
 
 mapfile -t matches < <(git worktree list --porcelain | awk -v n="$name" '/^worktree /{p=substr($0,10); b=p; sub(".*/","",b); if (b==n) print p}')
 [[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name." >&2; exit 1; }
