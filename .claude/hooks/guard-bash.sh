@@ -65,7 +65,8 @@ unsafe_push() {
   for arg in "$@"; do
     [[ -n $skip ]] && { skip=; continue; }
     case $arg in
-      --force* | --mirror | --all | --branches | +*) return 0 ;;
+      # git takes an unambiguous prefix: --mir is --mirror, --al --all, --b --branches.
+      --force* | --m* | --al* | --b* | +*) return 0 ;;
       -o | --push-option | --receive-pack | --exec) skip=1 ;;
       --*) ;;
       -*f*) return 0 ;;
@@ -90,8 +91,8 @@ if [[ $code =~ $git_commit ]] && [[ $(branch commit) == main ]]; then
   exit 2
 fi
 
-# Redirections (2>&1, >log, 2>/dev/null) are not push arguments.
-redirect='[0-9]*[<>]+&?[[:blank:]]*[^[:space:];&|()<>]*'
+# Redirections (2>&1, >log, &>/dev/null, >|log) are not push arguments.
+redirect='&?[0-9]*[<>]+[&|]?[[:blank:]]*[^[:space:];&|()<>]*'
 rest=$code
 while [[ $rest =~ $redirect ]]; do rest=${rest/"${BASH_REMATCH[0]}"/ }; done
 while [[ $rest =~ $git_push ]]; do
