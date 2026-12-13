@@ -41,6 +41,8 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - run: pnpm run check:hooks
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      - run: pnpm run check:worktree-clean
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       # The runner's own ShellCheck drifts with the image, and older versions
       # report findings newer ones don't: put a pinned one first on PATH, the
       # binary of the digest-pinned official image. Keep its version on the one

@@ -78,7 +78,7 @@ up test-e2e: apps/api/.env
 # packages/*/dist is gitignored and the api imports it: a fresh checkout or worktree has none, and
 # without it the api never compiles. Built once; later edits to packages/*/src are a manual rebuild (CLAUDE.md).
 packages/money/dist:
-	$(COMPOSE) run --rm --no-deps --workdir /app api pnpm --filter 'api^...' build
+	$(COMPOSE) run --rm --no-deps --workdir /app api pnpm --filter 'api^...' build || { rm -rf packages/*/dist; exit 1; }
 
 up: packages/money/dist
 
@@ -95,23 +95,7 @@ urls: ## Print this checkout's local URLs
 
 # Run from another checkout (usually the main one): a worktree cannot remove the directory it runs in.
 worktree-clean: ## Remove a worktree, its stack and volumes: make worktree-clean WORKTREE=<directory name> [FORCE=1]
-	@test -n '$(WORKTREE)' || { echo 'Usage: make worktree-clean WORKTREE=<directory name> [FORCE=1]' >&2; exit 1; }
-	@set -e; \
-	dir=$$(git worktree list --porcelain | awk -v n='$(WORKTREE)' '/^worktree /{p=substr($$0,10); b=p; sub(".*/","",b); if (b==n) {print p; exit}}'); \
-	test -n "$$dir" || { echo 'No worktree named $(WORKTREE).' >&2; exit 1; }; \
-	test "$$dir" != '$(CURDIR)' || { echo 'Run it from another checkout.' >&2; exit 1; }; \
-	branch=$$(git -C "$$dir" branch --show-current); \
-	merged=; \
-	head=$$(git -C "$$dir" rev-parse HEAD); \
-	if [ -n "$$branch" ] && [ "$$(gh pr view "$$branch" --json state,headRefOid -q '.state + " " + .headRefOid' 2>/dev/null)" = "MERGED $$head" ]; then merged=1; fi; \
-	if [ -z '$(FORCE)' ]; then \
-		test -z "$$(git -C "$$dir" status --porcelain)" || { echo "Uncommitted changes in $$dir (FORCE=1 discards them)." >&2; exit 1; }; \
-		[ -n "$$merged" ] || test -z "$$(git -C "$$dir" log --oneline HEAD --not --remotes | head -n 1)" || { echo "Commits of $$branch are not pushed and its PR is not merged (FORCE=1 discards them)." >&2; exit 1; }; \
-	fi; \
-	git worktree remove $(if $(FORCE),--force) "$$dir"; \
-	docker compose -p "bagheera-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
-	docker compose -p "bagheera-e2e-$(call slug,$(WORKTREE))" down -v --remove-orphans; \
-	if [ -n "$$merged" ]; then git branch -D "$$branch"; elif [ -n "$$branch" ]; then echo "Branch $$branch kept: its PR is not merged."; fi
+	@scripts/worktree-clean.sh '$(WORKTREE)' '$(FORCE)'
 
 ps: ## List containers
 	$(COMPOSE) ps

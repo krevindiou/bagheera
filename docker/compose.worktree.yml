@@ -1,7 +1,8 @@
 # Added by the Makefile in a linked git worktree only. A worktree's `.git` is a file pointing at
 # the main checkout's .git directory by its host path: mount that directory at the same path, or
-# git fails inside the `check` container (e.g. the hooks test, which asks git for the branch).
+# git fails inside the `check` container (e.g. the hooks test, which asks git for the branch). Read-only:
+# the checks only read it, and it is shared by every worktree.
 services:
   check:
     volumes:
-      - ${WORKTREE_GIT_COMMON_DIR:?}:${WORKTREE_GIT_COMMON_DIR:?}
+      - ${WORKTREE_GIT_COMMON_DIR:?}:${WORKTREE_GIT_COMMON_DIR:?}:ro
