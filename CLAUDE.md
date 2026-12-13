@@ -73,6 +73,7 @@ Features can be developed in parallel in linked git worktrees (`git worktree add
 
 - Every `make` target needs the worktree's own stack: `make up UP_ARGS="-d --wait"` first (detached, returns once healthy), then `test*`, `lint`, `build`, `prepush`. Start it yourself, never run those against another checkout's containers: they mount that checkout's code.
 - A worktree's web app is at its own `localhost:<WEB_PORT>`, never `localhost:5173`; `make test-e2e` is unaffected (its own project per worktree, no published port).
+- Give each worktree a directory name that is unique among the checkouts: the Compose project, ports and volumes come from it, so two with one name would share a stack and swap bind mounts (`make worktree-clean` refuses a name that matches several).
 - The first `make up`, and the first `make format` or `make check` (the `check` service installs the whole workspace into fresh volumes), take a few minutes.
 - Once the PR is merged or closed, offer to clean up and wait for the go: from another checkout, `make worktree-clean WORKTREE=<directory name>` removes the stack, its volumes, the worktree and (PR merged) the branch. It refuses while there are uncommitted changes, or commits that are neither pushed nor merged (`FORCE=1` overrides).
 
