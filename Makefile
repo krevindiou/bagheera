@@ -15,7 +15,10 @@ slug = $(shell printf %s '$(1)' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_-' '-')
 GIT_DIR := $(shell git rev-parse --path-format=absolute --git-dir 2>/dev/null)
 GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 MAIN_ROOT := $(if $(GIT_COMMON_DIR),$(patsubst %/.git,%,$(GIT_COMMON_DIR)),.)
+COMPOSE_FILES := -f docker/compose.yml
 ifneq ($(GIT_DIR),$(GIT_COMMON_DIR))
+COMPOSE_FILES += -f docker/compose.worktree.yml
+export WORKTREE_GIT_COMMON_DIR := $(GIT_COMMON_DIR)
 WT := $(call slug,$(notdir $(CURDIR)))
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
 # `make up` then fails on a port already allocated; pass SLOT=<1-90> to pick another.
@@ -29,8 +32,8 @@ export MAILPIT_SMTP_PORT := $(shell echo $$((1025 + $(SLOT))))
 export MAILPIT_HTTP_PORT := $(shell echo $$((8025 + $(SLOT))))
 endif
 
-COMPOSE := docker compose -f docker/compose.yml
-COMPOSE_E2E := docker compose -p bagheera-e2e$(if $(WT),-$(WT)) -f docker/compose.yml -f docker/compose.e2e.yml
+COMPOSE := docker compose $(COMPOSE_FILES)
+COMPOSE_E2E := docker compose -p bagheera-e2e$(if $(WT),-$(WT)) $(COMPOSE_FILES) -f docker/compose.e2e.yml
 
 .PHONY: help check prepush build build-images deploy up down urls worktree-clean ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
 
