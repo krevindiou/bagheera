@@ -50,13 +50,17 @@ export function useOperationSearch(accountId: Ref<string>) {
   });
 
   const query = useQuery({
-    queryKey: computed(() => queryKeys.operations.page(accountId.value, page.value, pageSize.value)),
+    queryKey: computed(() =>
+      queryKeys.operations.page(accountId.value, page.value, pageSize.value),
+    ),
     queryFn: async () => {
       const own = applied.value?.accountId === accountId.value ? applied.value.criteria : null;
       if (!own) {
         return unwrap(
           await apiClient.GET('/operations', {
-            params: { query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value } },
+            params: {
+              query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value },
+            },
           }),
         );
       }
@@ -81,8 +85,7 @@ export function useOperationSearch(accountId: Ref<string>) {
   useStepBackToLastPage(page, () => query.data.value);
 
   const list = computed(
-    () =>
-      query.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
+    () => query.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
   );
   const isError = computed(() => query.isError.value);
   const isPending = computed(() => query.isPending.value);
