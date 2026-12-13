@@ -181,6 +181,10 @@ on_branch_case deny  main   'git push origin'
 on_branch_case deny  main   'git push -u origin HEAD'
 on_branch_case deny  main   'git push origin 2>&1'
 on_branch_case deny  main   'git push -u origin 2>&1 | tail -5'
+on_branch_case deny  main   'git push -uo ci.skip origin'
+on_branch_case deny  main   'git push --push ci.skip origin'
+on_branch_case deny  main   'git push --recurse-submodules check origin'
+on_branch_case allow feat/x 'git push -uo ci.skip origin'
 on_branch_case deny  main   "cd $repo && git push" "$tmp"
 on_branch_case deny  main   "git -C $repo push" "$tmp"
 on_branch_case allow main   'git push origin feat/x'
