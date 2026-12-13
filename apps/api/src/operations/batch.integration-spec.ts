@@ -287,7 +287,10 @@ describe('operations batch actions', () => {
     it('sets the category of owned ids only and records operation_batch_updated', async () => {
       const { mutate, memberId } = await seedSignedInMember(app);
       const accountId = await createAccount(mutate, await createBank(mutate));
-      const ids = [await createOperation(mutate, accountId), await createOperation(mutate, accountId)];
+      const ids = [
+        await createOperation(mutate, accountId),
+        await createOperation(mutate, accountId),
+      ];
       const { mutate: otherMutate } = await seedSignedInMember(app);
       const foreignId = await createOperation(
         otherMutate,
