@@ -67,9 +67,13 @@ unsafe_push() {
     case $arg in
       # git takes an unambiguous prefix: --mir is --mirror, --al --all, --b --branches.
       --force* | --m* | --al* | --b* | +*) return 0 ;;
-      -o | --push-option | --receive-pack | --exec) skip=1 ;;
+      --*=*) ;;
+      # Options whose value is the next word (--push-option, --receive-pack,
+      # --recurse-submodules, --exec, or -o ending a cluster like -uo).
+      --pu* | --rec* | --ex*) skip=1 ;;
       --*) ;;
       -*f*) return 0 ;;
+      -*o) skip=1 ;;
       -*) ;;
       *)
         [[ -z $remote ]] && { remote=$arg; continue; }
