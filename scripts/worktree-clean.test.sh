@@ -11,7 +11,8 @@ trap 'rm -rf "$tmp"' EXIT
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 mkdir "$tmp/bin"
-# gh prints $GH_OUT (the `state headRefOid` answer), or fails when it is FAIL; docker logs its arguments.
+# gh prints $GH_OUT (the `state headRefOid` answer), or fails when it is FAIL; docker logs its arguments
+# and exits with $DOCKER_RC.
 cat >"$tmp/bin/gh" <<'EOF'
 #!/bin/sh
 [ "$GH_OUT" = FAIL ] && exit 1
@@ -20,6 +21,7 @@ EOF
 cat >"$tmp/bin/docker" <<EOF
 #!/bin/sh
 echo "\$*" >>"$tmp/docker.log"
+exit \${DOCKER_RC:-0}
 EOF
 chmod +x "$tmp/bin/gh" "$tmp/bin/docker"
 export PATH=$tmp/bin:$PATH
@@ -38,7 +40,7 @@ git -C "$tmp/main" push -q origin main
 new_worktree() { # parent name branch: a worktree with one commit that no remote has
   mkdir -p "$tmp/$1"
   git -C "$tmp/main" worktree add -q -b "$3" "$tmp/$1/$2"
-  git -C "$tmp/$1/$2" commit -q --allow-empty -m work
+  git -C "$tmp/$1/$2" commit -q --allow-empty -m "work $3"
 }
 
 run_case() { # refuse|remove label name [force] [dir to run from]
@@ -67,6 +69,10 @@ report '' "$(cat "$tmp/docker.log")" 'refused cases touched no stack'
 new_worktree w2 Feat.A feat/b
 GH_OUT="MERGED $sha" run_case refuse 'two worktrees with one name (nothing else to refuse)' Feat.A
 git -C "$tmp/main" worktree remove --force "$tmp/w2/Feat.A"
+new_worktree w5 feat-a feat/e
+GH_OUT="MERGED $sha" run_case refuse 'names that differ but share one Compose project' Feat.A
+GH_OUT="MERGED $sha" run_case refuse 'same, asked by the other name' feat-a
+git -C "$tmp/main" worktree remove --force "$tmp/w5/feat-a"
 
 GH_OUT="MERGED $sha" run_case remove 'PR merged at this HEAD' Feat.A
 if [[ -d $tmp/w1/Feat.A ]]; then report gone present 'worktree removed'; else report gone gone 'worktree removed'; fi
@@ -79,6 +85,14 @@ git -C "$tmp/w3/pushed" push -q origin feat/c
 GH_OUT="OPEN x" run_case remove 'pushed commits, PR open' pushed
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/c >/dev/null; then report kept kept 'branch kept'; else report kept gone 'branch kept'; fi
 
+new_worktree w6 dockerfail feat/f
+sha6=$(git -C "$tmp/w6/dockerfail" rev-parse HEAD)
+DOCKER_RC=1 GH_OUT="MERGED $sha6" run_case refuse 'a failing docker is reported' dockerfail
+if [[ -d $tmp/w6/dockerfail ]]; then report gone present 'worktree removed despite docker failing'; else report gone gone 'worktree removed despite docker failing'; fi
+if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/f >/dev/null; then report gone present 'branch still deleted'; else report gone gone 'branch still deleted'; fi
+
+new_worktree w7 zero feat/g
+GH_OUT=FAIL run_case refuse 'FORCE=0 is not force' zero 0
 new_worktree w4 force feat/d
 echo dirty >"$tmp/w4/force/file"
 GH_OUT=FAIL run_case remove 'FORCE discards uncommitted and unpushed work' force 1

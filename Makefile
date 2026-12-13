@@ -5,9 +5,6 @@ export PLAYWRIGHT_VERSION := $(shell sed -n 's/.*"@playwright\/test": "^\{0,1\}\
 # (Testcontainers) can reach it without `docker compose exec -u root`.
 export DOCKER_GID := $(shell stat -c %g /var/run/docker.sock)
 
-# A directory name as a Compose project name: lower case, [a-z0-9_-] only.
-slug = $(shell printf %s '$(1)' | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-')
-
 # A linked git worktree gets its own Compose project and host ports, so its
 # stack, volumes and database never collide with the main checkout's (or, worse,
 # silently run its tests against the main checkout's containers, which mount the
@@ -19,7 +16,7 @@ COMPOSE_FILES := -f docker/compose.yml
 ifneq ($(GIT_DIR),$(GIT_COMMON_DIR))
 COMPOSE_FILES += -f docker/compose.worktree.yml
 export WORKTREE_GIT_COMMON_DIR := $(GIT_COMMON_DIR)
-WT := $(call slug,$(notdir $(CURDIR)))
+WT := $(shell scripts/worktree-slug.sh '$(notdir $(CURDIR))')
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
 # `make up` then fails on a port already allocated; pass SLOT=<1-90> to pick another.
 SLOT ?= $(shell printf %s '$(WT)' | cksum | awk '{print $$1 % 90 + 1}')
