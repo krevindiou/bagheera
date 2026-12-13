@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) guard: turns three CLAUDE.md rules into real controls.
-# deny = exit 2 + stderr (shown to the model); ask = JSON permissionDecision.
+# deny = exit 2 + stderr (shown to the model).
 
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
@@ -23,10 +23,9 @@ local_runtime="${start}${prefix}(pnpm|npx|drizzle-kit|vitest)${end}"
 git_option="((-C|-c|--git-dir|--work-tree|--namespace)[[:space:]]+${word}|-${word})[[:space:]]+"
 git="${start}${prefix}([^[:space:];&|]*/)?git[[:space:]]+(${git_option})*"
 git_commit="${git}commit${end}"
-git_push="${git}push${end}"
+git_push="${git}push([[:space:]][^;&|(){}<>\`"$'\n'"]*)?${end}"
 
-# The runtime and commit guards deny, so they ignore text: heredoc bodies, then
-# quoted strings. The push guard only asks, so it reads the raw command.
+# Every guard denies, so it ignores text: heredoc bodies, then quoted strings.
 code=$(awk '
   word != "" { line = $0; sub(/^\t+/, "", line); if (line == word) word = ""; next }
   match($0, /(^|[^<])<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*/) {
@@ -42,29 +41,59 @@ if [[ $code =~ $local_runtime ]]; then
   exit 2
 fi
 
-if [[ $code =~ $git_commit ]]; then
-  # shortcut: the branch is read before the command runs, and only a leading `cd`
-  # and `git -C` are followed; so switch branches in a command of its own.
+# The branch the `git $1` in the command runs on.
+# shortcut: the branch is read before the command runs, and only a leading `cd`
+# and `git -C` are followed; so switch branches in a command of its own.
+branch() {
+  local dir target path
   dir=$(jq -r '.cwd // "."' <<<"$input")
-  for target in "^[[:space:]]*cd[[:space:]]+(${word})" "git[[:space:]]+-C[[:space:]]+(${word})[[:space:]]+commit"; do
+  for target in "^[[:space:]]*cd[[:space:]]+(${word})" "git[[:space:]]+-C[[:space:]]+(${word})[[:space:]]+$1"; do
     if [[ $cmd =~ $target ]]; then
       path=${BASH_REMATCH[1]//[\"\']/}
       [[ $path == /* ]] && dir=$path || dir=$dir/$path
     fi
   done
-  if [[ $(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null) == main ]]; then
-    echo 'Never commit on `main`: create a branch first (CLAUDE.md, "Branches").' >&2
-    exit 2
-  fi
+  git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null
+}
+
+# True when `git push <args>` forces or writes `main`.
+# shortcut: a quoted refspec reads as Q and a push.default other than simple or
+# current is not modelled; GitHub's branch protection on `main` stays the backstop.
+unsafe_push() {
+  local arg dst remote= refs= skip=
+  for arg in "$@"; do
+    [[ -n $skip ]] && { skip=; continue; }
+    case $arg in
+      --force* | --mirror | --all | +*) return 0 ;;
+      -o | --push-option | --receive-pack | --exec) skip=1 ;;
+      --*) ;;
+      -*f*) return 0 ;;
+      -*) ;;
+      *)
+        [[ -z $remote ]] && { remote=$arg; continue; }
+        refs=1
+        dst=${arg##*:}
+        [[ ${dst#refs/heads/} == main ]] && return 0
+        [[ $arg == HEAD || $arg == @ ]] && [[ $(branch push) == main ]] && return 0
+        ;;
+    esac
+  done
+  [[ -z $refs && $(branch push) == main ]]
+}
+
+if [[ $code =~ $git_commit ]] && [[ $(branch commit) == main ]]; then
+  echo 'Never commit on `main`: create a branch first (CLAUDE.md, "Branches").' >&2
+  exit 2
 fi
 
-if [[ $cmd =~ $git_push ]]; then
-  reason=$'CLAUDE.md: never push unless the user explicitly asks\nBefore pushing: tests in sync, make prepush, security-review skill.'
-  jq -n --arg r "$reason" '{hookSpecificOutput: {
-    hookEventName: "PreToolUse",
-    permissionDecision: "ask",
-    permissionDecisionReason: $r
-  }}'
-fi
+rest=$code
+while [[ $rest =~ $git_push ]]; do
+  read -ra args <<<"${BASH_REMATCH[${#BASH_REMATCH[@]} - 2]}"
+  rest=${rest#*"${BASH_REMATCH[0]}"}
+  if unsafe_push "${args[@]}"; then
+    echo 'Never push to `main` nor force-push (CLAUDE.md, "Before pushing"): push a feature branch and open a PR.' >&2
+    exit 2
+  fi
+done
 
 exit 0
