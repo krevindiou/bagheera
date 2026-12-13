@@ -62,7 +62,9 @@ const schedulersQuery = useQuery({
   queryFn: async () =>
     unwrap(
       await apiClient.GET('/schedulers', {
-        params: { query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value } },
+        params: {
+          query: { accountId: accountId.value, page: page.value, pageSize: pageSize.value },
+        },
       }),
     ),
   // The scheduler sweep advances each next date with no client-side event.

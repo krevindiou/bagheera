@@ -96,12 +96,7 @@ export class OperationSearchService {
     };
   }
 
-  private async run(
-    accountId: string,
-    criteria: SearchCriteria,
-    page: number,
-    pageSize: PageSize,
-  ) {
+  private async run(accountId: string, criteria: SearchCriteria, page: number, pageSize: PageSize) {
     const conditions = [eq(operation.accountId, accountId)];
 
     if (criteria.type) {
