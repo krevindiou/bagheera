@@ -11,15 +11,17 @@ import { deleteConfirmKey } from './deleteConfirm';
 const props = defineProps<{ selectedIds: string[]; operations: Operation[] }>();
 const emit = defineEmits<{ done: [] }>();
 
+const selectedOperations = computed(() => {
+  const selected = new Set(props.selectedIds);
+  return props.operations.filter(({ id }) => selected.has(id));
+});
+
 const actions: BatchAction[] = [
   {
     labelKey: 'operations.batch.delete',
     successKey: 'operations.batch.deleted',
     errorKey: 'operations.genericError',
-    confirmKey: (ids) => {
-      const selected = new Set(ids);
-      return deleteConfirmKey(props.operations.filter(({ id }) => selected.has(id)));
-    },
+    confirmKey: () => deleteConfirmKey(selectedOperations.value),
     confirmLabelKey: 'common.delete',
     icon: 'trash',
     testid: 'batch-delete',
@@ -67,10 +69,6 @@ const actions: BatchAction[] = [
 ];
 
 const editing = ref(false);
-const selectedOperations = computed(() => {
-  const selected = new Set(props.selectedIds);
-  return props.operations.filter(({ id }) => selected.has(id));
-});
 
 function onEdited() {
   editing.value = false;
