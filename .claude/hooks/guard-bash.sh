@@ -57,10 +57,11 @@ branch() {
 }
 
 # True when `git push <args>` forces or writes `main`.
-# shortcut: a quoted refspec reads as Q and a push.default other than simple or
-# current is not modelled; GitHub's branch protection on `main` stays the backstop.
+# shortcut: quotes and expansions ("main", $b, $(...)) hide a refspec and a
+# push.default other than simple or current is not modelled; the ruleset on
+# GitHub's `main` (no direct push, no force-push, no deletion) stays the backstop.
 unsafe_push() {
-  local arg dst remote= refs= skip=
+  local arg dst remote='' refs='' skip=''
   for arg in "$@"; do
     [[ -n $skip ]] && { skip=; continue; }
     case $arg in
@@ -73,7 +74,8 @@ unsafe_push() {
         [[ -z $remote ]] && { remote=$arg; continue; }
         refs=1
         dst=${arg##*:}
-        [[ ${dst#refs/heads/} == main ]] && return 0
+        dst=${dst#refs/}
+        [[ ${dst#heads/} == main ]] && return 0
         [[ $arg == HEAD || $arg == @ ]] && [[ $(branch push) == main ]] && return 0
         ;;
     esac
