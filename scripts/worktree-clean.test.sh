@@ -62,22 +62,22 @@ GH_OUT="MERGED $sha" run_case refuse 'run from the worktree itself (nothing else
 echo dirty >"$tmp/w1/Feat.A/file"
 GH_OUT="MERGED $sha" run_case refuse 'uncommitted changes, PR merged' Feat.A
 rm "$tmp/w1/Feat.A/file"
-[[ ! -s $tmp/docker.log ]] && report none none 'refused cases touched no stack' || report none "$(cat "$tmp/docker.log")" 'refused cases touched no stack'
+report '' "$(cat "$tmp/docker.log")" 'refused cases touched no stack'
 
 new_worktree w2 Feat.A feat/b
 GH_OUT="MERGED $sha" run_case refuse 'two worktrees with one name (nothing else to refuse)' Feat.A
 git -C "$tmp/main" worktree remove --force "$tmp/w2/Feat.A"
 
 GH_OUT="MERGED $sha" run_case remove 'PR merged at this HEAD' Feat.A
-[[ ! -d $tmp/w1/Feat.A ]] && report gone gone 'worktree removed' || report gone present 'worktree removed'
-git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/a >/dev/null && report gone present 'branch deleted' || report gone gone 'branch deleted'
+if [[ -d $tmp/w1/Feat.A ]]; then report gone present 'worktree removed'; else report gone gone 'worktree removed'; fi
+if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/a >/dev/null; then report gone present 'branch deleted'; else report gone gone 'branch deleted'; fi
 report 'compose -p bagheera-feat-a down -v --remove-orphans compose -p bagheera-e2e-feat-a down -v --remove-orphans' \
   "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'stack and e2e project dropped under the slug'
 
 new_worktree w3 pushed feat/c
 git -C "$tmp/w3/pushed" push -q origin feat/c
 GH_OUT="OPEN x" run_case remove 'pushed commits, PR open' pushed
-git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/c >/dev/null && report kept kept 'branch kept' || report kept gone 'branch kept'
+if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/c >/dev/null; then report kept kept 'branch kept'; else report kept gone 'branch kept'; fi
 
 new_worktree w4 force feat/d
 echo dirty >"$tmp/w4/force/file"
