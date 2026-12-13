@@ -135,6 +135,11 @@ bash_case deny  'git push --branches origin'
 bash_case deny  'git push --mir origin'
 bash_case deny  'git push --al origin'
 bash_case deny  'git push --bra origin'
+bash_case deny  'if git push -f origin feat/x; then echo ok; fi'
+bash_case deny  'until git push --force origin feat/x; do sleep 5; done'
+bash_case deny  'while git push origin main; do :; done'
+bash_case allow 'if git push origin feat/x; then echo ok; fi'
+bash_case deny  'if pnpm test; then :; fi'
 bash_case deny  'git push --push-option=ci.skip origin main'
 bash_case deny  'git push --recurse-submodules=check origin main'
 bash_case deny  'git push &>/dev/null origin main'
@@ -169,6 +174,7 @@ on_branch_case() { # deny|allow branch-of-$repo command [cwd]
 
 on_branch_case deny  main   'git commit -m x'
 on_branch_case deny  main   'git add . && git commit -m x'
+on_branch_case deny  main   'if git commit -m x; then :; fi'
 on_branch_case deny  main   "cd $repo && git commit -m x" "$tmp"
 on_branch_case deny  main   "git -C $repo commit -m x" "$tmp"
 on_branch_case deny  main   "git -C \"$repo\" commit -m x" "$other"
