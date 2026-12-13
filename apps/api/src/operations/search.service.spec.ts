@@ -34,9 +34,9 @@ describe('OperationSearchService.search', () => {
   it('never remembers criteria whose query fails', async () => {
     const { service, valkey } = setup(new Error('Failed query'));
 
-    await expect(service.search(memberId, { accountId: 'acc-1', notes: 'x' }, 1)).rejects.toThrow(
-      'Failed query',
-    );
+    await expect(
+      service.search(memberId, { accountId: 'acc-1', notes: 'x' }, 1, 20),
+    ).rejects.toThrow('Failed query');
     expect(valkey.set).not.toHaveBeenCalled();
   });
 });

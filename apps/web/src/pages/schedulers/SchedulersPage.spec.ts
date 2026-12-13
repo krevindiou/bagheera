@@ -127,6 +127,7 @@ describe('SchedulersPage', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
+    localStorage.clear();
   });
 
   it('shows the account name in the header and offers Add scheduler for a fully active account', async () => {
@@ -402,7 +403,6 @@ describe('SchedulersPage', () => {
       params: { query: { accountId: ACCOUNT_ID, page: 1, pageSize: 50 } },
     });
     expect(localStorage.getItem('bagheera.pageSize')).toBe('50');
-    localStorage.clear();
   });
 
   it('starts from the ?page= query param', async () => {
