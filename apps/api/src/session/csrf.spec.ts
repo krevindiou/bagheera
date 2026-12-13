@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { doubleCsrf, DoubleCsrfConfigOptions } from 'csrf-csrf';
 import { vi, type Mock } from 'vitest';
 import { buildCsrf } from './csrf.js';
+import { CSRF_COOKIE_NAME } from './session.constants.js';
 
 // buildCsrf's job is the config it hands doubleCsrf(); the rest is
 // csrf-csrf's.
@@ -28,7 +29,8 @@ describe('buildCsrf', () => {
     const config = fakeConfig(vi.fn().mockReturnValue('a-csrf-secret'));
     buildCsrf(config as unknown as ConfigService);
     expect(lastConfigOptions()).toMatchObject({
-      cookieName: '__Host-bagheera.csrf',
+      // The constant, not its literal: a development stack's env may suffix it (COOKIE_NAME_SUFFIX).
+      cookieName: CSRF_COOKIE_NAME,
       cookieOptions: {
         sameSite: 'strict',
         secure: true,

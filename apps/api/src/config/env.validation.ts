@@ -75,6 +75,15 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
     }
   }
 
+  const cookieSuffix = env.COOKIE_NAME_SUFFIX;
+  if (
+    typeof cookieSuffix === 'string' &&
+    cookieSuffix !== '' &&
+    !/^[a-z0-9-]+$/.test(cookieSuffix)
+  ) {
+    problems.push('COOKIE_NAME_SUFFIX must be lower-case letters, digits and dashes');
+  }
+
   const timeZone = env.APP_TIMEZONE;
   if (typeof timeZone === 'string' && timeZone !== '' && !isValidTimeZone(timeZone)) {
     problems.push('APP_TIMEZONE must be a valid IANA time zone');

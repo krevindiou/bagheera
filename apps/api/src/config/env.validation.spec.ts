@@ -39,6 +39,16 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, APP_TIMEZONE: 'Europe/Paris' })).not.toThrow();
   });
 
+  it('accepts a cookie name suffix of letters, digits and dashes, and rejects anything else', () => {
+    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: '5254' })).not.toThrow();
+    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: '' })).not.toThrow();
+    for (const bad of ['a b', 'A', 'a;b', '.sid']) {
+      expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: bad })).toThrow(
+        /COOKIE_NAME_SUFFIX/,
+      );
+    }
+  });
+
   it('accepts a positive integer session TTL', () => {
     expect(() => validateEnv({ ...valid, SESSION_IDLE_TTL_SECONDS: '900' })).not.toThrow();
   });
