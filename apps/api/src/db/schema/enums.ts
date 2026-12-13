@@ -53,4 +53,6 @@ export const securityEventTypeEnum = pgEnum('security_event_type', [
   'other_sessions_revoked',
   'session_device_mismatch',
   'session_address_changed',
+  'operation_batch_unreconciled',
+  'operation_batch_updated',
 ]);

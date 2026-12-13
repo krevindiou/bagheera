@@ -67,5 +67,10 @@ export class BatchReconcileResponseDto {
   reconciledCount!: number;
 }
 
+export class BatchUpdateResponseDto {
+  message!: string;
+  updatedCount!: number;
+}
+
 // See common/dto/same-keys.ts.
 export type OperationDtoMatchesRow = Assert<SameKeys<OperationDto, typeof operation.$inferSelect>>;

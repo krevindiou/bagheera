@@ -67,13 +67,17 @@ export async function validateTypedRefs(
   if (categoryId !== undefined) {
     const [cat] = await db.select().from(category).where(eq(category.id, categoryId));
     if (!cat || cat.type !== type) {
-      throw new BusinessError(
-        HttpStatus.BAD_REQUEST,
-        'category_invalid',
-        'Invalid category for this type.',
-      );
+      throw categoryInvalid();
     }
   }
+}
+
+export function categoryInvalid(): BusinessError {
+  return new BusinessError(
+    HttpStatus.BAD_REQUEST,
+    'category_invalid',
+    'Invalid category for this type.',
+  );
 }
 
 export function amountFields(

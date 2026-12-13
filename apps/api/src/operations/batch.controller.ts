@@ -6,7 +6,12 @@ import { OperationBatchService } from './batch.service.js';
 import { CurrentMember } from '../session/current-member.decorator.js';
 import type { MemberId } from '../security/ids.js';
 import { ClientIp } from '../common/client-ip.decorator.js';
-import { BatchDeleteResponseDto, BatchReconcileResponseDto } from './dto/operation-response.dto.js';
+import {
+  BatchDeleteResponseDto,
+  BatchReconcileResponseDto,
+  BatchUpdateResponseDto,
+} from './dto/operation-response.dto.js';
+import { BatchReconcileDto, BatchUpdateOperationsDto } from './dto/batch-operations.dto.js';
 
 // Every write here draws on the member's shared write budget.
 @RateLimit(MEMBER_WRITE_LIMIT)
@@ -30,9 +35,24 @@ export class OperationBatchController {
   async reconcile(
     @CurrentMember() memberId: MemberId,
     @ClientIp() ip: string,
-    @Body() dto: BatchIdsDto,
+    @Body() dto: BatchReconcileDto,
   ): Promise<BatchReconcileResponseDto> {
-    const { reconciledCount } = await this.batch.batchReconcile(memberId, ip, dto.ids);
-    return { message: 'Operations reconciled', reconciledCount };
+    const reconciled = dto.reconciled ?? true;
+    const { reconciledCount } = await this.batch.batchReconcile(memberId, ip, dto.ids, reconciled);
+    return {
+      message: reconciled ? 'Operations reconciled' : 'Operations unreconciled',
+      reconciledCount,
+    };
+  }
+
+  @Post('update')
+  @HttpCode(200)
+  async update(
+    @CurrentMember() memberId: MemberId,
+    @ClientIp() ip: string,
+    @Body() dto: BatchUpdateOperationsDto,
+  ): Promise<BatchUpdateResponseDto> {
+    const { updatedCount } = await this.batch.batchUpdate(memberId, ip, dto);
+    return { message: 'Operations updated', updatedCount };
   }
 }
