@@ -4,16 +4,21 @@
 # WORKTREE=<directory name> [FORCE=1]` calls it. Tested by scripts/worktree-clean.test.sh.
 set -euo pipefail
 
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 name=${1:-}
-force=${2:-}
+# Only FORCE=1 forces: FORCE=0 or FORCE=no must never discard work.
+force=
+[[ ${2:-} == 1 ]] && force=1
 [[ -n $name ]] || { echo 'Usage: make worktree-clean WORKTREE=<directory name> [FORCE=1]' >&2; exit 1; }
 
-# The directory name as the Makefile's `slug` turns it into a Compose project name.
-slug=$(printf %s "$name" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-')
-
-mapfile -t matches < <(git worktree list --porcelain | awk -v n="$name" '/^worktree /{p=substr($0,10); b=p; sub(".*/","",b); if (b==n) print p}')
+# Worktrees whose names fold to one slug share one Compose project, so they count as one name.
+slug=$("$here/worktree-slug.sh" "$name")
+matches=()
+while IFS= read -r path; do
+  if [[ $("$here/worktree-slug.sh" "${path##*/}") == "$slug" ]]; then matches+=("$path"); fi
+done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
 [[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name." >&2; exit 1; }
-[[ ${#matches[@]} -eq 1 ]] || { printf 'Several worktrees are named %s (they would share one Compose project):\n' "$name" >&2; printf '  %s\n' "${matches[@]}" >&2; exit 1; }
+[[ ${#matches[@]} -eq 1 ]] || { printf 'Several worktrees share the Compose project bagheera-%s:\n' "$slug" >&2; printf '  %s\n' "${matches[@]}" >&2; exit 1; }
 dir=${matches[0]}
 [[ ! $dir -ef $(git rev-parse --show-toplevel) ]] || { echo 'Run it from another checkout.' >&2; exit 1; }
 
@@ -33,12 +38,16 @@ if [[ -z $force ]]; then
   fi
 fi
 
-# The worktree goes first: a refused removal leaves the stack and its database intact.
+# The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
+# then fails to go is reported with its command, since this script cannot find the worktree again.
 git worktree remove ${force:+--force} "$dir"
-docker compose -p "bagheera-$slug" down -v --remove-orphans
-docker compose -p "bagheera-e2e-$slug" down -v --remove-orphans
+status=0
+for project in "bagheera-$slug" "bagheera-e2e-$slug"; do
+  docker compose -p "$project" down -v --remove-orphans || { echo "Stack left behind: run  docker compose -p $project down -v --remove-orphans" >&2; status=1; }
+done
 if [[ -n $merged ]]; then
   git branch -D "$branch"
 elif [[ -n $branch ]]; then
   echo "Branch $branch kept: its PR is not merged."
 fi
+exit $status
