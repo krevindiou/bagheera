@@ -4,7 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Redis as IORedis } from 'ioredis';
 import { ilikeContains } from '../common/like-pattern.js';
 import { toMinorUnits } from '../common/money.js';
-import { PAGE_SIZE, type PageSize } from '../common/pagination.js';
+import type { PageSize } from '../common/pagination.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { operation } from '../db/schema/index.js';
 import { MemberId, AccountId } from '../security/ids.js';
@@ -61,12 +61,7 @@ export class OperationSearchService {
   }
 
   // Runs a fresh search and remembers the criteria for this member+account.
-  async search(
-    memberId: MemberId,
-    dto: SearchOperationsDto,
-    page: number,
-    pageSize: PageSize = PAGE_SIZE,
-  ) {
+  async search(memberId: MemberId, dto: SearchOperationsDto, page: number, pageSize: PageSize) {
     await this.ownership.requireOwnedAccount(dto.accountId as AccountId, memberId);
 
     const { accountId, ...criteria } = dto;
@@ -79,12 +74,7 @@ export class OperationSearchService {
   // Re-runs the last remembered search (empty criteria if none stored yet).
   // Exposes the criteria and whether any is set, so the frontend can
   // restore the search panel's open/hydrated state on mount.
-  async recallAndRun(
-    memberId: MemberId,
-    accountId: string,
-    page: number,
-    pageSize: PageSize = PAGE_SIZE,
-  ) {
+  async recallAndRun(memberId: MemberId, accountId: string, page: number, pageSize: PageSize) {
     await this.ownership.requireOwnedAccount(accountId as AccountId, memberId);
 
     const criteria = await this.recall(memberId, accountId);
