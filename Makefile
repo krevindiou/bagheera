@@ -6,7 +6,7 @@ export PLAYWRIGHT_VERSION := $(shell sed -n 's/.*"@playwright\/test": "^\{0,1\}\
 export DOCKER_GID := $(shell stat -c %g /var/run/docker.sock)
 
 # A directory name as a Compose project name: lower case, [a-z0-9_-] only.
-slug = $(shell printf %s '$(1)' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_-' '-')
+slug = $(shell printf %s '$(1)' | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-')
 
 # A linked git worktree gets its own Compose project and host ports, so its
 # stack, volumes and database never collide with the main checkout's (or, worse,
