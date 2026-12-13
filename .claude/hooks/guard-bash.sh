@@ -65,7 +65,7 @@ unsafe_push() {
   for arg in "$@"; do
     [[ -n $skip ]] && { skip=; continue; }
     case $arg in
-      --force* | --mirror | --all | +*) return 0 ;;
+      --force* | --mirror | --all | --branches | +*) return 0 ;;
       -o | --push-option | --receive-pack | --exec) skip=1 ;;
       --*) ;;
       -*f*) return 0 ;;
@@ -89,7 +89,10 @@ if [[ $code =~ $git_commit ]] && [[ $(branch commit) == main ]]; then
   exit 2
 fi
 
+# Redirections (2>&1, >log, 2>/dev/null) are not push arguments.
+redirect='[0-9]*[<>]+&?[[:blank:]]*[^[:space:];&|()<>]*'
 rest=$code
+while [[ $rest =~ $redirect ]]; do rest=${rest/"${BASH_REMATCH[0]}"/ }; done
 while [[ $rest =~ $git_push ]]; do
   read -ra args <<<"${BASH_REMATCH[${#BASH_REMATCH[@]} - 2]}"
   rest=${rest#*"${BASH_REMATCH[0]}"}

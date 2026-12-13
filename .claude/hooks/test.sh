@@ -128,6 +128,10 @@ bash_case deny  'git push -uf origin feat/x'
 bash_case deny  'git push origin +feat/x'
 bash_case deny  'git push --mirror'
 bash_case deny  'git push --all origin'
+bash_case deny  'git push --branches origin'
+bash_case deny  'git push 2>/dev/null origin main'
+bash_case deny  'git push >log origin main'
+bash_case deny  'git push origin main 2>&1 | tail -5'
 bash_case deny  'git push origin feat/x && git push origin main'
 bash_case deny  'git push origin feat/x; rtk git push -f'
 bash_case deny  $'git push\ngit push origin main'
@@ -165,12 +169,16 @@ on_branch_case allow main   'git commit-tree HEAD'
 on_branch_case deny  main   'git push'
 on_branch_case deny  main   'git push origin'
 on_branch_case deny  main   'git push -u origin HEAD'
+on_branch_case deny  main   'git push origin 2>&1'
+on_branch_case deny  main   'git push -u origin 2>&1 | tail -5'
 on_branch_case deny  main   "cd $repo && git push" "$tmp"
 on_branch_case deny  main   "git -C $repo push" "$tmp"
 on_branch_case allow main   'git push origin feat/x'
 on_branch_case allow main   "git -C $other push"
 on_branch_case allow feat/x 'git push'
 on_branch_case allow feat/x 'git push -u origin HEAD'
+on_branch_case allow feat/x 'git push origin 2>&1'
+on_branch_case allow feat/x 'git push -u origin HEAD 2>&1 | tail -5'
 
 echo '# guard-generated'
 generated_case deny  apps/web/src/api/schema.d.ts
