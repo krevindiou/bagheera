@@ -17,8 +17,8 @@ matches=()
 while IFS= read -r path; do
   if [[ $("$here/worktree-slug.sh" "${path##*/}") == "$slug" ]]; then matches+=("$path"); fi
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
-[[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name. If you deleted its folder and pruned it, drop its stack with: docker compose -p bagheera-$slug down -v --remove-orphans" >&2; exit 1; }
-[[ ${#matches[@]} -eq 1 ]] || { printf 'Several worktrees share the Compose project bagheera-%s:\n' "$slug" >&2; printf '  %s\n' "${matches[@]}" >&2; exit 1; }
+[[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name. If you deleted its folder and pruned it, drop its stack with: docker compose -p bagheera-wt-$slug down -v --remove-orphans" >&2; exit 1; }
+[[ ${#matches[@]} -eq 1 ]] || { printf 'Several worktrees share the Compose project bagheera-wt-%s:\n' "$slug" >&2; printf '  %s\n' "${matches[@]}" >&2; exit 1; }
 dir=${matches[0]}
 [[ ! $dir -ef $(git rev-parse --show-toplevel) ]] || { echo 'Run it from another checkout.' >&2; exit 1; }
 
@@ -39,17 +39,17 @@ if [[ -d $dir ]]; then
       exit 1
     fi
   fi
-  # The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
-  # then fails to go is reported with its command, since this script cannot find the worktree again.
-  git worktree remove ${force:+--force} "$dir"
 else
   # The folder was deleted by hand: git still lists it. Its branch is left alone, as nothing says it is merged.
-  echo "$dir is already gone: pruning it and dropping its stack."
-  git worktree prune
+  echo "$dir is already gone: dropping its entry and its stack."
 fi
+# The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
+# then fails to go is reported with its command, since this script cannot find the worktree again.
+# `remove`, not `prune`: prune would forget every stale entry, such as one on an unplugged drive.
+git worktree remove ${force:+--force} "$dir"
 
 status=0
-for project in "bagheera-$slug" "bagheera-e2e-$slug"; do
+for project in "bagheera-wt-$slug" "bagheera-e2e-$slug"; do
   docker compose -p "$project" down -v --remove-orphans || { echo "Stack left behind: run  docker compose -p $project down -v --remove-orphans" >&2; status=1; }
 done
 if [[ -n $merged ]]; then
