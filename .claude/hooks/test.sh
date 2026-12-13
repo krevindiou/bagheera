@@ -40,26 +40,42 @@ remind_case() { # none|<substring> session path
   report "$1" "$got" "$3 [$2]"
 }
 
+# A project of our own: its main checkout, a linked worktree under it as in real life,
+# and an unrelated repository.
 repo=$tmp/repo
+wt=$repo/.claude/worktrees/wt
+other=$tmp/other
 git init -q "$repo"
-echo .env >"$repo/.env.ignore"
-git -C "$repo" config core.excludesFile "$repo/.env.ignore"
+printf '.env\n.claude/worktrees/\n' >"$repo/.git/info/exclude"
+git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  commit -q --allow-empty -m init
+git -C "$repo" worktree add -q -b feat/wt "$wt"
+git init -q "$other"
 
-branch_case() { # deny|allow branch path
+branch_case() { # deny|allow checkout branch path [project]
   local rc got=allow
-  git -C "$repo" symbolic-ref HEAD "refs/heads/$2"
-  jq -n --arg f "$3" '{tool_input:{file_path:$f}}' | CLAUDE_PROJECT_DIR=$repo "$here/guard-branch.sh" >/dev/null 2>&1; rc=$?
+  git -C "$2" symbolic-ref HEAD "refs/heads/$3"
+  jq -n --arg f "$4" '{tool_input:{file_path:$f}}' | CLAUDE_PROJECT_DIR=${5:-$repo} "$here/guard-branch.sh" >/dev/null 2>&1; rc=$?
   [[ $rc -eq 2 ]] && got=deny
-  report "$1" "$got" "${3#"$tmp"/} on $2"
+  report "$1" "$got" "${4#"$tmp"/} on $3${5:+, session in ${5#"$tmp"/}}"
 }
 
 echo '# guard-branch'
-branch_case deny  main     "$repo/a.ts"
-branch_case deny  main     "$repo/new/dir/a.ts"
-branch_case allow feat/x   "$repo/a.ts"
-branch_case allow main     "$repo/.env"
-branch_case allow main     "$tmp/outside.ts"
-branch_case allow main     "$repo/../outside.ts"
+branch_case deny  "$repo"  main   "$repo/a.ts"
+branch_case deny  "$repo"  main   "$repo/new/dir/a.ts"
+branch_case deny  "$repo"  feat/x "$repo/a.ts"
+branch_case deny  "$repo"  feat/x "$repo/a.ts" "$wt"
+branch_case allow "$wt"    feat/x "$wt/a.ts"
+branch_case allow "$wt"    feat/x "$wt/new/dir/a.ts"
+branch_case allow "$wt"    feat/x "$wt/a.ts" "$wt"
+branch_case deny  "$wt"    main   "$wt/a.ts"
+branch_case deny  "$wt"    main   "$wt/a.ts" "$wt"
+branch_case allow "$repo"  main   "$repo/.env"
+branch_case allow "$repo"  feat/x "$repo/.env"
+branch_case allow "$repo"  main   "$tmp/outside.ts"
+branch_case allow "$repo"  main   "$repo/../outside.ts"
+branch_case allow "$other" main   "$other/a.ts"
+branch_case allow "$repo"  main   /no-such-folder/a.ts
 
 echo '# guard-bash'
 bash_case deny  'pnpm test'
@@ -160,14 +176,13 @@ bash_case allow 'git push -o ci.skip origin feat/x'
 bash_case allow 'git commit -m "git push -f origin main"'
 bash_case allow 'echo git push -f'
 
-other=$tmp/other
-git init -q "$other"
 git -C "$other" symbolic-ref HEAD refs/heads/feat/y
+git -C "$wt" symbolic-ref HEAD refs/heads/feat/wt
 
 on_branch_case() { # deny|allow branch-of-$repo command [cwd]
   local rc got=allow
   git -C "$repo" symbolic-ref HEAD "refs/heads/$2"
-  jq -n --arg c "$3" --arg d "${4:-$repo}" '{cwd:$d,tool_input:{command:$c}}' | "$here/guard-bash.sh" >/dev/null 2>&1; rc=$?
+  jq -n --arg c "$3" --arg d "${4:-$repo}" '{cwd:$d,tool_input:{command:$c}}' | CLAUDE_PROJECT_DIR=${project:-$repo} "$here/guard-bash.sh" >/dev/null 2>&1; rc=$?
   [[ $rc -eq 2 ]] && got=deny
   report "$1" "$got" "${3//"$tmp"\//} on $2"
 }
@@ -178,7 +193,18 @@ on_branch_case deny  main   'if git commit -m x; then :; fi'
 on_branch_case deny  main   "cd $repo && git commit -m x" "$tmp"
 on_branch_case deny  main   "git -C $repo commit -m x" "$tmp"
 on_branch_case deny  main   "git -C \"$repo\" commit -m x" "$other"
-on_branch_case allow feat/x 'git commit -m x'
+on_branch_case deny  feat/x 'git commit -m x'
+on_branch_case deny  feat/x "git -C $repo commit -m x" "$wt"
+on_branch_case deny  feat/x "cd $repo && git commit -m x" "$wt"
+project=$wt on_branch_case deny feat/x 'git commit -m x'
+on_branch_case allow main   'git commit -m x' "$wt"
+on_branch_case allow feat/x 'git commit -m x' "$wt"
+on_branch_case allow feat/x "cd $wt && git commit -m x"
+on_branch_case allow feat/x "git -C $wt commit -m x"
+project=$wt on_branch_case allow feat/x 'git commit -m x' "$wt"
+git -C "$wt" symbolic-ref HEAD refs/heads/main
+on_branch_case deny  feat/x 'git commit -m x' "$wt"
+git -C "$wt" symbolic-ref HEAD refs/heads/feat/wt
 on_branch_case allow main   "cd $other && git commit -m x"
 on_branch_case allow main   "git -C $other commit -m x"
 on_branch_case allow main   'git log --grep commit'

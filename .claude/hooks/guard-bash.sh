@@ -2,6 +2,8 @@
 # PreToolUse(Bash) guard: turns three CLAUDE.md rules into real controls.
 # deny = exit 2 + stderr (shown to the model).
 
+. "${BASH_SOURCE[0]%/*}/checkout.sh"
+
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
 
@@ -41,10 +43,10 @@ if [[ $code =~ $local_runtime ]]; then
   exit 2
 fi
 
-# The branch the `git $1` in the command runs on.
-# shortcut: the branch is read before the command runs, and only a leading `cd`
+# The folder the `git $1` in the command runs in.
+# shortcut: it is read before the command runs, and only a leading `cd`
 # and `git -C` are followed; so switch branches in a command of its own.
-branch() {
+target_dir() {
   local dir target path
   dir=$(jq -r '.cwd // "."' <<<"$input")
   for target in "^[[:space:]]*cd[[:space:]]+(${word})" "git[[:space:]]+-C[[:space:]]+(${word})[[:space:]]+$1"; do
@@ -54,7 +56,12 @@ branch() {
       [[ $path == /* ]] && dir=$path || dir=$dir/$path
     fi
   done
-  git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null
+  printf '%s\n' "$dir"
+}
+
+# The branch it runs on.
+branch() {
+  git -C "$(target_dir "$1")" symbolic-ref --quiet --short HEAD 2>/dev/null
 }
 
 # True when `git push <args>` forces or writes `main`.
@@ -91,8 +98,9 @@ unsafe_push() {
   [[ -z $refs && $(branch push) == main ]]
 }
 
-if [[ $code =~ $git_commit ]] && [[ $(branch commit) == main ]]; then
-  echo 'Never commit on `main`: create a branch first (CLAUDE.md, "Branches").' >&2
+if [[ $code =~ $git_commit ]] &&
+  { [[ $(checkout_of "$(target_dir commit)") == main ]] || [[ $(branch commit) == main ]]; }; then
+  echo 'Never commit on `main` nor in the main checkout: work in a worktree (`git fetch origin && git worktree add .claude/worktrees/<slug> -b <type>/<slug> --no-track origin/main`) and commit there (CLAUDE.md, "Branches").' >&2
   exit 2
 fi
 
