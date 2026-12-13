@@ -195,6 +195,7 @@ on_branch_case deny  main   'git push --recurse-submodules check origin'
 on_branch_case allow feat/x 'git push -uo ci.skip origin'
 on_branch_case deny  main   "cd $repo && git push" "$tmp"
 on_branch_case deny  main   "git -C $repo push" "$tmp"
+HOME=$tmp on_branch_case deny main 'cd ~/repo && git push' "$other"
 on_branch_case allow main   'git push origin feat/x'
 on_branch_case allow main   "git -C $other push"
 on_branch_case allow feat/x 'git push'
