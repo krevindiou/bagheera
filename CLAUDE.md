@@ -42,7 +42,7 @@ make test-e2e            # boots a separate `bagheera-e2e` compose stack, seeds 
 make test-backup         # the backup container's shell tests (`docker/backup/test/`), run in Docker against real Postgres and Mailpit; not part of `make test`
 make test-postgres       # the postgres image's upgrade tests (`docker/postgres/test/`), run in Docker against real Postgres; not part of `make test`
 
-make check               # every root `check:*` script (lint, format, types, specs, hooks, shellcheck, image-age, audit, dedupe, knip), in parallel, in the `check` service (~1 min warm)
+make check               # every root `check:*` script (lint, format, types, specs, hooks, worktree, shellcheck, image-age, audit, dedupe, knip), in parallel, in the `check` service (~1 min warm)
 make check-knip          # one of them: `make check-<name>` runs the root `check:<name>` script
 make prepush             # the "Before pushing" commands: format + lint + check + build + test-unit
 ```
@@ -75,6 +75,7 @@ Features can be developed in parallel in linked git worktrees (`git worktree add
 - A worktree's web app is at its own `localhost:<WEB_PORT>`, never `localhost:5173`; `make test-e2e` is unaffected (its own project per worktree, no published port).
 - Give each worktree a directory name that stays unique once lower-cased and reduced to `a-z0-9_-` (`scripts/worktree-slug.sh`): the Compose project, ports and volumes come from it, so two with one name would share a stack and swap bind mounts (`make worktree-clean` refuses a name that matches several).
 - Several stacks side by side share one browser's cookies: the session and CSRF cookies are `__Host-` cookies without a port, so signing in on one stack's `localhost:<WEB_PORT>` signs the others out (401, CSRF 403). Use one browser profile per stack.
+- `make test-backup` and `make test-postgres` build the fixed image tags `bagheera-backup:test` and `bagheera-postgres:test`: do not run them in two checkouts at once, or one tests the other's image.
 - The first `make up`, and the first `make format` or `make check` (the `check` service installs the whole workspace into fresh volumes), take a few minutes.
 - Once the PR is merged or closed, offer to clean up and wait for the go: from another checkout, `make worktree-clean WORKTREE=<directory name>` removes the stack, its volumes, the worktree and (PR merged) the branch. It refuses while there are uncommitted changes, or commits that are neither pushed nor merged (`FORCE=1` overrides).
 

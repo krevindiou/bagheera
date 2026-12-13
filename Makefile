@@ -52,7 +52,7 @@ help: ## Show this help
 # installed. `make check-<name>` runs a single one, e.g. `make check-knip`.
 # --build: the image is otherwise reused as is, so a change to docker/Dockerfile.check (a new tool a check needs)
 # would not reach a checkout that built it before; from the layer cache it costs a second.
-check: ## Run every root check:* script (lint, format, types, specs, hooks, audit, dedupe, knip)
+check: ## Run every root check:* script (lint, format, types, specs, hooks, worktree, shellcheck, image-age, audit, dedupe, knip)
 	$(COMPOSE) run --rm --build check pnpm run check
 
 check-%:
