@@ -20,7 +20,8 @@ WT := $(shell scripts/worktree-slug.sh '$(notdir $(CURDIR))')
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
 # `make up` then fails on a port already allocated; pass SLOT=<1-90> to pick another.
 SLOT ?= $(shell printf %s '$(WT)' | cksum | awk '{print $$1 % 90 + 1}')
-export COMPOSE_PROJECT_NAME := bagheera-$(WT)
+# `wt` keeps it apart from the e2e projects, bagheera-e2e-<name>: no worktree name can make one equal the other.
+export COMPOSE_PROJECT_NAME := bagheera-wt-$(WT)
 export API_PORT := $(shell echo $$((3000 + $(SLOT))))
 export WEB_PORT := $(shell echo $$((5173 + $(SLOT))))
 export POSTGRES_PORT := $(shell echo $$((5432 + $(SLOT))))

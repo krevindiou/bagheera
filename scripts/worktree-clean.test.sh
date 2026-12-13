@@ -77,7 +77,7 @@ git -C "$tmp/main" worktree remove --force "$tmp/w5/feat-a"
 GH_OUT="MERGED $sha" run_case remove 'PR merged at this HEAD' Feat.A
 if [[ -d $tmp/w1/Feat.A ]]; then report gone present 'worktree removed'; else report gone gone 'worktree removed'; fi
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/a >/dev/null; then report gone present 'branch deleted'; else report gone gone 'branch deleted'; fi
-report 'compose -p bagheera-feat-a down -v --remove-orphans compose -p bagheera-e2e-feat-a down -v --remove-orphans' \
+report 'compose -p bagheera-wt-feat-a down -v --remove-orphans compose -p bagheera-e2e-feat-a down -v --remove-orphans' \
   "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'stack and e2e project dropped under the slug'
 
 new_worktree w3 pushed feat/c
@@ -91,12 +91,16 @@ DOCKER_RC=1 GH_OUT="MERGED $sha6" run_case refuse 'a failing docker is reported'
 if [[ -d $tmp/w6/dockerfail ]]; then report gone present 'worktree removed despite docker failing'; else report gone gone 'worktree removed despite docker failing'; fi
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/f >/dev/null; then report gone present 'branch still deleted'; else report gone gone 'branch still deleted'; fi
 
+new_worktree w9 stale feat/i
+rm -rf "$tmp/w9/stale"
 new_worktree w8 gone feat/h
 rm -rf "$tmp/w8/gone"
 run_case remove 'folder deleted by hand' gone
-report 'compose -p bagheera-gone down -v --remove-orphans compose -p bagheera-e2e-gone down -v --remove-orphans' \
+report 'compose -p bagheera-wt-gone down -v --remove-orphans compose -p bagheera-e2e-gone down -v --remove-orphans' \
   "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'its stack is still dropped'
-if git -C "$tmp/main" worktree list | grep -q gone; then report pruned listed 'its worktree entry is pruned'; else report pruned pruned 'its worktree entry is pruned'; fi
+if git -C "$tmp/main" worktree list | grep -q gone; then report removed listed 'its worktree entry is removed'; else report removed removed 'its worktree entry is removed'; fi
+
+if git -C "$tmp/main" worktree list | grep -q stale; then report kept kept 'another stale entry is left alone'; else report kept pruned 'another stale entry is left alone'; fi
 
 new_worktree w7 zero feat/g
 GH_OUT=FAIL run_case refuse 'FORCE=0 is not force' zero 0
