@@ -19,12 +19,14 @@ report() { # want got label
 
 main=$tmp/main
 mkdir -p "$main/scripts" "$main/apps/web" "$main/apps/api"
+echo EXAMPLE >"$main/apps/api/.env.example"
 cp "$root/Makefile" "$main/"
 cp "$root/scripts/worktree-slug.sh" "$main/scripts/"
 echo '{}' >"$main/apps/web/package.json"
 git init -q -b main "$main"
 git -C "$main" add -A
 git -C "$main" commit -q -m init
+echo MAIN >"$main/apps/api/.env" # gitignored in the real repository: not committed, not in a worktree
 git -C "$main" worktree add -q -b feat/a "$tmp/wt/Feat.A"
 git -C "$main" worktree add -q -b feat/b "$tmp/wt/e2e-auth"
 git -C "$main" worktree add -q -b feat/c "$tmp/wt/auth"
@@ -51,7 +53,16 @@ for bad in 0 91 x ''; do
 done
 
 report 'docker compose -p bagheera-e2e-feat-a' "$(mk "$tmp/wt/Feat.A" -n test-e2e | grep -o 'docker compose -p bagheera-e2e-[a-z0-9_-]*' | head -n 1)" 'worktree: its own e2e project'
-if mk "$tmp/wt/Feat.A" -n up | grep -q "src='$tmp/main/apps/api/.env'"; then report main-env main-env 'worktree: .env copied from the main checkout'; else report main-env other 'worktree: .env copied from the main checkout'; fi
+# Any target creates the worktree's apps/api/.env (compose reads it for every command): from the main
+# checkout's, else from the example.
+rm -f "$tmp/wt/Feat.A/apps/api/.env"
+mk "$tmp/wt/Feat.A" -n ps >/dev/null
+report MAIN "$(cat "$tmp/wt/Feat.A/apps/api/.env" 2>/dev/null)" 'worktree: .env copied from the main checkout by any target'
+rm "$main/apps/api/.env"
+mk "$tmp/wt/e2e-auth" -n ps >/dev/null
+report EXAMPLE "$(cat "$tmp/wt/e2e-auth/apps/api/.env" 2>/dev/null)" 'worktree: .env falls back to the example'
+mk "$main" -n ps >/dev/null
+[[ ! -e $main/apps/api/.env ]] && report none none 'main checkout: no .env created' || report none created 'main checkout: no .env created'
 if mk "$tmp/wt/Feat.A" -n deploy | grep -q 'env -u COMPOSE_PROJECT_NAME'; then report unset unset 'worktree: deploy leaves the project name out'; else report unset kept 'worktree: deploy leaves the project name out'; fi
 
 # `e2e-auth`'s dev project must not be `auth`'s e2e project

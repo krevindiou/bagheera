@@ -15,6 +15,11 @@ MAIN_ROOT := $(if $(GIT_COMMON_DIR),$(patsubst %/.git,%,$(GIT_COMMON_DIR)),.)
 COMPOSE_FILES := -f docker/compose.yml
 ifneq ($(GIT_DIR),$(GIT_COMMON_DIR))
 COMPOSE_FILES += -f docker/compose.worktree.yml
+# Compose reads the api's env_file for every command (check, ps, down, ...), and a fresh worktree has none
+# (it is gitignored): copy the main checkout's, or fall back to the example, whatever the target.
+ifeq ($(wildcard apps/api/.env),)
+$(shell cp '$(if $(wildcard $(MAIN_ROOT)/apps/api/.env),$(MAIN_ROOT)/apps/api/.env,apps/api/.env.example)' apps/api/.env)
+endif
 export WORKTREE_GIT_COMMON_DIR := $(GIT_COMMON_DIR)
 WT := $(shell scripts/worktree-slug.sh '$(notdir $(CURDIR))')
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
@@ -70,13 +75,6 @@ build-images: ## Build Docker images
 deploy: ## Roll published images out to production: make deploy [TAG=<version>], latest release by default
 	@# A worktree's COMPOSE_PROJECT_NAME would override compose.prod.yml's `name: bagheera`.
 	env -u COMPOSE_PROJECT_NAME scripts/deploy.sh $(TAG)
-
-# The api container's env_file. A fresh worktree has none (it is gitignored): copy the main
-# checkout's, or fall back to the example.
-apps/api/.env:
-	@src='$(MAIN_ROOT)/apps/api/.env'; [ -f "$$src" ] || src=apps/api/.env.example; cp "$$src" $@ && echo "Created $@ from $$src"
-
-up test-e2e: apps/api/.env
 
 # packages/*/dist is gitignored and the api imports it: a fresh checkout or worktree has none, and
 # without it the api never compiles. Built once; later edits to packages/*/src are a manual rebuild (CLAUDE.md).
