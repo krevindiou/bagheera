@@ -23,7 +23,7 @@ local_runtime="${start}${prefix}(pnpm|npx|drizzle-kit|vitest)${end}"
 git_option="((-C|-c|--git-dir|--work-tree|--namespace)[[:space:]]+${word}|-${word})[[:space:]]+"
 git="${start}${prefix}([^[:space:];&|]*/)?git[[:space:]]+(${git_option})*"
 git_commit="${git}commit${end}"
-git_push="${git}push([[:blank:]][^;&|(){}<>\`"$'\n'"]*)?${end}"
+git_push="${git}push([[:blank:]][^;&|()<>\`"$'\n'"]*)?${end}"
 
 # Every guard denies, so it ignores text: heredoc bodies, then quoted strings.
 code=$(awk '
