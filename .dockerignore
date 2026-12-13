@@ -10,3 +10,4 @@
 **/.env
 **/.env.local
 docker/prod.env
+.claude/worktrees/

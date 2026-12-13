@@ -91,6 +91,13 @@ DOCKER_RC=1 GH_OUT="MERGED $sha6" run_case refuse 'a failing docker is reported'
 if [[ -d $tmp/w6/dockerfail ]]; then report gone present 'worktree removed despite docker failing'; else report gone gone 'worktree removed despite docker failing'; fi
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/f >/dev/null; then report gone present 'branch still deleted'; else report gone gone 'branch still deleted'; fi
 
+new_worktree w8 gone feat/h
+rm -rf "$tmp/w8/gone"
+run_case remove 'folder deleted by hand' gone
+report 'compose -p bagheera-gone down -v --remove-orphans compose -p bagheera-e2e-gone down -v --remove-orphans' \
+  "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'its stack is still dropped'
+if git -C "$tmp/main" worktree list | grep -q gone; then report pruned listed 'its worktree entry is pruned'; else report pruned pruned 'its worktree entry is pruned'; fi
+
 new_worktree w7 zero feat/g
 GH_OUT=FAIL run_case refuse 'FORCE=0 is not force' zero 0
 new_worktree w4 force feat/d
