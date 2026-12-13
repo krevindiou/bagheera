@@ -13,3 +13,4 @@ docker/prod.env
 .turbo/
 test-results/
 playwright-report/
+.claude/worktrees/

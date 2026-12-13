@@ -17,30 +17,37 @@ matches=()
 while IFS= read -r path; do
   if [[ $("$here/worktree-slug.sh" "${path##*/}") == "$slug" ]]; then matches+=("$path"); fi
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
-[[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name." >&2; exit 1; }
+[[ ${#matches[@]} -gt 0 ]] || { echo "No worktree named $name. If you deleted its folder and pruned it, drop its stack with: docker compose -p bagheera-$slug down -v --remove-orphans" >&2; exit 1; }
 [[ ${#matches[@]} -eq 1 ]] || { printf 'Several worktrees share the Compose project bagheera-%s:\n' "$slug" >&2; printf '  %s\n' "${matches[@]}" >&2; exit 1; }
 dir=${matches[0]}
 [[ ! $dir -ef $(git rev-parse --show-toplevel) ]] || { echo 'Run it from another checkout.' >&2; exit 1; }
 
-branch=$(git -C "$dir" branch --show-current)
-head=$(git -C "$dir" rev-parse HEAD)
-# Merged means the PR was merged at this very HEAD: a reused branch name must not pass for it.
+branch=
 merged=
-if [[ -n $branch && $(gh pr view "$branch" --json state,headRefOid -q '.state + " " + .headRefOid' 2>/dev/null || true) == "MERGED $head" ]]; then
-  merged=1
-fi
-
-if [[ -z $force ]]; then
-  [[ -z $(git -C "$dir" status --porcelain) ]] || { echo "Uncommitted changes in $dir (FORCE=1 discards them)." >&2; exit 1; }
-  if [[ -z $merged && -n $(git -C "$dir" log --oneline HEAD --not --remotes | head -n 1) ]]; then
-    echo "Commits of ${branch:-the detached HEAD} are not pushed and its PR is not merged (FORCE=1 discards them)." >&2
-    exit 1
+if [[ -d $dir ]]; then
+  branch=$(git -C "$dir" branch --show-current)
+  head=$(git -C "$dir" rev-parse HEAD)
+  # Merged means the PR was merged at this very HEAD: a reused branch name must not pass for it.
+  if [[ -n $branch && $(gh pr view "$branch" --json state,headRefOid -q '.state + " " + .headRefOid' 2>/dev/null || true) == "MERGED $head" ]]; then
+    merged=1
   fi
+
+  if [[ -z $force ]]; then
+    [[ -z $(git -C "$dir" status --porcelain) ]] || { echo "Uncommitted changes in $dir (FORCE=1 discards them)." >&2; exit 1; }
+    if [[ -z $merged && -n $(git -C "$dir" log --oneline HEAD --not --remotes | head -n 1) ]]; then
+      echo "Commits of ${branch:-the detached HEAD} are not pushed and its PR is not merged (FORCE=1 discards them)." >&2
+      exit 1
+    fi
+  fi
+  # The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
+  # then fails to go is reported with its command, since this script cannot find the worktree again.
+  git worktree remove ${force:+--force} "$dir"
+else
+  # The folder was deleted by hand: git still lists it. Its branch is left alone, as nothing says it is merged.
+  echo "$dir is already gone: pruning it and dropping its stack."
+  git worktree prune
 fi
 
-# The worktree goes first: a refused removal leaves the stack and its database intact. A stack that
-# then fails to go is reported with its command, since this script cannot find the worktree again.
-git worktree remove ${force:+--force} "$dir"
 status=0
 for project in "bagheera-$slug" "bagheera-e2e-$slug"; do
   docker compose -p "$project" down -v --remove-orphans || { echo "Stack left behind: run  docker compose -p $project down -v --remove-orphans" >&2; status=1; }
