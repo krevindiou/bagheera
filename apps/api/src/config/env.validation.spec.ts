@@ -39,14 +39,22 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, APP_TIMEZONE: 'Europe/Paris' })).not.toThrow();
   });
 
-  it('accepts a cookie name suffix of letters, digits and dashes, and rejects anything else', () => {
-    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: '5254' })).not.toThrow();
-    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: '' })).not.toThrow();
-    for (const bad of ['a b', 'A', 'a;b', '.sid']) {
+  it('accepts a cookie name suffix of lower-case words joined by single dashes, and rejects anything else', () => {
+    for (const good of ['5254', 'feat-a', '']) {
+      expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: good })).not.toThrow();
+    }
+    for (const bad of ['a b', 'A', 'a;b', '.sid', '-', 'a-', '-a', 'a--b']) {
       expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: bad })).toThrow(
         /COOKIE_NAME_SUFFIX/,
       );
     }
+  });
+
+  it('caps the cookie name suffix length', () => {
+    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: 'a'.repeat(32) })).not.toThrow();
+    expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: 'a'.repeat(33) })).toThrow(
+      /at most 32 characters/,
+    );
   });
 
   it('accepts a positive integer session TTL', () => {

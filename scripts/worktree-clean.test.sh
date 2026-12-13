@@ -85,6 +85,15 @@ git -C "$tmp/w3/pushed" push -q origin feat/c
 GH_OUT="OPEN x" run_case remove 'pushed commits, PR open' pushed
 if git -C "$tmp/main" rev-parse -q --verify refs/heads/feat/c >/dev/null; then report kept kept 'branch kept'; else report kept gone 'branch kept'; fi
 
+new_worktree w10 locked feat/l
+git -C "$tmp/main" worktree lock "$tmp/w10/locked"
+sha10=$(git -C "$tmp/w10/locked" rev-parse HEAD)
+GH_OUT="MERGED $sha10" run_case refuse 'a refused removal (locked worktree)' locked
+if [[ -d $tmp/w10/locked ]]; then report kept kept 'the refused worktree is still there'; else report kept gone 'the refused worktree is still there'; fi
+report 'compose -p bagheera-wt-locked stop compose -p bagheera-e2e-locked stop' "$(tr '\n' ' ' <"$tmp/docker.log" | sed 's/ $//')" 'only stopped, not removed, when the removal is refused'
+git -C "$tmp/main" worktree unlock "$tmp/w10/locked"
+git -C "$tmp/main" worktree remove --force "$tmp/w10/locked"
+
 new_worktree w6 dockerfail feat/f
 sha6=$(git -C "$tmp/w6/dockerfail" rev-parse HEAD)
 DOCKER_RC=1 GH_OUT="MERGED $sha6" run_case refuse 'a failing docker is reported' dockerfail
