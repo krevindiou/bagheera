@@ -31,14 +31,15 @@ generated_case() { # deny|allow path [checkout] [project]
   report "$1" "$got" "$2${3:+ in ${3#"$tmp"/}, session in ${4#"$tmp"/}}"
 }
 
-remind_case() { # none|<substring> session path
+remind_case() { # none|<substring> session path [checkout] [project]
   local out rc got
-  out=$(jq -n --arg f "$root/$3" --arg s "$2" '{session_id:$s,tool_input:{file_path:$f}}' | "$here/remind-regenerate.sh"); rc=$?
+  out=$(jq -n --arg f "${4:-$root}/$3" --arg s "$2" '{session_id:$s,tool_input:{file_path:$f}}' |
+    CLAUDE_PROJECT_DIR=${5:-$root} "$here/remind-regenerate.sh"); rc=$?
   if [[ $rc -ne 0 ]]; then got="exit-$rc"
   elif [[ -z $out ]]; then got=none
   elif [[ $1 != none && $out == *"$1"* ]]; then got=$1
   else got="unexpected: $out"; fi
-  report "$1" "$got" "$3 [$2]"
+  report "$1" "$got" "$3 [$2]${4:+ in ${4#"$tmp"/}, session in ${5#"$tmp"/}}"
 }
 
 # A project of our own: its main checkout, a linked worktree under it as in real life,
@@ -271,5 +272,9 @@ remind_case none                   s3 apps/api/src/accounts/account.controller.s
 remind_case none                   s3 apps/api/src/accounts/account.service.ts
 remind_case none                   s3 apps/web/src/pages/x.vue
 remind_case none                   s3 packages/money/package.json
+remind_case db:generate            s4 apps/api/src/db/schema/member.ts           "$wt"    "$repo"
+remind_case generate:api-client    s4 apps/api/src/accounts/account.controller.ts "$wt"    "$repo"
+remind_case @bagheera/money        s4 packages/money/src/index.ts                "$repo"  "$wt"
+remind_case none                   s5 apps/api/src/db/schema/member.ts           "$other" "$repo"
 
 exit $fail

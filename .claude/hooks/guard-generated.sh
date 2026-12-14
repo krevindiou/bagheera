@@ -8,12 +8,9 @@ input=$(cat)
 file=$(jq -r '.tool_input.file_path // ""' <<<"$input")
 [[ -n $file ]] || exit 0
 
-# Paths are matched from the root of the checkout holding the file, not the session's:
-# a session in one checkout edits the files of others.
 file=$(realpath -m -- "$file")
-dir=$(folder_of "$file")
-[[ -n $(checkout_of "$dir") ]] || exit 0
-root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
+root=$(root_of "$file")
+[[ -n $root ]] || exit 0
 rel=${file#"$root"/}
 
 deny() { echo "$1" >&2; exit 2; }
