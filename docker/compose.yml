@@ -130,6 +130,8 @@ services:
     volumes:
       - ../apps/web:/app/apps/web
       - ../packages:/app/packages
+      # vite.config.ts reads the app version from it, at startup only.
+      - ../package.json:/app/package.json:ro
       - web_root_node_modules:/app/node_modules
       - web_node_modules:/app/apps/web/node_modules
       - web_money_node_modules:/app/packages/money/node_modules
