@@ -2,13 +2,17 @@
 # PostToolUse(Edit|Write) reminder: tell the model which regeneration step an edit
 # just made necessary. Advisory only, and once per session per kind to stay quiet.
 
+. "${BASH_SOURCE[0]%/*}/checkout.sh"
+
 input=$(cat)
 file=$(jq -r '.tool_input.file_path // ""' <<<"$input")
 session=$(jq -r '.session_id // "nosession"' <<<"$input")
 [[ -n $file ]] || exit 0
 
-root=${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}
-rel=$(realpath -m --relative-to="$root" -- "$file")
+file=$(realpath -m -- "$file")
+root=$(root_of "$file")
+[[ -n $root ]] || exit 0
+rel=${file#"$root"/}
 
 # Specs and test fixtures never change a schema, a contract or a package build.
 case $rel in *.spec.ts|*.integration-spec.ts|*.test.ts) exit 0 ;; esac
