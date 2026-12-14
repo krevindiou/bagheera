@@ -18,7 +18,7 @@
       "automerge": true,
       "automergeStrategy": "rebase",
       "platformAutomerge": false,
-      "rebaseWhen": "conflicted"
+      "rebaseWhen": "behind-base-branch"
     },
     {
       "description": "Majors get their own PR, one per package",
