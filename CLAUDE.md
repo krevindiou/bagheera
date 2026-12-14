@@ -102,7 +102,7 @@ Outside `/ship` and `/steward`, when the user asks you to open a PR: run every "
 Once auto-merge is armed, watch the PR until it is merged or closed (`gh pr view <number> --json state,mergeStateStatus,statusCheckRollup`): auto-merge never updates a branch, so another PR merging first would leave this one stuck.
 
 - `BEHIND`: disarm, `gh pr update-branch <number> --rebase`, `git pull --rebase` in the worktree, wait for the review of the new head as above, then arm again.
-- `DIRTY` (conflict): disarm and `git fetch origin && git rebase origin/main`; a migration of the branch is dropped and generated again. Force-push is refused, so rename the branch (`git branch -m <type>/<slug>-2`), run every "Before pushing" step, push it, open a new PR and close the old one with a comment naming the new one.
+- `DIRTY` (conflict): disarm and `git fetch origin && git rebase origin/main`; a migration of the branch is dropped and generated again, then the worktree's database is recreated (`make down DOWN_ARGS=-v && make up UP_ARGS="-d --wait"`): it has run the dropped one, so `db:migrate` fails on the new one or silently skips `main`'s. Force-push is refused, so rename the branch (`git branch -m <type>/<slug>-2`), run every "Before pushing" step, push it, open a new PR and close the old one with a comment naming the new one.
 - A required check fails: tell the user, and fix it only when they ask or run `/steward`.
 
 ## Architecture
