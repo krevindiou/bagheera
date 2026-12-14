@@ -23,11 +23,12 @@ bash_case() { # deny|ask|allow command
   report "$1" "$got" "$2"
 }
 
-generated_case() { # deny|allow path
+generated_case() { # deny|allow path [checkout] [project]
   local rc got=allow
-  jq -n --arg f "$root/$2" '{tool_input:{file_path:$f}}' | "$here/guard-generated.sh" >/dev/null 2>&1; rc=$?
+  jq -n --arg f "${3:-$root}/$2" '{tool_input:{file_path:$f}}' |
+    CLAUDE_PROJECT_DIR=${4:-$root} "$here/guard-generated.sh" >/dev/null 2>&1; rc=$?
   [[ $rc -eq 2 ]] && got=deny
-  report "$1" "$got" "$2"
+  report "$1" "$got" "$2${3:+ in ${3#"$tmp"/}, session in ${4#"$tmp"/}}"
 }
 
 remind_case() { # none|<substring> session path
@@ -47,8 +48,10 @@ wt=$repo/.claude/worktrees/wt
 other=$tmp/other
 git init -q "$repo"
 printf '.env\n.claude/worktrees/\n' >"$repo/.git/info/exclude"
-git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null \
-  commit -q --allow-empty -m init
+commit() { # checkout args...
+  git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q "${@:2}"
+}
+commit "$repo" --allow-empty -m init
 git -C "$repo" worktree add -q -b feat/wt "$wt"
 git init -q "$other"
 
@@ -242,6 +245,18 @@ generated_case allow apps/web/src/api/client.ts
 generated_case allow apps/web/src/api/schema.d.ts.md
 generated_case allow package.json
 generated_case allow .claude/settings.json
+# A worktree's files, from a session started elsewhere; the migration is committed there only.
+mkdir -p "$wt/apps/api/drizzle"
+touch "$wt/apps/api/drizzle/0000_a.sql"
+git -C "$wt" add apps
+commit "$wt" -m migration
+generated_case deny  pnpm-lock.yaml                   "$wt"    "$repo"
+generated_case deny  apps/web/src/api/schema.d.ts     "$wt"    "$repo"
+generated_case deny  apps/api/drizzle/0000_a.sql      "$wt"    "$repo"
+generated_case allow apps/api/drizzle/0001_new.sql    "$wt"    "$repo"
+generated_case allow package.json                     "$wt"    "$repo"
+generated_case deny  pnpm-lock.yaml                   "$repo"  "$wt"
+generated_case allow pnpm-lock.yaml                   "$other" "$repo"
 
 echo '# remind-regenerate'
 remind_case db:generate            s1 apps/api/src/db/schema/member.ts
