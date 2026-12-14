@@ -10,10 +10,7 @@
 file=$(jq -r '.tool_input.file_path // ""')
 [[ -n $file ]] || exit 0
 file=$(realpath -m -- "$file")
-
-# A new file's folder may not exist yet.
-dir=${file%/*}
-while [[ ! -d ${dir:=/} ]]; do dir=${dir%/*}; done
+dir=$(folder_of "$file")
 
 case $(checkout_of "$dir") in
   main) ;;
