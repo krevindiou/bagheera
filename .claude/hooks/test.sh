@@ -277,4 +277,44 @@ remind_case generate:api-client    s4 apps/api/src/accounts/account.controller.t
 remind_case @bagheera/money        s4 packages/money/src/index.ts                "$repo"  "$wt"
 remind_case none                   s5 apps/api/src/db/schema/member.ts           "$other" "$repo"
 
+# A remote, and a clone of it that falls behind.
+origin=$tmp/origin
+clone=$tmp/clone
+git init -q -b main "$origin"
+commit "$origin" --allow-empty -m init
+git clone -q "$origin" "$clone"
+git -C "$clone" worktree add -q -b feat/wt "$tmp/clone-wt"
+
+advance() { # file
+  echo x >>"$origin/$1"
+  git -C "$origin" add "$1"
+  commit "$origin" -m "$1"
+}
+
+update_case() { # none|<substring> <yes if main must reach origin's> label [project]
+  local out rc got synced=no
+  out=$(CLAUDE_PROJECT_DIR=${4:-$clone} "$here/update-main.sh" </dev/null); rc=$?
+  [[ $(git -C "$clone" rev-parse main) == $(git -C "$origin" rev-parse main) ]] && synced=yes
+  if [[ $rc -ne 0 ]]; then got="exit-$rc"
+  elif [[ -z $out ]]; then got=none
+  elif [[ $1 != none && $out == *"$1"* ]]; then got=$1
+  else got="unexpected: $out"; fi
+  report "$1 $2" "$got $synced" "$3"
+}
+
+echo '# update-main'
+update_case none          yes 'already up to date'
+advance a
+update_case 'main updated' yes 'behind'
+advance CLAUDE.md
+update_case 'read'        yes 'CLAUDE.md changed'
+advance a
+update_case 'main updated' yes 'from a linked worktree' "$tmp/clone-wt"
+advance a
+git -C "$clone" switch -q -c feat/x
+update_case 'not updated' no  'main checkout on another branch'
+git -C "$clone" switch -q main
+commit "$clone" --allow-empty -m local
+update_case 'not updated' no  'main diverged'
+
 exit $fail
