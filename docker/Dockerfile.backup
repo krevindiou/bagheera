@@ -4,7 +4,7 @@
 # age-encrypted and emailed, scheduled by supercronic. The base is the same
 # pinned image Dockerfile.postgres builds the server from, so pg_dump always
 # matches the server major version.
-FROM postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+FROM postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
 
 # Set per CI run (.github/actions/build-image), so a cached layer never
 # hides Alpine fixes released since; empty, and cached, in local builds.
