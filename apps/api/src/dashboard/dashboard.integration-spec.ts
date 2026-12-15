@@ -110,7 +110,7 @@ describe('GET /dashboard', () => {
     expect(body.accountsOverview[0].accounts[0].balance).toBe(toMinorUnits(250));
   });
 
-  it('orders banks, accounts and currency totals, and gives an account with no operations an empty history', async () => {
+  it('orders currency totals, ranks banks and accounts by recent use, and gives an account with no operations an empty history', async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankNamed = async (name: string) =>
       ((await mutate('post', '/banks/choice', { name })).body as { id: string }).id;
@@ -125,22 +125,40 @@ describe('GET /dashboard', () => {
           account: { id: string };
         }
       ).account.id;
-    const zetaBank = await bankNamed('Zeta bank');
+    const debit = (accountId: string, valueDate: string) =>
+      mutate('post', '/operations', {
+        accountId,
+        type: 'debit',
+        thirdParty: 'Shop',
+        amount: 1,
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        valueDate,
+      });
+    const today = new Date().toISOString().slice(0, 10);
     const alphaBank = await bankNamed('Alpha bank');
-    const main = await openAccount(zetaBank, 'Main', 'GBP', 300);
-    const empty = await openAccount(zetaBank, 'Empty', 'EUR');
+    const betaBank = await bankNamed('Beta bank');
+    const zetaBank = await bankNamed('Zeta bank');
+    // Each initial balance is one operation dated today.
     const savings = await openAccount(alphaBank, 'Savings', 'EUR', 100);
     const checking = await openAccount(alphaBank, 'Checking', 'USD', 100);
+    const empty = await openAccount(zetaBank, 'Empty', 'EUR');
+    const main = await openAccount(zetaBank, 'Main', 'GBP', 300);
+    await debit(main, today);
+    await debit(main, today);
+    // Busy long ago, idle within the window: ranks last.
+    const old = await openAccount(betaBank, 'Old', 'CHF');
+    for (let i = 0; i < 5; i++) await debit(old, '2020-01-15');
 
     const res = await agent.get('/dashboard').expect(200);
     const body = res.body as DashboardBody;
 
     // Largest total first; EUR and USD tie, so they go by currency code.
-    expect(body.totalBalances.map((t) => t.currency)).toEqual(['GBP', 'EUR', 'USD']);
-    expect(body.accountsOverview.map((b) => b.id)).toEqual([alphaBank, zetaBank]);
-    expect(body.accountsOverview[0].accounts.map((a) => a.id)).toEqual([checking, savings]);
-    expect(body.accountsOverview[1].accounts.map((a) => a.id)).toEqual([empty, main]);
-    expect(body.accountsOverview[1].accounts[0].history).toEqual([]);
+    expect(body.totalBalances.map((t) => t.currency)).toEqual(['GBP', 'EUR', 'USD', 'CHF']);
+    expect(body.accountsOverview.map((b) => b.id)).toEqual([zetaBank, alphaBank, betaBank]);
+    expect(body.accountsOverview[0].accounts.map((a) => a.id)).toEqual([main, empty]);
+    // A tie in use goes by name.
+    expect(body.accountsOverview[1].accounts.map((a) => a.id)).toEqual([checking, savings]);
+    expect(body.accountsOverview[0].accounts[1].history).toEqual([]);
   });
 
   it('keeps a closed account with money in the total, flagged, while its tile goes away', async () => {

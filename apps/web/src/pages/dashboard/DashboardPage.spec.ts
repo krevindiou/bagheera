@@ -382,7 +382,7 @@ describe('DashboardPage', () => {
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(true);
   });
 
-  it("shows each account's tile labeled with its bank name, balance, and a muted reconciled footnote, flattened across banks", async () => {
+  it("groups tiles into one block per bank, in the API's order, each tile showing its account's name, balance and a muted reconciled footnote", async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         accountsOverview: [
@@ -417,13 +417,18 @@ describe('DashboardPage', () => {
         ],
       }),
     );
+    const banks = wrapper.findAll('[data-testid="overview-bank"]');
+    expect(banks.map((b) => b.find('h3').text())).toEqual(['Chase', 'Ally']);
+    // A lone account's subtotal would only repeat its tile.
+    expect(wrapper.find('[data-testid="overview-bank-subtotal"]').exists()).toBe(false);
     const tiles = wrapper.findAll('[data-testid="overview-account"]');
     expect(tiles).toHaveLength(2);
-    expect(tiles[0].text()).toContain('Chase — Checking');
+    expect(banks[0].find('[data-testid="overview-account"]').text()).toContain('Checking');
+    expect(tiles[0].find('.stat-label').text()).toBe('Checking');
     expect(tiles[0].text()).toContain('$500.00');
     expect(tiles[0].find('.stat-value-primary').exists()).toBe(true);
     expect(tiles[0].text()).toContain('$450.00');
-    expect(tiles[1].text()).toContain('Ally — Savings');
+    expect(banks[1].find('[data-testid="overview-account"]').text()).toContain('Savings');
     expect(tiles[1].text()).toContain('$1,200.00');
 
     // Each tile's sparkline gets that account's own history, unshared
@@ -486,6 +491,39 @@ describe('DashboardPage', () => {
     // Pinned values so a change to the hash/palette doesn't silently pass.
     expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(colorForCurrency('EUR'));
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(colorForCurrency('USD'));
+  });
+
+  it('subtotals a bank with several accounts per currency, and hides a bank with no tile', async () => {
+    const account = (id: string, currency: string, balance: number) => ({
+      id,
+      name: id,
+      currency,
+      balance: m(balance),
+      reconciledBalance: m(balance),
+      history: [],
+    });
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        accountsOverview: [
+          {
+            id: 'b1',
+            name: 'Chase',
+            accounts: [
+              account('a1', 'USD', 100.25),
+              account('a2', 'EUR', 40),
+              account('a3', 'USD', 200.5),
+            ],
+          },
+          { id: 'b2', name: 'Empty bank', accounts: [] },
+        ],
+      }),
+    );
+    const banks = wrapper.findAll('[data-testid="overview-bank"]');
+    expect(banks).toHaveLength(1);
+    expect(banks[0].attributes('style')).toContain('--span: 3');
+    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe(
+      '$300.75 · €40.00',
+    );
   });
 
   it('shows homepage report charts when present, with debit and credit as separate series', async () => {

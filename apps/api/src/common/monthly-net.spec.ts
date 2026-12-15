@@ -15,7 +15,7 @@ describe('monthlyNetByAccount', () => {
   it("turns each row's summed net into a number", async () => {
     const groupBy = vi
       .fn()
-      .mockResolvedValue([{ accountId: 'a1', month: '2025-01-01', net: '-200000' }]);
+      .mockResolvedValue([{ accountId: 'a1', month: '2025-01-01', net: '-200000', count: 3 }]);
     const db = {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
@@ -25,7 +25,7 @@ describe('monthlyNetByAccount', () => {
     } as unknown as NodePgDatabase;
 
     await expect(monthlyNetByAccount(db, ['a1'])).resolves.toEqual([
-      { accountId: 'a1', month: '2025-01-01', net: -200000 },
+      { accountId: 'a1', month: '2025-01-01', net: -200000, count: 3 },
     ]);
   });
 });
