@@ -229,9 +229,11 @@ export class DashboardService {
     const [lastBiggestIncome, lastBiggestExpense, monthly] = await Promise.all([
       this.getBiggestEntry('credit', fullyActiveAccountIds, accounts, today),
       this.getBiggestEntry('debit', fullyActiveAccountIds, accounts, today),
+      // Counts up to today: operations entered ahead of time are plans, not use.
       monthlyNetByAccount(
         this.db,
         accounts.map((a) => a.id),
+        today,
       ),
     ]);
     const synthesisChart = this.getSynthesisChart(accounts, monthly, range);
@@ -240,8 +242,7 @@ export class DashboardService {
     const usageFrom = firstOfMonthBefore(today, USAGE_MONTHS - 1);
     const usage = new Map<string, number>();
     for (const row of monthly) {
-      // Operations entered ahead of time are plans, not use.
-      if (row.month >= usageFrom && row.month <= today) {
+      if (row.month >= usageFrom) {
         usage.set(row.accountId, (usage.get(row.accountId) ?? 0) + row.count);
       }
     }
