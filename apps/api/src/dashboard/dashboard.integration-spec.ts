@@ -134,8 +134,10 @@ describe('GET /dashboard', () => {
         paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
         valueDate,
       });
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    // A day's margin either side: the server's today follows APP_TIMEZONE and
+    // the run may cross midnight.
+    const daysFromNow = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
     const alphaBank = await bankNamed('Alpha bank');
     const betaBank = await bankNamed('Beta bank');
     const zetaBank = await bankNamed('Zeta bank');
@@ -144,12 +146,12 @@ describe('GET /dashboard', () => {
     const checking = await openAccount(alphaBank, 'Checking', 'USD', 100);
     const empty = await openAccount(zetaBank, 'Empty', 'EUR');
     const main = await openAccount(zetaBank, 'Main', 'GBP', 300);
-    await debit(main, today);
-    await debit(main, today);
+    await debit(main, daysFromNow(-1));
+    await debit(main, daysFromNow(-1));
     // Busy long ago and planned ahead, idle within the window: ranks last.
     const old = await openAccount(betaBank, 'Old', 'CHF');
     for (let i = 0; i < 5; i++) await debit(old, '2020-01-15');
-    for (let i = 0; i < 5; i++) await debit(old, tomorrow);
+    for (let i = 0; i < 5; i++) await debit(old, daysFromNow(2));
 
     const res = await agent.get('/dashboard').expect(200);
     const body = res.body as DashboardBody;
