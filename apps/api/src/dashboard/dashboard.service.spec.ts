@@ -1,7 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
-import type { report } from '../db/schema/index.js';
+import type { account, report } from '../db/schema/index.js';
+import { monthlyNetByAccount } from '../common/monthly-net.js';
+import type { MinorUnits } from '../common/money.js';
 import type { MemberId } from '../security/ids.js';
 import type { InFlightLimiter } from '../security/in-flight-limiter.js';
 import type { OwnershipService } from '../security/ownership.service.js';
@@ -23,9 +25,9 @@ vi.mock('../common/balances.js', () => ({
 vi.mock('../common/member-today.js', () => ({
   memberToday: vi.fn().mockResolvedValue('2026-06-15'),
 }));
-vi.mock('../common/monthly-net.js', () => ({
+vi.mock('../common/monthly-net.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../common/monthly-net.js')>()),
   monthlyNetByAccount: vi.fn().mockResolvedValue([]),
-  toSynthesisChartRow: vi.fn(),
 }));
 vi.mock('../security/reachable.js', () => ({
   reachableAccountsOf: vi.fn(),
@@ -35,21 +37,28 @@ vi.mock('../security/reachable.js', () => ({
 const memberId = 'member-1' as MemberId;
 
 type Report = typeof report.$inferSelect;
+type Account = typeof account.$inferSelect;
 
 function reportOf(id: string, type: Report['type']): Report {
   return { id, type, title: id, periodGrouping: 'month' } as Report;
 }
 
-// The accounts select (ending in `.orderBy()`), then the homepage reports one
-// (ending in `.where()`).
-function fakeDb(homepageReports: Report[]): NodePgDatabase {
+// The accounts select (ending in `.orderBy()`), with accounts the biggest
+// income and expense ones (ending in `.limit()`, finding none), then the
+// homepage reports one (ending in `.where()`).
+function fakeDb(homepageReports: Report[], accountRows: Account[] = []): NodePgDatabase {
   const accounts = {
-    from: () => ({ where: () => ({ orderBy: () => Promise.resolve([]) }) }),
+    from: () => ({
+      where: () => ({ orderBy: () => Promise.resolve(accountRows.map((account) => ({ account }))) }),
+    }),
+  };
+  const biggestEntry = {
+    from: () => ({ where: () => ({ orderBy: () => ({ limit: () => Promise.resolve([]) }) }) }),
   };
   const reports = { from: () => ({ where: () => Promise.resolve(homepageReports) }) };
-  return {
-    select: vi.fn().mockReturnValueOnce(accounts).mockReturnValueOnce(reports),
-  } as unknown as NodePgDatabase;
+  const select = vi.fn().mockReturnValueOnce(accounts);
+  if (accountRows.length > 0) select.mockReturnValueOnce(biggestEntry).mockReturnValueOnce(biggestEntry);
+  return { select: select.mockReturnValueOnce(reports) } as unknown as NodePgDatabase;
 }
 
 const passThroughLimiter = {
@@ -126,6 +135,50 @@ describe('DashboardService.getDashboard', () => {
     expect(dashboard.homepageReports.map((r) => [r.id, r.kind])).toEqual(
       homepageReports.map((r) => [r.id, r.type === 'distribution' ? 'distribution' : 'series']),
     );
+  });
+
+  it('ranks banks and accounts by their operations over the last 12 months, today included, busiest first', async () => {
+    const accountOf = (id: string, bankId: string, name: string) =>
+      ({ id, bankId, name, currency: 'EUR' }) as Account;
+    const net = (accountId: string, month: string, count: number) => ({
+      accountId,
+      month,
+      net: 0 as MinorUnits,
+      count,
+    });
+    // Today is 2026-06-15 (memberToday's mock): the window is 2025-07 to 2026-06.
+    vi.mocked(monthlyNetByAccount).mockResolvedValueOnce([
+      net('main', '2025-07-01', 2),
+      net('old', '2025-06-01', 9),
+      net('old', '2026-07-01', 9),
+      net('spare', '2026-06-01', 3),
+    ]);
+    const listOwnedBanks = vi.fn().mockResolvedValue([
+      { id: 'alpha', name: 'Alpha', closed: false },
+      { id: 'beta', name: 'Beta', closed: false },
+    ]);
+    const computations = controlledComputations();
+    const service = new DashboardService(
+      fakeDb(
+        [],
+        [
+          accountOf('main', 'alpha', 'Main'),
+          accountOf('old', 'beta', 'Old'),
+          accountOf('spare', 'beta', 'Spare'),
+        ],
+      ),
+      { listOwnedBanks } as unknown as OwnershipService,
+      computations.reportSeries,
+      computations.reportDistributions,
+      passThroughLimiter,
+    );
+
+    const { accountsOverview } = await service.getDashboard(memberId);
+
+    expect(accountsOverview.map((b) => [b.id, b.accounts.map((a) => a.id)])).toEqual([
+      ['beta', ['spare', 'old']],
+      ['alpha', ['main']],
+    ]);
   });
 
   it("runs in one of the member's dashboard slots", async () => {

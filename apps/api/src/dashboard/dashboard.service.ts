@@ -240,7 +240,8 @@ export class DashboardService {
     const usageFrom = firstOfMonthBefore(today, USAGE_MONTHS - 1);
     const usage = new Map<string, number>();
     for (const row of monthly) {
-      if (row.month >= usageFrom) {
+      // Operations entered ahead of time are plans, not use.
+      if (row.month >= usageFrom && row.month <= today) {
         usage.set(row.accountId, (usage.get(row.accountId) ?? 0) + row.count);
       }
     }
