@@ -178,7 +178,11 @@ describe('DashboardService.getDashboard', () => {
     const { accountsOverview } = await service.getDashboard(memberId);
 
     // Counted up to today, in SQL.
-    expect(monthlyNetByAccount).toHaveBeenLastCalledWith(expect.anything(), expect.any(Array), '2026-06-15');
+    expect(monthlyNetByAccount).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(Array),
+      '2026-06-15',
+    );
     expect(accountsOverview.map((b) => [b.id, b.accounts.map((a) => a.id)])).toEqual([
       ['beta', ['spare', 'old']],
       ['alpha', ['main']],
