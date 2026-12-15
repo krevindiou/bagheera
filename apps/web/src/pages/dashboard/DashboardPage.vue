@@ -82,7 +82,8 @@ const bankBlocks = computed(() =>
         ...bank,
         subtotal:
           totals.size < bank.accounts.length
-            ? [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join(' · ')
+            ? // No-break space: a wrapped line never starts with the separator.
+              [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join('\u00a0· ')
             : null,
       };
     }),
@@ -204,11 +205,10 @@ const bankBlocks = computed(() =>
                 :key="bank.id"
                 class="bank-block"
                 :style="{ '--span': bank.accounts.length }"
-                :aria-labelledby="`overview-bank-${bank.id}`"
                 data-testid="overview-bank"
               >
                 <div class="bank-head">
-                  <h3 :id="`overview-bank-${bank.id}`" class="bank-name" :title="bank.name">
+                  <h3 class="bank-name" :title="bank.name">
                     {{ bank.name }}
                   </h3>
                   <span
@@ -356,7 +356,8 @@ const bankBlocks = computed(() =>
   font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  /* Wraps between currencies only: amounts hold no breakable space. */
+  text-align: right;
 }
 
 .acct-tile {

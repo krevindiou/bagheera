@@ -524,7 +524,7 @@ describe('DashboardPage', () => {
     expect(banks.map((b) => b.find('h3').text())).toEqual(['Chase', 'Mixed']);
     expect(banks[1].find('[data-testid="overview-bank-subtotal"]').exists()).toBe(false);
     expect(banks[0].attributes('style')).toContain('--span: 3');
-    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe('$300.75 · €40.00');
+    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe('$300.75\u00a0· €40.00');
   });
 
   it('shows homepage report charts when present, with debit and credit as separate series', async () => {
