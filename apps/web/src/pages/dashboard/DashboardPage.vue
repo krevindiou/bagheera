@@ -332,14 +332,17 @@ const bankBlocks = computed(() =>
 .bank-head {
   grid-column: 1 / -1;
   display: flex;
+  /* A subtotal too long to share the line with the name moves under it,
+     rather than squeezing the name down to an ellipsis. */
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  column-gap: 12px;
   /* Pulls the tiles up: the block's row gap is wider than a header needs. */
   margin-bottom: calc(-1 * (var(--gap) + var(--pad)));
   padding: 6px 8px 2px;
 }
 .bank-name {
-  flex: 1;
+  flex: 1 1 8em;
   min-width: 0;
   margin: 0;
   font-size: 14px;
@@ -349,6 +352,7 @@ const bankBlocks = computed(() =>
   white-space: nowrap;
 }
 .bank-subtotal {
+  margin-left: auto;
   font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

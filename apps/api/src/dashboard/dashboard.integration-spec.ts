@@ -145,9 +145,10 @@ describe('GET /dashboard', () => {
     const main = await openAccount(zetaBank, 'Main', 'GBP', 300);
     await debit(main, today);
     await debit(main, today);
-    // Busy long ago, idle within the window: ranks last.
+    // Busy long ago and planned ahead, idle within the window: ranks last.
     const old = await openAccount(betaBank, 'Old', 'CHF');
     for (let i = 0; i < 5; i++) await debit(old, '2020-01-15');
+    for (let i = 0; i < 5; i++) await debit(old, '2099-01-15');
 
     const res = await agent.get('/dashboard').expect(200);
     const body = res.body as DashboardBody;
