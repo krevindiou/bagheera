@@ -76,7 +76,8 @@ const bankBlocks = computed(() =>
     .filter((bank) => bank.accounts.length > 0)
     .map((bank) => {
       const totals = new Map<string, number>();
-      for (const a of bank.accounts) totals.set(a.currency, (totals.get(a.currency) ?? 0) + a.balance);
+      for (const a of bank.accounts)
+        totals.set(a.currency, (totals.get(a.currency) ?? 0) + a.balance);
       return {
         ...bank,
         subtotal:
@@ -210,7 +211,11 @@ const bankBlocks = computed(() =>
                   <h3 :id="`overview-bank-${bank.id}`" class="bank-name" :title="bank.name">
                     {{ bank.name }}
                   </h3>
-                  <span v-if="bank.subtotal" class="bank-subtotal" data-testid="overview-bank-subtotal">
+                  <span
+                    v-if="bank.subtotal"
+                    class="bank-subtotal"
+                    data-testid="overview-bank-subtotal"
+                  >
                     {{ bank.subtotal }}
                   </span>
                 </div>

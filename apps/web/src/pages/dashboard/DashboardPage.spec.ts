@@ -521,9 +521,7 @@ describe('DashboardPage', () => {
     const banks = wrapper.findAll('[data-testid="overview-bank"]');
     expect(banks).toHaveLength(1);
     expect(banks[0].attributes('style')).toContain('--span: 3');
-    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe(
-      '$300.75 · €40.00',
-    );
+    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe('$300.75 · €40.00');
   });
 
   it('shows homepage report charts when present, with debit and credit as separate series', async () => {

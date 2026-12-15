@@ -33,16 +33,16 @@ describe('monthlyNetByAccount', () => {
 describe('toSynthesisChartRow', () => {
   it('carries a positive or zero net as a credit', () => {
     expect(
-      toSynthesisChartRow({ accountId: 'a1', month: '2025-01-01', net: 500 as MinorUnits }, 'EUR'),
+      toSynthesisChartRow({ month: '2025-01-01', net: 500 as MinorUnits }, 'EUR'),
     ).toEqual({ currency: 'EUR', credit: 500, debit: null, valueDate: '2025-01-01' });
     expect(
-      toSynthesisChartRow({ accountId: 'a1', month: '2025-01-01', net: 0 as MinorUnits }, 'EUR'),
+      toSynthesisChartRow({ month: '2025-01-01', net: 0 as MinorUnits }, 'EUR'),
     ).toEqual({ currency: 'EUR', credit: 0, debit: null, valueDate: '2025-01-01' });
   });
 
   it('carries a negative net as a debit of its size', () => {
     expect(
-      toSynthesisChartRow({ accountId: 'a1', month: '2025-02-01', net: -300 as MinorUnits }, 'USD'),
+      toSynthesisChartRow({ month: '2025-02-01', net: -300 as MinorUnits }, 'USD'),
     ).toEqual({ currency: 'USD', credit: null, debit: 300, valueDate: '2025-02-01' });
   });
 });
