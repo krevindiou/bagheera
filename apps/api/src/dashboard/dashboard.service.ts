@@ -45,6 +45,10 @@ export type DashboardResponse = DashboardResponseDto;
 // Sparkline tiles have no axis or labels, so a short window reads best.
 const SPARKLINE_MONTHS = 6;
 
+// Calendar months, this one included, whose operations rank the overview's
+// banks and accounts: the busiest come first, and a dormant one sinks.
+const USAGE_MONTHS = 12;
+
 // Homepage reports computed at once for one dashboard. Each runs several
 // queries, and the pool's few connections serve every member: without a cap
 // one member's dashboard queues everyone else's requests behind its own.
@@ -71,6 +75,20 @@ function previousCalendarMonthRange(today: string): { start: string; end: string
     Date.UTC(firstOfCurrentMonth.getUTCFullYear(), firstOfCurrentMonth.getUTCMonth(), 0),
   );
   return { start: isoDate(start), end: isoDate(end) };
+}
+
+// 'YYYY-MM-01' of the month `months` before today's.
+function firstOfMonthBefore(today: string, months: number): string {
+  const [year, month] = today.split('-').map(Number);
+  return isoDate(new Date(Date.UTC(year, month - 1 - months, 1)));
+}
+
+// Busiest first, then by name.
+function byUsageThenName(
+  a: { usage: number; name: string },
+  b: { usage: number; name: string },
+): number {
+  return b.usage - a.usage || a.name.localeCompare(b.name);
 }
 
 function isoDate(date: Date): string {
@@ -219,25 +237,41 @@ export class DashboardService {
     const synthesisChart = this.getSynthesisChart(accounts, monthly, range);
     const histories = this.accountHistories(accounts, monthly);
 
+    const usageFrom = firstOfMonthBefore(today, USAGE_MONTHS - 1);
+    const usage = new Map<string, number>();
+    for (const row of monthly) {
+      if (row.month >= usageFrom) {
+        usage.set(row.accountId, (usage.get(row.accountId) ?? 0) + row.count);
+      }
+    }
+
     const accountsOverview: AccountsOverviewBank[] = banks
       .filter((b) => !b.closed)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((b) => ({
-        id: b.id,
-        name: b.name,
-        accounts: accounts
+      .map((b) => {
+        const bankAccounts = accounts
           .filter((a) => a.bankId === b.id && isFullyActive(a, b))
-          .sort((a, b2) => a.name.localeCompare(b2.name))
-          .map((a) => ({
-            id: a.id,
-            name: a.name,
-            currency: a.currency,
-            // The `?? 0` literal widens the expression to `number`.
-            balance: (balances.get(a.id)?.balance ?? 0) as MinorUnits,
-            reconciledBalance: (balances.get(a.id)?.reconciledBalance ?? 0) as MinorUnits,
-            history: histories.get(a.id) ?? [],
-          })),
-      }));
+          .map((a) => ({ account: a, name: a.name, usage: usage.get(a.id) ?? 0 }))
+          .sort(byUsageThenName);
+        return {
+          name: b.name,
+          usage: bankAccounts.reduce((sum, a) => sum + a.usage, 0),
+          bank: {
+            id: b.id,
+            name: b.name,
+            accounts: bankAccounts.map(({ account: a }) => ({
+              id: a.id,
+              name: a.name,
+              currency: a.currency,
+              // The `?? 0` literal widens the expression to `number`.
+              balance: (balances.get(a.id)?.balance ?? 0) as MinorUnits,
+              reconciledBalance: (balances.get(a.id)?.reconciledBalance ?? 0) as MinorUnits,
+              history: histories.get(a.id) ?? [],
+            })),
+          },
+        };
+      })
+      .sort(byUsageThenName)
+      .map(({ bank }) => bank);
 
     const homepageReports = await this.getHomepageReports(memberId);
 

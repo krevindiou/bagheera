@@ -10,6 +10,8 @@ export interface MonthlyNet {
   month: string;
   /** Credits minus debits over the month. */
   net: MinorUnits;
+  /** Operations over the month. */
+  count: number;
 }
 
 /**
@@ -30,6 +32,7 @@ export async function monthlyNetByAccount(
       accountId: operation.accountId,
       month,
       net: sql<string>`sum(coalesce(${operation.credit}, 0) - coalesce(${operation.debit}, 0))`,
+      count: sql<number>`count(*)::int`,
     })
     .from(operation)
     .where(inArray(operation.accountId, accountIds))
@@ -38,11 +41,15 @@ export async function monthlyNetByAccount(
     accountId: row.accountId,
     month: row.month,
     net: Number(row.net) as MinorUnits,
+    count: row.count,
   }));
 }
 
 /** A month's net as the single credit or debit row `computeSynthesisChart` sums. */
-export function toSynthesisChartRow(monthly: MonthlyNet, currency: string): SynthesisChartRow {
+export function toSynthesisChartRow(
+  monthly: Pick<MonthlyNet, 'month' | 'net'>,
+  currency: string,
+): SynthesisChartRow {
   return monthly.net >= 0
     ? { currency, credit: monthly.net, debit: null, valueDate: monthly.month }
     : {
