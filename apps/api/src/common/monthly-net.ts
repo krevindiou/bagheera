@@ -10,7 +10,7 @@ export interface MonthlyNet {
   month: string;
   /** Credits minus debits over the month. */
   net: MinorUnits;
-  /** Operations over the month. */
+  /** Operations over the month, up to `countUntil` when given. */
   count: number;
 }
 
@@ -22,6 +22,7 @@ export interface MonthlyNet {
 export async function monthlyNetByAccount(
   db: NodePgDatabase,
   accountIds: string[],
+  countUntil?: string,
 ): Promise<MonthlyNet[]> {
   if (accountIds.length === 0) {
     return [];
@@ -32,7 +33,10 @@ export async function monthlyNetByAccount(
       accountId: operation.accountId,
       month,
       net: sql<string>`sum(coalesce(${operation.credit}, 0) - coalesce(${operation.debit}, 0))`,
-      count: sql<number>`count(*)::int`,
+      count:
+        countUntil === undefined
+          ? sql<number>`count(*)::int`
+          : sql<number>`(count(*) filter (where ${operation.valueDate} <= ${countUntil}))::int`,
     })
     .from(operation)
     .where(inArray(operation.accountId, accountIds))

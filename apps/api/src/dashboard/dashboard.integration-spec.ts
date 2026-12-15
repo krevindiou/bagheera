@@ -135,6 +135,7 @@ describe('GET /dashboard', () => {
         valueDate,
       });
     const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     const alphaBank = await bankNamed('Alpha bank');
     const betaBank = await bankNamed('Beta bank');
     const zetaBank = await bankNamed('Zeta bank');
@@ -148,7 +149,7 @@ describe('GET /dashboard', () => {
     // Busy long ago and planned ahead, idle within the window: ranks last.
     const old = await openAccount(betaBank, 'Old', 'CHF');
     for (let i = 0; i < 5; i++) await debit(old, '2020-01-15');
-    for (let i = 0; i < 5; i++) await debit(old, '2099-01-15');
+    for (let i = 0; i < 5; i++) await debit(old, tomorrow);
 
     const res = await agent.get('/dashboard').expect(200);
     const body = res.body as DashboardBody;

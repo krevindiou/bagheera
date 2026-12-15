@@ -140,7 +140,7 @@ describe('DashboardService.getDashboard', () => {
     );
   });
 
-  it('ranks banks and accounts by their operations over the last 12 months, today included, busiest first', async () => {
+  it('ranks banks and accounts by their operations over the last 12 months, busiest first', async () => {
     const accountOf = (id: string, bankId: string, name: string) =>
       ({ id, bankId, name, currency: 'EUR' }) as Account;
     const net = (accountId: string, month: string, count: number) => ({
@@ -153,7 +153,6 @@ describe('DashboardService.getDashboard', () => {
     vi.mocked(monthlyNetByAccount).mockResolvedValueOnce([
       net('main', '2025-07-01', 2),
       net('old', '2025-06-01', 9),
-      net('old', '2026-07-01', 9),
       net('spare', '2026-06-01', 3),
     ]);
     const listOwnedBanks = vi.fn().mockResolvedValue([
@@ -178,6 +177,8 @@ describe('DashboardService.getDashboard', () => {
 
     const { accountsOverview } = await service.getDashboard(memberId);
 
+    // Counted up to today, in SQL.
+    expect(monthlyNetByAccount).toHaveBeenLastCalledWith(expect.anything(), expect.any(Array), '2026-06-15');
     expect(accountsOverview.map((b) => [b.id, b.accounts.map((a) => a.id)])).toEqual([
       ['beta', ['spare', 'old']],
       ['alpha', ['main']],

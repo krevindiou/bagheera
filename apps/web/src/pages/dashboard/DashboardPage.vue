@@ -69,8 +69,8 @@ function toSynthesisSeries(chart: DashboardSynthesisChart): SynthesisChartSeries
 }
 
 // One block per bank that has a tile, in the API's order (busiest first).
-// The subtotal sums balances per currency, in integer minor units; a lone
-// account's would only repeat its tile.
+// The subtotal sums balances per currency, in integer minor units. It is left
+// out when it would only repeat the tiles: one account per currency.
 const bankBlocks = computed(() =>
   (dashboard.value?.accountsOverview ?? [])
     .filter((bank) => bank.accounts.length > 0)
@@ -81,7 +81,7 @@ const bankBlocks = computed(() =>
       return {
         ...bank,
         subtotal:
-          bank.accounts.length > 1
+          totals.size < bank.accounts.length
             ? [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join(' · ')
             : null,
       };

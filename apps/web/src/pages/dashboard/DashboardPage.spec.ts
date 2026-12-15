@@ -493,7 +493,7 @@ describe('DashboardPage', () => {
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(colorForCurrency('USD'));
   });
 
-  it('subtotals a bank with several accounts per currency, and hides a bank with no tile', async () => {
+  it('subtotals a bank per currency unless that only repeats its tiles, and hides a bank with no tile', async () => {
     const account = (id: string, currency: string, balance: number) => ({
       id,
       name: id,
@@ -515,11 +515,14 @@ describe('DashboardPage', () => {
             ],
           },
           { id: 'b2', name: 'Empty bank', accounts: [] },
+          // One account per currency: the subtotal would repeat the tiles.
+          { id: 'b3', name: 'Mixed', accounts: [account('a4', 'USD', 1), account('a5', 'EUR', 2)] },
         ],
       }),
     );
     const banks = wrapper.findAll('[data-testid="overview-bank"]');
-    expect(banks).toHaveLength(1);
+    expect(banks.map((b) => b.find('h3').text())).toEqual(['Chase', 'Mixed']);
+    expect(banks[1].find('[data-testid="overview-bank-subtotal"]').exists()).toBe(false);
     expect(banks[0].attributes('style')).toContain('--span: 3');
     expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe('$300.75 · €40.00');
   });
