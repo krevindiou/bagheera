@@ -83,7 +83,9 @@ const bankBlocks = computed(() =>
         subtotal:
           totals.size < bank.accounts.length
             ? // No-break space: a wrapped line never starts with the separator.
-              [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join('\u00a0· ')
+              [...totals]
+                .map(([currency, amount]) => formatMoney(amount, currency))
+                .join('\u00a0· ')
             : null,
       };
     }),
