@@ -49,7 +49,9 @@ function reportOf(id: string, type: Report['type']): Report {
 function fakeDb(homepageReports: Report[], accountRows: Account[] = []): NodePgDatabase {
   const accounts = {
     from: () => ({
-      where: () => ({ orderBy: () => Promise.resolve(accountRows.map((account) => ({ account }))) }),
+      where: () => ({
+        orderBy: () => Promise.resolve(accountRows.map((account) => ({ account }))),
+      }),
     }),
   };
   const biggestEntry = {
@@ -57,7 +59,8 @@ function fakeDb(homepageReports: Report[], accountRows: Account[] = []): NodePgD
   };
   const reports = { from: () => ({ where: () => Promise.resolve(homepageReports) }) };
   const select = vi.fn().mockReturnValueOnce(accounts);
-  if (accountRows.length > 0) select.mockReturnValueOnce(biggestEntry).mockReturnValueOnce(biggestEntry);
+  if (accountRows.length > 0)
+    select.mockReturnValueOnce(biggestEntry).mockReturnValueOnce(biggestEntry);
   return { select: select.mockReturnValueOnce(reports) } as unknown as NodePgDatabase;
 }
 
