@@ -1,4 +1,7 @@
-import { MAX_SIGNIFICANT_RESULTS_NUMBER, TRANSFER_PAYMENT_METHOD_IDS } from '@bagheera/reference-data';
+import {
+  MAX_SIGNIFICANT_RESULTS_NUMBER,
+  TRANSFER_PAYMENT_METHOD_IDS,
+} from '@bagheera/reference-data';
 import { categorySeeds, paymentMethodSeeds } from '../seed-data.js';
 import {
   dayOfMonthBefore,
@@ -143,10 +146,12 @@ describe('demoPlan', () => {
     'leaves every account in credit once the schedulers ran, on %s',
     (today) => {
       const dayPlan = demoPlan(today).banks.flatMap((b) => b.accounts);
-      const balances = new Map<string, number>(dayPlan.map((a) => [a.key, a.openingBalance.amount as number]));
+      const balances = new Map<string, number>(
+        dayPlan.map((a) => [a.key, a.openingBalance.amount as number]),
+      );
       const add = (key: string, amount: number) => balances.set(key, balances.get(key)! + amount);
       for (const a of dayPlan) {
-        for (const op of a.operations) add(a.key, op.type === 'credit' ? op.amount : -op.amount);
+        for (const op of a.operations) add(a.key, (op.type === 'credit' ? 1 : -1) * op.amount);
         for (const s of a.schedulers) {
           const total = occurrences(s, today).length * s.amount;
           add(a.key, s.type === 'credit' ? total : -total);
