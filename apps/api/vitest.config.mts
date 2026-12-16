@@ -70,6 +70,9 @@ export default defineConfig({
         'db/db.constants.ts',
         'db/migrate.ts',
         'db/seed.ts',
+        // Queries and the scripts' entry points: demo.integration-spec.ts covers them.
+        'db/demo/demo.ts',
+        'db/demo/export-passkey.ts',
         'logging/sentry.ts',
         'session/session-data.ts',
         'session/session.constants.ts',
