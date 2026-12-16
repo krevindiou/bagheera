@@ -43,7 +43,9 @@ const isNullableString = (value: unknown): value is string | null =>
 /** The exported file's content, checked field by field: it is written by hand as easily as by the export. */
 export function parseDemoPasskey(json: unknown): DemoPasskey {
   const fail = (what: string): never => {
-    throw new Error(`${DEMO_PASSKEY_FILE}: invalid ${what}; export it again with \`make demo-passkey\``);
+    throw new Error(
+      `${DEMO_PASSKEY_FILE}: invalid ${what}; export it again with \`make demo-passkey\``,
+    );
   };
   const { member: m, credentials } = (json ?? {}) as Partial<DemoPasskey>;
   if (!m || !isString(m.email) || !m.email.includes('@')) fail('member.email');
