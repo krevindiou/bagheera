@@ -152,8 +152,41 @@ jobs:
           coverage: coverage-integration
           codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
+  # The backup and postgres image tests take ~3 min: a pull request that
+  # touches none of their inputs skips them (`ci-ok` passes skipped jobs).
+  # Pushes to main, and the release calling this workflow, always run them.
+  image-changes:
+    name: Image test inputs changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backup: ${{ steps.diff.outputs.backup }}
+      postgres: ${{ steps.diff.outputs.postgres }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'pull_request'
+        with:
+          # The pull request's merge commit and its first parent, the base tip.
+          fetch-depth: 2
+      - id: diff
+        run: |
+          # changed <path...>: true when the pull request changes one of them.
+          changed() {
+            if [[ "$GITHUB_EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- "$@"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          shared=(.dockerignore Makefile .github/workflows/ci.yml)
+          echo "backup=$(changed "${shared[@]}" docker/backup docker/Dockerfile.backup docker/compose.yml)" >>"$GITHUB_OUTPUT"
+          echo "postgres=$(changed "${shared[@]}" docker/postgres docker/Dockerfile.postgres docker/compose.prod.yml scripts/deploy.sh)" >>"$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   backup:
     name: Backup container tests
+    needs: image-changes
+    if: needs.image-changes.outputs.backup == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -162,6 +195,8 @@ jobs:
 
   postgres:
     name: Postgres image tests (${{ matrix.arch }})
+    needs: image-changes
+    if: needs.image-changes.outputs.postgres == 'true'
     # Both published architectures: production runs arm64, and the upgrade
     # depends on each one's packages of the previous major.
     strategy:
@@ -182,7 +217,7 @@ jobs:
   # must be listed in its `needs`.
   ci-ok:
     if: always()
-    needs: [lint, build, unit, api-integration, backup, postgres]
+    needs: [lint, build, unit, api-integration, image-changes, backup, postgres]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
