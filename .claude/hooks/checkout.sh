@@ -28,3 +28,50 @@ root_of() {
   [[ -n $(checkout_of "$dir") ]] || return 0
   git -C "$dir" rev-parse --show-toplevel 2>/dev/null
 }
+
+# Prints "<pid> <start time>" of process $1: a pid alone can be reused.
+# shortcut: /proc and a process named `claude`; elsewhere worktrees are never claimed.
+process_of() {
+  local stat fields
+  read -r stat 2>/dev/null <"/proc/$1/stat" || return 1
+  read -ra fields <<<"${stat##*) }"
+  echo "$1 ${fields[19]}"
+}
+
+# The Claude Code process this hook runs under. It outlives /clear, unlike the session id.
+session_process() {
+  local pid=$PPID comm stat fields
+  while ((pid > 1)); do
+    read -r comm 2>/dev/null <"/proc/$pid/comm" || return 1
+    if [[ $comm == claude ]]; then
+      process_of "$pid"
+      return
+    fi
+    read -r stat 2>/dev/null <"/proc/$pid/stat" || return 1
+    read -ra fields <<<"${stat##*) }"
+    pid=${fields[1]}
+  done
+  return 1
+}
+
+# A linked worktree belongs to the first session that edits or commits in it, until that
+# session's process exits. Claims the worktree of folder $1 when it is free; fails, with
+# the reason on stderr, when another running session holds it.
+claim_worktree() {
+  local me file owner
+  me=$(session_process) || return 0
+  file=$(git -C "$1" rev-parse --absolute-git-dir)/claude-owner
+  echo "$me" >"$file.$$"
+  # A hard link is created whole or not at all: of two sessions claiming at once, one wins.
+  if ln "$file.$$" "$file" 2>/dev/null; then
+    rm -f "$file.$$"
+    return 0
+  fi
+  read -r owner 2>/dev/null <"$file"
+  if [[ $owner != "$me" && -n $owner && $(process_of "${owner%% *}") == "$owner" ]]; then
+    rm -f "$file.$$"
+    echo "This worktree belongs to another Claude session that is still running (pid ${owner%% *}): create your own worktree, under another name (CLAUDE.md, \"Branches\"). If the user wants this session to take it over, they close that session, or have you delete $file." >&2
+    return 1
+  fi
+  mv -f "$file.$$" "$file"
+}

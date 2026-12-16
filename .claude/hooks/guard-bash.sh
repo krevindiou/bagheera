@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) guard: turns three CLAUDE.md rules into real controls.
+# PreToolUse(Bash) guard: turns CLAUDE.md rules into real controls.
 # deny = exit 2 + stderr (shown to the model).
 
 . "${BASH_SOURCE[0]%/*}/checkout.sh"
@@ -102,6 +102,11 @@ if [[ $code =~ $git_commit ]] &&
   { [[ $(checkout_of "$(target_dir commit)") == main ]] || [[ $(branch commit) == main ]]; }; then
   echo 'Never commit on `main` nor in the main checkout: work in a worktree (`git fetch origin && git worktree add .claude/worktrees/<slug> -b <type>/<slug> --no-track origin/main`) and commit there (CLAUDE.md, "Branches").' >&2
   exit 2
+fi
+
+if [[ $code =~ $git_commit ]]; then
+  dir=$(target_dir commit)
+  [[ $(checkout_of "$dir") != linked ]] || claim_worktree "$dir" || exit 2
 fi
 
 # Redirections (2>&1, >log, &>/dev/null, >|log) are not push arguments.
