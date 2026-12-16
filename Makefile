@@ -20,6 +20,12 @@ COMPOSE_FILES += -f docker/compose.worktree.yml
 ifeq ($(wildcard apps/api/.env),)
 $(shell cp '$(if $(wildcard $(MAIN_ROOT)/apps/api/.env),$(MAIN_ROOT)/apps/api/.env,apps/api/.env.example)' apps/api/.env)
 endif
+# The main checkout's exported member and passkeys (make demo-passkey), which the api turns into demo data at startup.
+ifeq ($(wildcard apps/api/demo-passkey.json),)
+ifneq ($(wildcard $(MAIN_ROOT)/apps/api/demo-passkey.json),)
+$(shell cp '$(MAIN_ROOT)/apps/api/demo-passkey.json' apps/api/demo-passkey.json)
+endif
+endif
 export WORKTREE_GIT_COMMON_DIR := $(GIT_COMMON_DIR)
 WT := $(shell scripts/worktree-slug.sh '$(notdir $(CURDIR))')
 # shortcut: a hash of the name picks the slot, so two worktrees can share one (about 1 in 90):
@@ -41,7 +47,7 @@ endif
 COMPOSE := docker compose $(COMPOSE_FILES)
 COMPOSE_E2E := docker compose -p bagheera-e2e$(if $(WT),-$(WT)) $(COMPOSE_FILES) -f docker/compose.e2e.yml
 
-.PHONY: help check prepush build build-images deploy up down urls worktree-clean ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
+.PHONY: help check prepush build build-images deploy up down urls demo-passkey demo-data worktree-clean ps shell-api shell-web exec-api exec-web migrate test test-unit test-integration test-e2e test-backup test-postgres lint format
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -93,6 +99,13 @@ urls: ## Print this checkout's local URLs
 	@echo 'Web      http://localhost:$(or $(WEB_PORT),5173)'
 	@echo 'API      http://localhost:$(or $(API_PORT),3000)/api/docs'
 	@echo 'Mailpit  http://localhost:$(or $(MAILPIT_HTTP_PORT),8025)'
+
+# Run in the main checkout, once: every worktree created afterwards copies the file and its api imports it.
+demo-passkey: ## Export this database's member and passkeys for the worktrees' demo data: make demo-passkey [EMAIL=<address>]
+	$(COMPOSE) exec --workdir /app/apps/api -e DEMO_EMAIL='$(EMAIL)' api pnpm db:demo:export
+
+demo-data: ## Add the exported member, passkeys and demo dataset to this database (a worktree's api does it at startup)
+	$(COMPOSE) exec --workdir /app/apps/api api pnpm db:demo
 
 # Run from another checkout (usually the main one): a worktree cannot remove the directory it runs in.
 worktree-clean: ## Remove a worktree, its stack and volumes: make worktree-clean WORKTREE=<directory name> [FORCE=1]

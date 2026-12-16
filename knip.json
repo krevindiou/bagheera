@@ -8,7 +8,13 @@
   },
   "workspaces": {
     "apps/api": {
-      "entry": ["src/main.ts", "src/db/migrate.ts", "drizzle.config.ts"],
+      "entry": [
+        "src/main.ts",
+        "src/db/migrate.ts",
+        "src/db/demo/demo.ts",
+        "src/db/demo/export-passkey.ts",
+        "drizzle.config.ts"
+      ],
       "drizzle": false,
       "ignoreDependencies": ["pino-pretty"]
     }
