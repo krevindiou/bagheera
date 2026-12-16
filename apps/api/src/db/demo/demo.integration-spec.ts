@@ -81,7 +81,12 @@ describe('demo data', () => {
     const plan = demoPlan('2026-01-15');
     const planned = plan.banks.flatMap((b) => b.accounts);
     const accounts = await db
-      .select({ id: account.id, name: account.name, closed: account.closed, bankClosed: bank.closed })
+      .select({
+        id: account.id,
+        name: account.name,
+        closed: account.closed,
+        bankClosed: bank.closed,
+      })
       .from(account)
       .innerJoin(bank, eq(account.bankId, bank.id))
       .where(eq(bank.memberId, memberId));
@@ -109,7 +114,9 @@ describe('demo data', () => {
     const tagged = await db
       .select({ tags: operation.tags })
       .from(operation)
-      .where(and(inArray(operation.accountId, accountIds), sql`cardinality(${operation.tags}) > 0`));
+      .where(
+        and(inArray(operation.accountId, accountIds), sql`cardinality(${operation.tags}) > 0`),
+      );
     expect(tagged.length).toBeGreaterThan(0);
 
     const reports = await db.select().from(report).where(eq(report.memberId, memberId));
