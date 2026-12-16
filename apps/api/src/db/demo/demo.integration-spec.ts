@@ -135,6 +135,18 @@ describe('demo data', () => {
     });
   });
 
+  it('changes nothing once the member has its passkey under another email', async () => {
+    const db = appDb();
+    const passkey = passkeyFor(uniqueEmail('demo'));
+    await seedDemo(db, passkey);
+    await db
+      .update(member)
+      .set({ email: uniqueEmail('changed') })
+      .where(eq(member.email, passkey.member.email));
+
+    expect(await seedDemo(db, passkey)).toBe(false);
+  });
+
   it('lets the app generate the schedulers, transfer mirrors included', async () => {
     const db = appDb();
     const passkey = passkeyFor(uniqueEmail('demo'));

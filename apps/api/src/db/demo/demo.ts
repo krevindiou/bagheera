@@ -5,7 +5,7 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, or, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { COUNTRY_CODES, PAYMENT_METHOD_ID } from '@bagheera/reference-data';
@@ -127,10 +127,29 @@ export async function seedDemo(
   now = new Date(),
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
+    // Already seeded: the member keeps its passkeys if it changed its email since.
     const [existing] = await tx
       .select({ id: member.id })
       .from(member)
-      .where(sql`lower(${member.email}) = lower(${passkey.member.email})`);
+      .where(
+        or(
+          sql`lower(${member.email}) = lower(${passkey.member.email})`,
+          exists(
+            tx
+              .select({ id: webauthnCredential.id })
+              .from(webauthnCredential)
+              .where(
+                and(
+                  eq(webauthnCredential.memberId, member.id),
+                  inArray(
+                    webauthnCredential.credentialId,
+                    passkey.credentials.map((c) => c.credentialId),
+                  ),
+                ),
+              ),
+          ),
+        ),
+      );
     if (existing) {
       return false;
     }
