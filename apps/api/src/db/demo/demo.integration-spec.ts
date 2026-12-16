@@ -12,10 +12,13 @@ import {
   bank,
   member,
   operation,
+  report,
+  reportAccount,
+  reportCategory,
   scheduler,
   webauthnCredential,
 } from '../schema/index.js';
-import { demoPlan } from './demo-data.js';
+import { demoPlan, HISTORY_MONTHS } from './demo-data.js';
 import { seedDemo, type DemoPasskey } from './demo.js';
 import { exportDemoPasskey } from './export-passkey.js';
 
@@ -57,7 +60,8 @@ describe('demo data', () => {
     const db = appDb();
     const passkey = passkeyFor(uniqueEmail('demo'));
 
-    expect(await seedDemo(db, passkey)).toBe(true);
+    // A fixed day, so the plan below is the one inserted.
+    expect(await seedDemo(db, passkey, new Date('2026-01-15T12:00:00Z'))).toBe(true);
     // Same address in another case: still the same member.
     const again = {
       ...passkey,
@@ -74,20 +78,24 @@ describe('demo data', () => {
       expect.objectContaining({ ...passkey.credentials[0], counter: 0 }),
     ]);
 
-    const plan = demoPlan('2026-01-01');
+    const plan = demoPlan('2026-01-15');
+    const planned = plan.banks.flatMap((b) => b.accounts);
     const accounts = await db
-      .select({ id: account.id })
+      .select({ id: account.id, name: account.name, closed: account.closed, bankClosed: bank.closed })
       .from(account)
       .innerJoin(bank, eq(account.bankId, bank.id))
       .where(eq(bank.memberId, memberId));
     const accountIds = accounts.map((a) => a.id);
-    expect(accounts).toHaveLength(plan.flatMap((b) => b.accounts).length);
+    expect(accounts).toHaveLength(planned.length);
+    expect(accounts.filter((a) => a.closed).map((a) => a.name)).toEqual(
+      planned.filter((a) => a.closed).map((a) => a.name),
+    );
+    expect(accounts.some((a) => a.bankClosed)).toBe(true);
 
     const [{ operations }] = await db
       .select({ operations: sql<number>`count(*)::int` })
       .from(operation)
       .where(inArray(operation.accountId, accountIds));
-    const planned = plan.flatMap((b) => b.accounts);
     expect(operations).toBe(planned.length + planned.reduce((n, a) => n + a.operations.length, 0));
     const schedulers = await db
       .select()
@@ -95,6 +103,29 @@ describe('demo data', () => {
       .where(inArray(scheduler.accountId, accountIds));
     expect(schedulers).toHaveLength(planned.reduce((n, a) => n + a.schedulers.length, 0));
     expect(schedulers.every((s) => s.lastGeneratedDate === null)).toBe(true);
+    expect(schedulers.some((s) => s.frequencyUnit === 'year')).toBe(true);
+    expect(schedulers.some((s) => s.limitDate !== null)).toBe(true);
+
+    const tagged = await db
+      .select({ tags: operation.tags })
+      .from(operation)
+      .where(and(inArray(operation.accountId, accountIds), sql`cardinality(${operation.tags}) > 0`));
+    expect(tagged.length).toBeGreaterThan(0);
+
+    const reports = await db.select().from(report).where(eq(report.memberId, memberId));
+    expect(reports.map((r) => r.title).sort()).toEqual(plan.reports.map((r) => r.title).sort());
+    const reportIds = reports.map((r) => r.id);
+    const [links] = await db
+      .select({
+        accounts: sql<number>`(select count(*)::int from ${reportAccount} where ${inArray(reportAccount.reportId, reportIds)})`,
+        categories: sql<number>`(select count(*)::int from ${reportCategory} where ${inArray(reportCategory.reportId, reportIds)})`,
+      })
+      .from(member)
+      .where(eq(member.id, memberId));
+    expect(links).toEqual({
+      accounts: plan.reports.reduce((n, r) => n + r.accounts.length, 0),
+      categories: plan.reports.reduce((n, r) => n + r.categories.length, 0),
+    });
   });
 
   it('lets the app generate the schedulers, transfer mirrors included', async () => {
@@ -114,14 +145,12 @@ describe('demo data', () => {
         and(
           eq(bank.memberId, memberId),
           isNotNull(operation.transferOperationId),
-          eq(operation.thirdParty, 'Épargne mensuelle'),
+          eq(operation.thirdParty, 'Monthly savings'),
         ),
       );
-    // Each monthly transfer to the savings account: one row on each side.
-    expect(mirrors.length).toBeGreaterThanOrEqual(6);
-    expect(new Set(mirrors.map((m) => m.accountName))).toEqual(
-      new Set(['Compte courant', 'Livret A']),
-    );
+    // Each monthly transfer to the savings account, over the whole history: one row on each side.
+    expect(mirrors.length).toBeGreaterThanOrEqual(2 * (HISTORY_MONTHS - 1));
+    expect(new Set(mirrors.map((m) => m.accountName))).toEqual(new Set(['Checking', 'Savings']));
   });
 
   it('exports a member and its passkeys as the import reads them', async () => {

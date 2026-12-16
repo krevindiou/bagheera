@@ -17,11 +17,16 @@ import {
   category,
   member,
   operation,
+  report,
+  reportAccount,
+  reportCategory,
   scheduler,
   webauthnCredential,
 } from '../schema/index.js';
 import { seedDatabase } from '../seed.js';
-import { demoPlan, type DemoEntry } from './demo-data.js';
+import { demoPlan, type CategoryPath, type DemoEntry } from './demo-data.js';
+
+const INSERT_CHUNK = 500;
 
 /** apps/api/demo-passkey.json: gitignored, copied into a new worktree by the Makefile. */
 export const DEMO_PASSKEY_FILE = path.resolve(import.meta.dirname, '../../../demo-passkey.json');
@@ -89,15 +94,22 @@ async function categoryIds(db: NodePgDatabase): Promise<Map<string, string>> {
   );
 }
 
-function entryValues(entry: DemoEntry, categories: Map<string, string>) {
-  const categoryId = entry.category && categories.get(entry.category.join('/'));
-  if (entry.category && !categoryId) {
-    throw new Error(`Demo category not seeded: ${entry.category.join('/')}`);
-  }
+// A path to its id, refusing one the reference data lacks.
+function categoryResolver(categories: Map<string, string>) {
+  return (path: CategoryPath): string => {
+    const id = categories.get(path.join('/'));
+    if (!id) {
+      throw new Error(`Demo category not seeded: ${path.join('/')}`);
+    }
+    return id;
+  };
+}
+
+function entryValues(entry: DemoEntry, categoryId: (path: CategoryPath) => string) {
   return {
     paymentMethodId: entry.paymentMethodId,
     thirdParty: entry.thirdParty,
-    categoryId: categoryId ?? null,
+    categoryId: entry.category && categoryId(entry.category),
     debit: entry.type === 'debit' ? entry.amount : null,
     credit: entry.type === 'credit' ? entry.amount : null,
     valueDate: entry.valueDate,
@@ -133,18 +145,23 @@ export async function seedDemo(
       .insert(webauthnCredential)
       .values(passkey.credentials.map((credential) => ({ memberId, counter: 0, ...credential })));
 
-    const categories = await categoryIds(tx);
+    const categoryId = categoryResolver(await categoryIds(tx));
     const plan = demoPlan(localIsoDate(now, passkey.member.timeZone ?? appTimeZone()));
     const accountIds = new Map<string, string>();
-    for (const demoBank of plan) {
+    for (const demoBank of plan.banks) {
       const [{ id: bankId }] = await tx
         .insert(bank)
-        .values({ memberId, name: demoBank.name })
+        .values({ memberId, name: demoBank.name, closed: demoBank.closed })
         .returning({ id: bank.id });
       for (const demoAccount of demoBank.accounts) {
         const [{ id: accountId }] = await tx
           .insert(account)
-          .values({ bankId, name: demoAccount.name, currency: demoAccount.currency })
+          .values({
+            bankId,
+            name: demoAccount.name,
+            currency: demoAccount.currency,
+            closed: demoAccount.closed,
+          })
           .returning({ id: account.id });
         accountIds.set(demoAccount.key, accountId);
         // Shaped as AccountService writes an account's opening balance.
@@ -156,32 +173,52 @@ export async function seedDemo(
           valueDate: demoAccount.openingBalance.valueDate,
           reconciled: true,
         });
-        if (demoAccount.operations.length > 0) {
-          await tx.insert(operation).values(
-            demoAccount.operations.map((op) => ({
-              accountId,
-              ...entryValues(op, categories),
-              reconciled: op.reconciled,
-            })),
-          );
+        const rows = demoAccount.operations.map((op) => ({
+          accountId,
+          ...entryValues(op, categoryId),
+          reconciled: op.reconciled,
+          tags: op.tags,
+        }));
+        // Chunked: one statement's bind parameters are capped at 65,535.
+        for (let start = 0; start < rows.length; start += INSERT_CHUNK) {
+          await tx.insert(operation).values(rows.slice(start, start + INSERT_CHUNK));
         }
       }
     }
 
     // Once every account exists, for the transfer targets. Nothing generated
     // yet: the app catches each one up to today at sign-in, transfer mirrors included.
-    const schedulers = plan.flatMap((b) =>
+    const schedulers = plan.banks.flatMap((b) =>
       b.accounts.flatMap((a) => a.schedulers.map((s) => ({ accountKey: a.key, ...s }))),
     );
     await tx.insert(scheduler).values(
       schedulers.map((s) => ({
         accountId: accountIds.get(s.accountKey)!,
         transferAccountId: s.transferAccount === null ? null : accountIds.get(s.transferAccount)!,
-        ...entryValues(s, categories),
+        ...entryValues(s, categoryId),
         frequencyUnit: s.frequencyUnit,
         frequencyValue: s.frequencyValue,
+        limitDate: s.limitDate,
       })),
     );
+
+    for (const demoReport of plan.reports) {
+      const { accounts, categories, ...fields } = demoReport;
+      const [{ id: reportId }] = await tx
+        .insert(report)
+        .values({ memberId, ...fields })
+        .returning({ id: report.id });
+      if (accounts.length > 0) {
+        await tx
+          .insert(reportAccount)
+          .values(accounts.map((key) => ({ reportId, accountId: accountIds.get(key)! })));
+      }
+      if (categories.length > 0) {
+        await tx
+          .insert(reportCategory)
+          .values(categories.map((path) => ({ reportId, categoryId: categoryId(path) })));
+      }
+    }
     return true;
   });
 }
