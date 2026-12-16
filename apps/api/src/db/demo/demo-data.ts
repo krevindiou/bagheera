@@ -1,12 +1,30 @@
 // The fixed demo dataset a worktree's database gets (see demo.ts): plain data,
-// free of any DB dependency so it unit-tests without Postgres. Amounts never
-// change; dates are relative to `today`, so the dashboard and reports always
-// show recent activity.
-import { PAYMENT_METHOD_ID, type EntryType } from '@bagheera/reference-data';
+// free of any DB dependency so it unit-tests without Postgres. Dates are
+// relative to `today` and amounts to how many months ago they fall, so every
+// worktree created on one day gets the same data, and the history always
+// reaches past the charts' 24-month range.
+import {
+  PAYMENT_METHOD_ID,
+  type DataGrouping,
+  type EntryType,
+  type FrequencyUnit,
+  type PeriodGrouping,
+  type ReportType,
+} from '@bagheera/reference-data';
 import { toMinorUnits, type MinorUnits } from '../../common/money.js';
 
 /** A seeded category, by its English name: `['Food', 'Groceries']` or `['Salary']`. */
 export type CategoryPath = readonly [string] | readonly [string, string];
+
+type AccountKey =
+  | 'checking'
+  | 'savings'
+  | 'joint'
+  | 'vacation'
+  | 'card'
+  | 'investment'
+  | 'usd'
+  | 'old';
 
 export interface DemoEntry {
   type: EntryType;
@@ -20,20 +38,22 @@ export interface DemoEntry {
 
 export interface DemoOperation extends DemoEntry {
   reconciled: boolean;
+  tags: string[];
 }
 
 export interface DemoScheduler extends DemoEntry {
-  /** Key of another account in the plan, for a transfer between two of them. */
-  transferAccount: string | null;
-  frequencyUnit: 'month';
+  /** Another account of the plan, for a transfer between two of them. */
+  transferAccount: AccountKey | null;
+  frequencyUnit: FrequencyUnit;
   frequencyValue: number;
+  limitDate: string | null;
 }
 
 export interface DemoAccount {
-  /** Unique within the plan, so schedulers can name a transfer target. */
-  key: string;
+  key: AccountKey;
   name: string;
   currency: string;
+  closed: boolean;
   openingBalance: { amount: MinorUnits; valueDate: string };
   operations: DemoOperation[];
   schedulers: DemoScheduler[];
@@ -41,7 +61,28 @@ export interface DemoAccount {
 
 export interface DemoBank {
   name: string;
+  closed: boolean;
   accounts: DemoAccount[];
+}
+
+export interface DemoReport {
+  type: ReportType;
+  title: string;
+  homepage: boolean;
+  periodGrouping: PeriodGrouping;
+  dataGrouping: DataGrouping | null;
+  significantResultsNumber: number | null;
+  valueDateStart: string | null;
+  /** Empty: every account. */
+  accounts: AccountKey[];
+  /** Empty: every category. */
+  categories: CategoryPath[];
+  tags: string[];
+}
+
+export interface DemoPlan {
+  banks: DemoBank[];
+  reports: DemoReport[];
 }
 
 const DAY_MS = 86_400_000;
@@ -57,226 +98,311 @@ export function dayOfMonthBefore(today: string, months: number, day: number): st
   return new Date(Date.UTC(year, month - 1 - months, day)).toISOString().slice(0, 10);
 }
 
-// How far back the history goes: the opening balances, then the schedulers'
-// first occurrences (the app generates the rest up to today at sign-in).
-const HISTORY_MONTHS = 4;
+/** Months of operations: more than the charts' longest fixed range (24), so "all time" differs. */
+export const HISTORY_MONTHS = 30;
 
 // Operations within this many days of today are left unreconciled, as a
 // member who has not checked the latest statement yet would have them.
 const UNRECONCILED_DAYS = 10;
 
-const card = (
-  daysAgo: number,
-  thirdParty: string,
-  amount: number,
-  category: CategoryPath,
-): [number, string, number, CategoryPath | null, string] => [
-  daysAgo,
-  thirdParty,
-  amount,
-  category,
-  PAYMENT_METHOD_ID.CREDIT_CARD,
+const SUMMER_TRIP_TAG = 'summer trip';
+
+// A number in [0, 1) drawn from integers: varied amounts and days, the same on every run.
+function noise(...keys: number[]): number {
+  let hash = 2166136261;
+  for (const key of keys) {
+    hash = Math.imul(hash ^ key, 16777619);
+  }
+  hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+  return ((hash ^ (hash >>> 12)) >>> 0) / 4294967296;
+}
+
+const PM = PAYMENT_METHOD_ID;
+
+/** One kind of everyday operation, repeated over the history. */
+interface Habit {
+  account: AccountKey;
+  type: EntryType;
+  /** Taken in turn, one per occurrence. */
+  thirdParties: readonly string[];
+  category: CategoryPath | null;
+  paymentMethodId: string;
+  /** Typical amount, varied by ±`spread` (a fraction of it). */
+  amount: number;
+  spread: number;
+  /** Occurrences in each month it happens. */
+  times: number;
+  /** Every how many months it happens (default 1); ignored with `inMonths`. */
+  everyMonths?: number;
+  /** Calendar months (1–12) it happens in, instead of `everyMonths`. */
+  inMonths?: readonly number[];
+  /** Months ago it happens between, oldest first (default: the whole history). */
+  window?: readonly [number, number];
+  tags?: readonly string[];
+}
+
+const HABITS: readonly Habit[] = [
+  // Checking: everyday card spending.
+  { account: 'checking', type: 'debit', thirdParties: ['Fresh Market', 'Green Grocer'], category: ['Food', 'Groceries'], paymentMethodId: PM.CREDIT_CARD, amount: 65, spread: 0.35, times: 4 },
+  { account: 'checking', type: 'debit', thirdParties: ['Corner Bakery'], category: ['Food', 'Bakery'], paymentMethodId: PM.CREDIT_CARD, amount: 6.5, spread: 0.3, times: 3 },
+  { account: 'checking', type: 'debit', thirdParties: ['Bean There Café'], category: ['Food', 'Coffee and snacks'], paymentMethodId: PM.CREDIT_CARD, amount: 4.2, spread: 0.2, times: 4 },
+  { account: 'checking', type: 'debit', thirdParties: ["Luigi's Trattoria", 'Golden Dragon', 'The Burger Joint', 'Sushi Hana'], category: ['Food', 'Restaurants'], paymentMethodId: PM.CREDIT_CARD, amount: 38, spread: 0.4, times: 2 },
+  { account: 'checking', type: 'debit', thirdParties: ['Shell', 'BP'], category: ['Transport', 'Fuel'], paymentMethodId: PM.CREDIT_CARD, amount: 58, spread: 0.25, times: 2 },
+  { account: 'checking', type: 'debit', thirdParties: ['Metro Transit'], category: ['Transport', 'Public transport'], paymentMethodId: PM.CREDIT_CARD, amount: 25, spread: 0.2, times: 1 },
+  { account: 'checking', type: 'debit', thirdParties: ['City Pharmacy'], category: ['Health', 'Pharmacy'], paymentMethodId: PM.CREDIT_CARD, amount: 22, spread: 0.5, times: 1, everyMonths: 2 },
+  { account: 'checking', type: 'debit', thirdParties: ['Dr. Patel'], category: ['Health', 'Doctor'], paymentMethodId: PM.CHECK_DEBIT, amount: 60, spread: 0, times: 1, everyMonths: 4 },
+  { account: 'checking', type: 'debit', thirdParties: ['ATM withdrawal'], category: null, paymentMethodId: PM.CASH_WITHDRAWAL, amount: 80, spread: 0.25, times: 1 },
+  { account: 'checking', type: 'debit', thirdParties: ['Amazon'], category: ['Shopping', 'Electronics'], paymentMethodId: PM.CREDIT_CARD, amount: 40, spread: 0.6, times: 1 },
+  { account: 'checking', type: 'debit', thirdParties: ['Urban Threads'], category: ['Shopping', 'Clothing'], paymentMethodId: PM.CREDIT_CARD, amount: 70, spread: 0.4, times: 1, everyMonths: 2 },
+  { account: 'checking', type: 'debit', thirdParties: ['Sharp Cuts'], category: ['Shopping', 'Beauty and personal care'], paymentMethodId: PM.CREDIT_CARD, amount: 30, spread: 0, times: 1, everyMonths: 2 },
+  { account: 'checking', type: 'debit', thirdParties: ['Starlight Cinema'], category: ['Leisure', 'Culture and shows'], paymentMethodId: PM.CREDIT_CARD, amount: 24, spread: 0.3, times: 1 },
+  { account: 'checking', type: 'debit', thirdParties: ['Toy Kingdom', 'Book Nook'], category: ['Gifts and donations', 'Gifts'], paymentMethodId: PM.CREDIT_CARD, amount: 60, spread: 0.4, times: 2, inMonths: [12] },
+  { account: 'checking', type: 'credit', thirdParties: ['Health insurance refund'], category: ['Refunds', 'Health reimbursement'], paymentMethodId: PM.TRANSFER_CREDIT, amount: 25, spread: 0.5, times: 1, everyMonths: 3 },
+  { account: 'checking', type: 'credit', thirdParties: ['Tax Office refund'], category: ['Refunds', 'Tax refund'], paymentMethodId: PM.TRANSFER_CREDIT, amount: 340, spread: 0.3, times: 1, inMonths: [6] },
+  { account: 'checking', type: 'credit', thirdParties: ['Gift from family'], category: ['Gifts received'], paymentMethodId: PM.CHECK_CREDIT, amount: 100, spread: 0, times: 1, inMonths: [4] },
+  { account: 'checking', type: 'credit', thirdParties: ['eBay sale'], category: ['Resale'], paymentMethodId: PM.TRANSFER_CREDIT, amount: 60, spread: 0.5, times: 1, everyMonths: 5 },
+  // Joint account: the household.
+  { account: 'joint', type: 'debit', thirdParties: ['Costco'], category: ['Food', 'Groceries'], paymentMethodId: PM.CREDIT_CARD, amount: 95, spread: 0.3, times: 2 },
+  { account: 'joint', type: 'debit', thirdParties: ['Home Depot'], category: ['Housing', 'Home maintenance'], paymentMethodId: PM.CREDIT_CARD, amount: 85, spread: 0.5, times: 1, everyMonths: 3 },
+  { account: 'joint', type: 'debit', thirdParties: ['Pet Palace'], category: ['Pets', 'Pet food'], paymentMethodId: PM.CREDIT_CARD, amount: 35, spread: 0.2, times: 1 },
+  // Credit card: online spending and the summer trip.
+  { account: 'card', type: 'debit', thirdParties: ['Steam'], category: ['Leisure', 'Games'], paymentMethodId: PM.CREDIT_CARD, amount: 18, spread: 0.5, times: 1 },
+  { account: 'card', type: 'debit', thirdParties: ['Uber'], category: ['Transport', 'Taxi and ride-hailing'], paymentMethodId: PM.CREDIT_CARD, amount: 16, spread: 0.4, times: 2 },
+  { account: 'card', type: 'debit', thirdParties: ['SkyWays Airlines'], category: ['Travel', 'Flights and trains'], paymentMethodId: PM.CREDIT_CARD, amount: 420, spread: 0.2, times: 1, inMonths: [7], tags: [SUMMER_TRIP_TAG] },
+  { account: 'card', type: 'debit', thirdParties: ['Hotel Bellevue'], category: ['Travel', 'Accommodation'], paymentMethodId: PM.CREDIT_CARD, amount: 560, spread: 0.2, times: 1, inMonths: [7], tags: [SUMMER_TRIP_TAG] },
+  { account: 'card', type: 'debit', thirdParties: ['Coastal Car Rental'], category: ['Travel', 'Car rental'], paymentMethodId: PM.CREDIT_CARD, amount: 180, spread: 0.2, times: 1, inMonths: [7], tags: [SUMMER_TRIP_TAG] },
+  // Investment account: buying fund shares each quarter.
+  { account: 'investment', type: 'debit', thirdParties: ['Global Index Fund'], category: ['Savings and investments', 'Investments'], paymentMethodId: PM.TRANSFER_DEBIT, amount: 600, spread: 0, times: 1, everyMonths: 3 },
+  // USD account: online purchases and freelance income.
+  { account: 'usd', type: 'debit', thirdParties: ['Amazon.com'], category: ['Shopping', 'Electronics'], paymentMethodId: PM.CREDIT_CARD, amount: 42, spread: 0.6, times: 1 },
+  { account: 'usd', type: 'credit', thirdParties: ['Freelance client'], category: ['Self-employment income'], paymentMethodId: PM.TRANSFER_CREDIT, amount: 450, spread: 0.2, times: 1, everyMonths: 4 },
+  // The closed account, used for the first months only.
+  { account: 'old', type: 'debit', thirdParties: ['Fresh Market'], category: ['Food', 'Groceries'], paymentMethodId: PM.CREDIT_CARD, amount: 60, spread: 0.3, times: 3, window: [HISTORY_MONTHS - 1, HISTORY_MONTHS - 6] },
+  { account: 'old', type: 'debit', thirdParties: ['Shell'], category: ['Transport', 'Fuel'], paymentMethodId: PM.CREDIT_CARD, amount: 55, spread: 0.2, times: 1, window: [HISTORY_MONTHS - 1, HISTORY_MONTHS - 6] },
 ];
 
-// [days ago, third party, amount, category, payment method]: debits on the current account.
-const CURRENT_ACCOUNT_DEBITS = [
-  card(2, 'Carrefour Market', 64.37, ['Food', 'Groceries']),
-  card(3, 'Boulangerie du Port', 7.9, ['Food', 'Bakery']),
-  card(5, 'Total Energies', 58.12, ['Transport', 'Fuel']),
-  card(8, 'Pharmacie Centrale', 18.45, ['Health', 'Pharmacy']),
-  card(12, 'Le Petit Bistrot', 42.5, ['Food', 'Restaurants']),
-  card(15, 'Carrefour Market', 87.04, ['Food', 'Groceries']),
-  card(19, 'Fnac', 34.99, ['Leisure', 'Hobbies']),
-  card(23, 'SNCF', 76, ['Transport', 'Public transport']),
-  card(27, 'Biocoop', 45.8, ['Food', 'Groceries']),
-  card(33, 'Decathlon', 59.99, ['Leisure', 'Sports and fitness']),
-  card(38, 'Carrefour Market', 72.15, ['Food', 'Groceries']),
-  card(44, 'Cinéma Pathé', 23, ['Leisure', 'Culture and shows']),
-  card(51, 'Total Energies', 61.3, ['Transport', 'Fuel']),
-  card(58, 'Carrefour Market', 93.42, ['Food', 'Groceries']),
-  card(66, 'Pizzeria Napoli', 31.5, ['Food', 'Restaurants']),
-  card(74, 'Optique Lafayette', 129, ['Health', 'Optician']),
-  card(82, 'Carrefour Market', 68.9, ['Food', 'Groceries']),
-  card(95, 'Ikea', 214.6, ['Housing', 'Furniture and appliances']),
-  [9, 'Retrait DAB', 60, null, PAYMENT_METHOD_ID.CASH_WITHDRAWAL],
-  [61, 'Dr Martin', 30, ['Health', 'Doctor'], PAYMENT_METHOD_ID.CHECK_DEBIT],
-] as const;
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** The demo banks, accounts, operations and schedulers, dated relative to `today` (ISO date). */
-export function demoPlan(today: string): DemoBank[] {
+function habitOperations(today: string): Map<AccountKey, DemoOperation[]> {
+  const byAccount = new Map<AccountKey, DemoOperation[]>();
+  const unreconciledFrom = daysBefore(today, UNRECONCILED_DAYS);
+  for (let monthsAgo = HISTORY_MONTHS - 1; monthsAgo >= 0; monthsAgo--) {
+    const calendarMonth = Number(dayOfMonthBefore(today, monthsAgo, 1).slice(5, 7));
+    HABITS.forEach((habit, h) => {
+      const [oldest, newest] = habit.window ?? [HISTORY_MONTHS - 1, 0];
+      const happens = habit.inMonths
+        ? habit.inMonths.includes(calendarMonth)
+        : monthsAgo % (habit.everyMonths ?? 1) === 0;
+      if (!happens || monthsAgo > oldest || monthsAgo < newest) return;
+      for (let k = 0; k < habit.times; k++) {
+        const day = Math.min(28, 1 + Math.floor(((k + noise(h, monthsAgo, k, 1)) * 28) / habit.times));
+        const valueDate = dayOfMonthBefore(today, monthsAgo, day);
+        if (valueDate > today) continue;
+        const factor = 1 + habit.spread * (2 * noise(h, monthsAgo, k, 2) - 1);
+        const operations = byAccount.get(habit.account) ?? [];
+        operations.push({
+          type: habit.type,
+          amount: toMinorUnits(round2(habit.amount * factor)),
+          paymentMethodId: habit.paymentMethodId,
+          thirdParty: habit.thirdParties[(monthsAgo * habit.times + k) % habit.thirdParties.length],
+          category: habit.category,
+          valueDate,
+          reconciled: valueDate < unreconciledFrom,
+          tags: [...(habit.tags ?? [])],
+        });
+        byAccount.set(habit.account, operations);
+      }
+    });
+  }
+  return byAccount;
+}
+
+/** The demo banks, accounts, operations, schedulers and reports, dated relative to `today` (ISO date). */
+export function demoPlan(today: string): DemoPlan {
   const openedOn = dayOfMonthBefore(today, HISTORY_MONTHS, 1);
-  const monthly = (
+  // The first occurrence, in the oldest month of the history (or `monthsAgo`).
+  const firstOn = (day: number, monthsAgo = HISTORY_MONTHS - 1) =>
+    dayOfMonthBefore(today, monthsAgo, day);
+  // The first occurrence in calendar month `month` (1–12) within the history.
+  const firstIn = (month: number, day: number) => {
+    let monthsAgo = HISTORY_MONTHS - 1;
+    while (Number(dayOfMonthBefore(today, monthsAgo, 1).slice(5, 7)) !== month) monthsAgo--;
+    return firstOn(day, monthsAgo);
+  };
+  const schedule = (
     type: EntryType,
-    day: number,
     thirdParty: string,
     amount: number,
     paymentMethodId: string,
     category: CategoryPath | null,
-    transferAccount: string | null = null,
+    valueDate: string,
+    options: Partial<Pick<DemoScheduler, 'transferAccount' | 'frequencyUnit' | 'frequencyValue' | 'limitDate'>> = {},
   ): DemoScheduler => ({
     type,
     amount: toMinorUnits(amount),
     paymentMethodId,
     thirdParty,
     category,
-    valueDate: dayOfMonthBefore(today, HISTORY_MONTHS - 1, day),
-    transferAccount,
+    valueDate,
+    transferAccount: null,
     frequencyUnit: 'month',
     frequencyValue: 1,
+    limitDate: null,
+    ...options,
   });
-  const operation = (
-    type: EntryType,
-    daysAgo: number,
-    thirdParty: string,
-    amount: number,
-    category: CategoryPath | null,
-    paymentMethodId: string,
-  ): DemoOperation => ({
-    type,
-    amount: toMinorUnits(amount),
-    paymentMethodId,
-    thirdParty,
-    category,
-    valueDate: daysBefore(today, daysAgo),
-    reconciled: daysAgo > UNRECONCILED_DAYS,
-  });
-  const opening = (amount: number) => ({ amount: toMinorUnits(amount), valueDate: openedOn });
+  const transfer = (thirdParty: string, amount: number, to: AccountKey, day: number) =>
+    schedule('debit', thirdParty, amount, PM.TRANSFER_DEBIT, null, firstOn(day), {
+      transferAccount: to,
+    });
 
-  return [
+  const operations = habitOperations(today);
+  const account = (
+    key: AccountKey,
+    name: string,
+    currency: string,
+    opening: number,
+    schedulers: DemoScheduler[] = [],
+    closed = false,
+  ): DemoAccount => ({
+    key,
+    name,
+    currency,
+    closed,
+    openingBalance: { amount: toMinorUnits(opening), valueDate: openedOn },
+    operations: operations.get(key) ?? [],
+    schedulers,
+  });
+
+  // The raise: the old salary stops a year ago, the new one takes over.
+  const raiseMonthsAgo = 12;
+  const banks: DemoBank[] = [
     {
-      name: 'Banque Démo',
+      name: 'Northwind Bank',
+      closed: false,
       accounts: [
-        {
-          key: 'current',
-          name: 'Compte courant',
-          currency: 'EUR',
-          openingBalance: opening(1_850),
-          operations: [
-            ...CURRENT_ACCOUNT_DEBITS.map(([daysAgo, thirdParty, amount, category, method]) =>
-              operation('debit', daysAgo, thirdParty, amount, category, method),
-            ),
-            operation(
-              'credit',
-              47,
-              'Remboursement CPAM',
-              23.4,
-              ['Refunds', 'Health reimbursement'],
-              PAYMENT_METHOD_ID.TRANSFER_CREDIT,
-            ),
-            operation(
-              'credit',
-              6,
-              'Vente Leboncoin',
-              45,
-              ['Resale'],
-              PAYMENT_METHOD_ID.CHECK_CREDIT,
-            ),
-          ],
-          schedulers: [
-            monthly('credit', 28, 'Salaire ACME', 2_850, PAYMENT_METHOD_ID.TRANSFER_CREDIT, [
-              'Salary',
-            ]),
-            monthly('debit', 5, 'Loyer', 950, PAYMENT_METHOD_ID.DIRECT_DEBIT, ['Housing', 'Rent']),
-            monthly('debit', 10, 'Box Internet', 29.99, PAYMENT_METHOD_ID.DIRECT_DEBIT, [
-              'Telecom',
-              'Internet',
-            ]),
-            monthly('debit', 15, 'Forfait mobile', 12.99, PAYMENT_METHOD_ID.DIRECT_DEBIT, [
-              'Telecom',
-              'Mobile phone',
-            ]),
-            monthly('debit', 18, 'Netflix', 13.49, PAYMENT_METHOD_ID.CREDIT_CARD, [
-              'Subscriptions',
-              'Streaming',
-            ]),
-            monthly(
-              'debit',
-              2,
-              'Épargne mensuelle',
-              200,
-              PAYMENT_METHOD_ID.TRANSFER_DEBIT,
-              null,
-              'savings',
-            ),
-          ],
-        },
-        {
-          key: 'savings',
-          name: 'Livret A',
-          currency: 'EUR',
-          openingBalance: opening(8_000),
-          operations: [],
-          schedulers: [],
-        },
+        account('checking', 'Checking', 'EUR', 3_500, [
+          schedule('credit', 'Acme Corp payroll', 3_400, PM.TRANSFER_CREDIT, ['Salary'], firstOn(27), {
+            limitDate: firstOn(28, raiseMonthsAgo),
+          }),
+          schedule('credit', 'Acme Corp payroll', 3_650, PM.TRANSFER_CREDIT, ['Salary'], firstOn(27, raiseMonthsAgo - 1)),
+          schedule('debit', 'Maple Street Properties', 1_250, PM.DIRECT_DEBIT, ['Housing', 'Rent'], firstOn(3)),
+          schedule('debit', 'Fiberlink', 34.99, PM.DIRECT_DEBIT, ['Telecom', 'Internet'], firstOn(10)),
+          schedule('debit', 'Skyline Mobile', 19.99, PM.DIRECT_DEBIT, ['Telecom', 'Mobile phone'], firstOn(12)),
+          schedule('debit', 'Netflix', 15.49, PM.CREDIT_CARD, ['Subscriptions', 'Streaming'], firstOn(18)),
+          schedule('debit', 'Spotify', 10.99, PM.CREDIT_CARD, ['Subscriptions', 'Streaming'], firstOn(21)),
+          schedule('debit', 'Peak Fitness', 39.9, PM.DIRECT_DEBIT, ['Leisure', 'Sports and fitness'], firstOn(5)),
+          schedule('debit', 'Income tax', 1_800, PM.DIRECT_DEBIT, ['Taxes', 'Income tax'], firstIn(9, 15), {
+            frequencyUnit: 'year',
+          }),
+          schedule('debit', 'SafeDrive Insurance', 640, PM.DIRECT_DEBIT, ['Insurance', 'Car insurance'], firstIn(1, 20), {
+            frequencyUnit: 'year',
+          }),
+          transfer('Monthly savings', 300, 'savings', 28),
+          transfer('Investment plan', 200, 'investment', 28),
+          transfer('Household contribution', 500, 'joint', 26),
+          transfer('Credit card repayment', 200, 'card', 25),
+        ]),
+        account('savings', 'Savings', 'EUR', 12_000, [
+          schedule('credit', 'Northwind Bank interest', 22, PM.TRANSFER_CREDIT, ['Investment income', 'Interest'], firstOn(1), {
+            frequencyValue: 3,
+          }),
+        ]),
       ],
     },
     {
-      name: 'Banque en ligne Démo',
+      name: 'Harbor Credit Union',
+      closed: false,
       accounts: [
-        {
-          key: 'joint',
-          name: 'Compte joint',
-          currency: 'EUR',
-          openingBalance: opening(600),
-          operations: [
-            operation(
-              'debit',
-              4,
-              'Grand Frais',
-              38.6,
-              ['Food', 'Markets and greengrocer'],
-              PAYMENT_METHOD_ID.CREDIT_CARD,
-            ),
-            operation(
-              'debit',
-              20,
-              'EDF',
-              84.2,
-              ['Housing', 'Utilities'],
-              PAYMENT_METHOD_ID.DIRECT_DEBIT,
-            ),
-            operation(
-              'debit',
-              50,
-              'EDF',
-              84.2,
-              ['Housing', 'Utilities'],
-              PAYMENT_METHOD_ID.DIRECT_DEBIT,
-            ),
-            operation(
-              'debit',
-              80,
-              'EDF',
-              84.2,
-              ['Housing', 'Utilities'],
-              PAYMENT_METHOD_ID.DIRECT_DEBIT,
-            ),
-          ],
-          schedulers: [
-            monthly('debit', 8, 'Assurance habitation', 21.5, PAYMENT_METHOD_ID.DIRECT_DEBIT, [
-              'Insurance',
-              'Home insurance',
-            ]),
-          ],
-        },
-        {
-          key: 'usd',
-          name: 'Compte USD',
-          currency: 'USD',
-          openingBalance: opening(1_200),
-          operations: [
-            operation(
-              'debit',
-              30,
-              'Amazon.com',
-              89.99,
-              ['Leisure', 'Hobbies'],
-              PAYMENT_METHOD_ID.CREDIT_CARD,
-            ),
-          ],
-          schedulers: [],
-        },
+        account('joint', 'Joint Checking', 'EUR', 1_200, [
+          schedule('debit', 'Green Energy Co', 92.4, PM.DIRECT_DEBIT, ['Housing', 'Utilities'], firstOn(8)),
+          schedule('debit', 'Homeguard Insurance', 24.5, PM.DIRECT_DEBIT, ['Insurance', 'Home insurance'], firstOn(14)),
+          transfer('Vacation savings', 100, 'vacation', 28),
+        ]),
+        account('vacation', 'Vacation Fund', 'EUR', 400),
       ],
+    },
+    {
+      name: 'Bluebird Online',
+      closed: false,
+      accounts: [
+        account('card', 'Credit Card', 'EUR', 300),
+        account('usd', 'USD Account', 'USD', 2_500, [
+          schedule('debit', 'Apple iCloud', 2.99, PM.CREDIT_CARD, ['Subscriptions', 'Software and cloud'], firstOn(9)),
+          schedule('debit', 'GitHub', 4, PM.CREDIT_CARD, ['Subscriptions', 'Software and cloud'], firstOn(16)),
+        ]),
+      ],
+    },
+    {
+      name: 'Summit Brokerage',
+      closed: false,
+      accounts: [
+        account('investment', 'Investment Account', 'EUR', 5_000, [
+          schedule('credit', 'Global Index Fund dividend', 95, PM.TRANSFER_CREDIT, ['Investment income', 'Dividends'], firstOn(15), {
+            frequencyValue: 3,
+          }),
+        ]),
+      ],
+    },
+    {
+      name: 'Pinewood Bank',
+      closed: true,
+      accounts: [account('old', 'Old Checking', 'EUR', 1_500, [], true)],
     },
   ];
+
+  const report = (
+    type: ReportType,
+    title: string,
+    periodGrouping: PeriodGrouping,
+    options: Partial<Omit<DemoReport, 'type' | 'title' | 'periodGrouping'>> = {},
+  ): DemoReport => ({
+    type,
+    title,
+    homepage: false,
+    periodGrouping,
+    dataGrouping: null,
+    significantResultsNumber: null,
+    valueDateStart: null,
+    accounts: [],
+    categories: [],
+    tags: [],
+    ...options,
+  });
+  const reports: DemoReport[] = [
+    report('sum', 'Monthly cash flow', 'month', { homepage: true }),
+    report('distribution', 'Spending by category', 'all', {
+      homepage: true,
+      dataGrouping: 'category',
+      significantResultsNumber: 8,
+    }),
+    report('distribution', 'Top merchants by year', 'year', {
+      dataGrouping: 'third_party',
+      significantResultsNumber: 10,
+      accounts: ['checking', 'card'],
+    }),
+    report('average', 'Average food spending', 'quarter', {
+      accounts: ['checking', 'joint'],
+      categories: [
+        ['Food', 'Groceries'],
+        ['Food', 'Bakery'],
+        ['Food', 'Restaurants'],
+        ['Food', 'Coffee and snacks'],
+      ],
+    }),
+    report('distribution', 'Payment methods', 'year', {
+      dataGrouping: 'payment_method',
+      significantResultsNumber: 6,
+    }),
+    report('sum', 'Housing, last 12 months', 'month', {
+      valueDateStart: daysBefore(today, 365),
+      categories: [
+        ['Housing', 'Rent'],
+        ['Housing', 'Utilities'],
+        ['Housing', 'Home maintenance'],
+      ],
+    }),
+    report('sum', 'Summer trips', 'year', { tags: [SUMMER_TRIP_TAG] }),
+  ];
+
+  return { banks, reports };
 }
