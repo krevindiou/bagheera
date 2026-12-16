@@ -8,7 +8,8 @@
 
 . "${BASH_SOURCE[0]%/*}/checkout.sh"
 
-file=$(jq -r '.tool_input.file_path // ""')
+input=$(cat)
+file=$(jq -r '.tool_input.file_path // ""' <<<"$input")
 [[ -n $file ]] || exit 0
 file=$(realpath -m -- "$file")
 dir=$(folder_of "$file")
@@ -17,7 +18,10 @@ case $(checkout_of "$dir") in
   main) ;;
   linked)
     if [[ $(git -C "$dir" branch --show-current) != main ]]; then
-      git -C "$dir" check-ignore -q -- "$file" || claim_worktree "$dir" || exit 2
+      git -C "$dir" check-ignore -q -- "$file" && exit 0
+      # guard-generated runs beside this hook: an edit it refuses must not take the worktree.
+      "${BASH_SOURCE[0]%/*}/guard-generated.sh" <<<"$input" 2>/dev/null || exit 0
+      claim_worktree "$dir" || exit 2
       exit 0
     fi
     ;;

@@ -104,11 +104,6 @@ if [[ $code =~ $git_commit ]] &&
   exit 2
 fi
 
-if [[ $code =~ $git_commit ]]; then
-  dir=$(target_dir commit)
-  [[ $(checkout_of "$dir") != linked ]] || claim_worktree "$dir" || exit 2
-fi
-
 # Redirections (2>&1, >log, &>/dev/null, >|log) are not push arguments.
 redirect='&?[0-9]*[<>]+[&|]?[[:blank:]]*[^[:space:];&|()<>]*'
 rest=$code
@@ -121,5 +116,24 @@ while [[ $rest =~ $git_push ]]; do
     exit 2
   fi
 done
+
+# True when the command makes one commit, in the folder target_dir reads for certain: a
+# worktree is claimed, or refused, only then.
+certain_commit() {
+  local rest=$code leading_cd="^[[:space:]]*cd[[:space:]]+${word}[[:space:]]*(&&|;)"
+  [[ $rest =~ $leading_cd ]] && rest=${rest#"${BASH_REMATCH[0]}"}
+  [[ $rest =~ ${start}${prefix}(cd|pushd)${end} || $rest =~ GIT_(DIR|WORK_TREE)= ]] && return 1
+  [[ $rest =~ $git_commit ]] || return 1
+  local found=${BASH_REMATCH[0]} plain="git[[:space:]]+(-C[[:space:]]+${word}[[:space:]]+)?commit"
+  [[ $found =~ $plain ]] || return 1
+  rest=${rest#*"$found"}
+  [[ ! $rest =~ $git_commit ]]
+}
+
+# Last: a command refused above must not take the worktree.
+if certain_commit; then
+  dir=$(target_dir commit)
+  [[ $(checkout_of "$dir") != linked ]] || claim_worktree "$dir" || exit 2
+fi
 
 exit 0

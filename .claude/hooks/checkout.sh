@@ -54,24 +54,36 @@ session_process() {
   return 1
 }
 
+# True when process $1 is $2 or one of its ancestors.
+runs_under() {
+  local pid=$2 stat fields
+  while ((pid > 1)); do
+    [[ $pid == "$1" ]] && return 0
+    read -r stat 2>/dev/null <"/proc/$pid/stat" || return 1
+    read -ra fields <<<"${stat##*) }"
+    pid=${fields[1]}
+  done
+  return 1
+}
+
 # A linked worktree belongs to the first session that edits or commits in it, until that
-# session's process exits. Claims the worktree of folder $1 when it is free; fails, with
-# the reason on stderr, when another running session holds it.
+# session's process exits; a Claude process that session starts, or that started it, is
+# the same session. Claims the worktree of folder $1 when it is free; fails, with the
+# reason on stderr, when another running session holds it.
 claim_worktree() {
-  local me file owner
+  local me file
   me=$(session_process) || return 0
   file=$(git -C "$1" rev-parse --absolute-git-dir)/claude-owner
-  echo "$me" >"$file.$$"
-  # A hard link is created whole or not at all: of two sessions claiming at once, one wins.
-  if ln "$file.$$" "$file" 2>/dev/null; then
-    rm -f "$file.$$"
-    return 0
-  fi
-  read -r owner 2>/dev/null <"$file"
-  if [[ $owner != "$me" && -n $owner && $(process_of "${owner%% *}") == "$owner" ]]; then
-    rm -f "$file.$$"
-    echo "This worktree belongs to another Claude session that is still running (pid ${owner%% *}): create your own worktree, under another name (CLAUDE.md, \"Branches\"). If the user wants this session to take it over, they close that session, or have you delete $file." >&2
-    return 1
-  fi
-  mv -f "$file.$$" "$file"
+  (
+    # Reading the owner and replacing it are one step, or two sessions could both take over.
+    # No -w: BusyBox's flock has none. The hook's own timeout bounds the wait.
+    flock 9
+    read -r owner 2>/dev/null <"$file"
+    if [[ -n $owner && $(process_of "${owner%% *}") == "$owner" ]]; then
+      runs_under "${owner%% *}" "${me%% *}" || runs_under "${me%% *}" "${owner%% *}" && exit 0
+      echo "This worktree belongs to another Claude session that is still running (pid ${owner%% *}). For unrelated work, create your own worktree under another name (CLAUDE.md, \"Branches\"). To continue this branch or its PR, which git won't check out in a second worktree, ask the user to close that session, or to tell you to delete $file." >&2
+      exit 1
+    fi
+    echo "$me" >"$file"
+  ) 9>"$file.lock"
 }
