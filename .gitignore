@@ -14,3 +14,5 @@ docker/prod.env
 test-results/
 playwright-report/
 .claude/worktrees/
+# A dev member and its passkeys, for demo data (make demo-passkey).
+apps/api/demo-passkey.json

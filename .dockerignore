@@ -11,3 +11,4 @@
 **/.env.local
 docker/prod.env
 .claude/worktrees/
+**/demo-passkey.json

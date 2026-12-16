@@ -22,7 +22,9 @@
     "test:integration:cov": "vitest run --config ./vitest.integration.config.mts --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "db:demo": "tsx src/db/demo/demo.ts",
+    "db:demo:export": "tsx src/db/demo/export-passkey.ts"
   },
   "dependencies": {
     "@bagheera/money": "workspace:*",

@@ -70,7 +70,8 @@ services:
     restart: unless-stopped
     # Migrate then start so `docker compose up` alone is enough — no
     # separate `db:migrate` step needed on a fresh checkout.
-    command: sh -c "pnpm --filter api db:migrate && pnpm --filter api start:dev"
+    # DEMO_DATA (set in a worktree, docker/compose.worktree.yml) adds the demo member and dataset in between.
+    command: sh -c 'pnpm --filter api db:migrate && if [ "$$DEMO_DATA" = true ]; then pnpm --filter api db:demo; fi && pnpm --filter api start:dev'
     env_file:
       - ../apps/api/.env
     environment:
