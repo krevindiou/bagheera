@@ -233,6 +233,63 @@ on_branch_case allow feat/x 'git push -u origin HEAD'
 on_branch_case allow feat/x 'git push origin 2>&1'
 on_branch_case allow feat/x 'git push -u origin HEAD 2>&1 | tail -5'
 
+echo '# worktree owner'
+# The hooks know their session by its `claude` ancestor process: a bash of that name stands for it.
+mkdir "$tmp/bin"
+cp "$BASH" "$tmp/bin/claude"
+sleep 600 &
+running=$!
+trap 'kill "$running"; rm -rf "$tmp"' EXIT
+started() { # pid
+  local stat fields
+  read -r stat <"/proc/$1/stat"
+  read -ra fields <<<"${stat##*) }"
+  echo "$1 ${fields[19]}"
+}
+bash -c 'exit' &
+gone=$!
+wait "$gone"
+owner_file=$(git -C "$wt" rev-parse --absolute-git-dir)/claude-owner
+
+owner_case() { # deny|allow owner(none|self|<pid start>) edit|bash path-or-command label
+  local rc got=allow hook=guard-branch.sh input
+  rm -f "$owner_file"
+  [[ $2 == none || $2 == self ]] || echo "$2" >"$owner_file"
+  if [[ $3 == edit ]]; then
+    input=$(jq -n --arg f "$4" '{tool_input:{file_path:$f}}')
+  else
+    hook=guard-bash.sh
+    input=$(jq -n --arg c "$4" --arg d "$wt" '{cwd:$d,tool_input:{command:$c}}')
+  fi
+  # shellcheck disable=SC2016 # expanded by the fake session
+  CLAUDE_PROJECT_DIR=$repo "$tmp/bin/claude" -c '
+    if [[ $1 == self ]]; then
+      read -r stat </proc/$$/stat; read -ra fields <<<"${stat##*) }"
+      echo "$$ ${fields[19]}" >"$2"
+    fi
+    "$3" <<<"$4" >/dev/null 2>&1; rc=$?
+    exit "$rc"' _ "$2" "$owner_file" "$here/$hook" "$input"; rc=$?
+  [[ $rc -eq 2 ]] && got=deny
+  report "$1" "$got" "$5"
+}
+
+other_session=$(started "$running")
+owner_case allow none             edit "$wt/a.ts"        'edit, unclaimed worktree'
+report yes "$([[ -s $owner_file ]] && echo yes || echo no)" 'the first edit claims the worktree'
+owner_case allow self             edit "$wt/a.ts"        'edit, own worktree'
+owner_case deny  "$other_session" edit "$wt/a.ts"        'edit, worktree of another running session'
+owner_case deny  "$other_session" edit "$wt/new/dir/a.ts" 'new file, worktree of another running session'
+owner_case allow "$other_session" edit "$wt/.env"        'ignored file, worktree of another running session'
+owner_case allow "$gone 1"        edit "$wt/a.ts"        'edit, owner has exited'
+owner_case allow "$running 1"     edit "$wt/a.ts"        'edit, owner pid reused by another process'
+owner_case allow none             bash 'git commit -m x' 'commit, unclaimed worktree'
+report yes "$([[ -s $owner_file ]] && echo yes || echo no)" 'the first commit claims the worktree'
+owner_case allow self             bash 'git commit -m x' 'commit, own worktree'
+owner_case deny  "$other_session" bash 'git commit -m x' 'commit, worktree of another running session'
+owner_case allow "$other_session" bash 'git log'         'read-only git, worktree of another running session'
+owner_case allow "$gone 1"        bash 'git commit -m x' 'commit, owner has exited'
+rm -f "$owner_file"
+
 echo '# guard-generated'
 generated_case deny  apps/web/src/api/schema.d.ts
 generated_case deny  pnpm-lock.yaml
