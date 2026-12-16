@@ -107,7 +107,7 @@ Once auto-merge is armed, watch the PR until it is merged or closed (`gh pr view
 
 - `BEHIND`: disarm, `gh pr update-branch <number> --rebase`, `git pull --rebase` in the worktree, wait for the review of the new head as above, then arm again.
 - `DIRTY` (conflict): disarm and `git fetch origin && git rebase origin/main`; a migration of the branch is dropped and generated again, then the worktree's database is recreated (`make down DOWN_ARGS=-v && make up UP_ARGS="-d --wait"`): it has run the dropped one, so `db:migrate` fails on the new one or silently skips `main`'s. Force-push is refused, so rename the branch (`git branch -m <type>/<slug>-2`), run every "Before pushing" step, push it, open a new PR and close the old one with a comment naming the new one.
-- A required check fails: disarm, read the failing job's log, fix the cause without weakening the check or its tests (a flaky job is re-run instead), then push, wait for the review of the new head as above and arm again. Two attempts at most, a re-run included: if it still fails, tell the user.
+- A required check fails: disarm and read the failing job's log. If the job is flaky, re-run it, wait for it to pass and arm again. Otherwise fix the cause without weakening the check or its tests, push, wait for the review of the new head as above and arm again. Two attempts at most, re-runs included: if it still fails, tell the user.
 
 ## Architecture
 

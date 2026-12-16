@@ -288,6 +288,82 @@ owner_case allow self             bash 'git commit -m x' 'commit, own worktree'
 owner_case deny  "$other_session" bash 'git commit -m x' 'commit, worktree of another running session'
 owner_case allow "$other_session" bash 'git log'         'read-only git, worktree of another running session'
 owner_case allow "$gone 1"        bash 'git commit -m x' 'commit, owner has exited'
+
+claims_case() { # yes|no edit|bash path-or-command label [cwd]
+  local hook=guard-branch.sh input
+  rm -f "$owner_file"
+  if [[ $2 == edit ]]; then
+    input=$(jq -n --arg f "$3" '{tool_input:{file_path:$f}}')
+  else
+    hook=guard-bash.sh
+    input=$(jq -n --arg c "$3" --arg d "${5:-$wt}" '{cwd:$d,tool_input:{command:$c}}')
+  fi
+  # shellcheck disable=SC2016 # expanded by the fake session
+  CLAUDE_PROJECT_DIR=$repo "$tmp/bin/claude" -c '"$1" <<<"$2" >/dev/null 2>&1; exit 0' _ "$here/$hook" "$input"
+  report "$1" "$([[ -s $owner_file ]] && echo yes || echo no)" "$4"
+}
+
+# Only a commit whose folder is certain takes or checks the lock.
+claims_case yes bash "cd $wt && git commit -m x"            'commit after a leading cd claims' "$tmp"
+claims_case yes bash "git -C $wt commit -m x"               'commit with -C claims' "$tmp"
+claims_case no  bash 'git add -A && cd ../c && git commit -m x' 'commit after a later cd claims nothing'
+claims_case no  bash '(cd ../c && git commit -m x)'         'commit in a subshell cd claims nothing'
+claims_case no  bash 'git -C ../c -c user.name=x commit -m x' 'commit with options after -C claims nothing'
+claims_case no  bash "git -C $wt commit -m x && git commit -m y" 'two commits claim nothing'
+claims_case no  bash 'GIT_DIR=../c/.git git commit -m x'    'commit with GIT_DIR claims nothing'
+owner_case allow "$other_session" bash 'git add -A && cd ../c && git commit -m x' 'commit elsewhere is not refused by the owner of the cwd'
+
+# A call that another check refuses must not take the worktree.
+claims_case no edit "$wt/pnpm-lock.yaml"                    'a refused edit claims nothing'
+claims_case no bash 'git commit -m x && git push origin main' 'a refused command claims nothing'
+
+nested_case() { # parent-owns|child-owns label
+  local rc got=allow input
+  rm -f "$owner_file"
+  input=$(jq -n --arg f "$wt/a.ts" '{tool_input:{file_path:$f}}')
+  # shellcheck disable=SC2016 # expanded by the fake sessions
+  CLAUDE_PROJECT_DIR=$repo "$tmp/bin/claude" -c '
+    started() {
+      local stat fields
+      read -r stat <"/proc/$1/stat"; read -ra fields <<<"${stat##*) }"
+      echo "$1 ${fields[19]}"
+    }
+    if [[ $1 == parent-owns ]]; then
+      started $$ >"$2"
+      "$5" -c '\''"$1" <<<"$2" >/dev/null 2>&1; exit $?'\'' _ "$3" "$4"; rc=$?
+    else
+      "$5" -c "read -r -t 30 <> <(:)" & child=$!
+      until [[ $(cat "/proc/$child/comm") == claude ]]; do sleep 0.1; done
+      started "$child" >"$2"
+      "$3" <<<"$4" >/dev/null 2>&1; rc=$?
+      kill "$child"
+    fi
+    exit "$rc"' _ "$1" "$owner_file" "$here/guard-branch.sh" "$input" "$tmp/bin/claude"; rc=$?
+  [[ $rc -eq 2 ]] && got=deny
+  report allow "$got" "$2"
+}
+nested_case parent-owns 'edit by a claude started by the owning session'
+nested_case child-owns  'edit by the session whose own child claude holds the worktree'
+
+# A takeover waits for one already under way, then sees its result.
+echo "$gone 1" >"$owner_file"
+exec 9>"$owner_file.lock"
+flock 9
+# shellcheck disable=SC2016 # expanded by the fake session
+jq -n --arg f "$wt/a.ts" '{tool_input:{file_path:$f}}' |
+  CLAUDE_PROJECT_DIR=$repo "$tmp/bin/claude" -c '"$1" >/dev/null 2>&1; exit $?' _ "$here/guard-branch.sh" 9>&- &
+racer=$!
+sleep 1
+echo "$other_session" >"$owner_file"
+exec 9>&-
+wait "$racer"; rc=$?
+report deny "$([[ $rc -eq 2 ]] && echo deny || echo allow)" 'edit racing another session takeover'
+
+echo "$other_session" >"$owner_file"
+# shellcheck disable=SC2016 # expanded by the fake session
+out=$(jq -n --arg f "$wt/a.ts" '{tool_input:{file_path:$f}}' |
+  CLAUDE_PROJECT_DIR=$repo "$tmp/bin/claude" -c '"$1"; exit $?' _ "$here/guard-branch.sh" 2>&1)
+report yes "$([[ $out == *'To continue this branch'* && $out == *'For unrelated work'* ]] && echo yes || echo no)" 'the refusal tells continuing a branch from unrelated work'
 rm -f "$owner_file"
 
 echo '# guard-generated'
