@@ -219,10 +219,38 @@ export function demoPlan(today: string): DemoBank[] {
           currency: 'EUR',
           openingBalance: opening(600),
           operations: [
-            operation('debit', 4, 'Grand Frais', 38.6, ['Food', 'Markets and greengrocer'], PAYMENT_METHOD_ID.CREDIT_CARD),
-            operation('debit', 20, 'EDF', 84.2, ['Housing', 'Utilities'], PAYMENT_METHOD_ID.DIRECT_DEBIT),
-            operation('debit', 50, 'EDF', 84.2, ['Housing', 'Utilities'], PAYMENT_METHOD_ID.DIRECT_DEBIT),
-            operation('debit', 80, 'EDF', 84.2, ['Housing', 'Utilities'], PAYMENT_METHOD_ID.DIRECT_DEBIT),
+            operation(
+              'debit',
+              4,
+              'Grand Frais',
+              38.6,
+              ['Food', 'Markets and greengrocer'],
+              PAYMENT_METHOD_ID.CREDIT_CARD,
+            ),
+            operation(
+              'debit',
+              20,
+              'EDF',
+              84.2,
+              ['Housing', 'Utilities'],
+              PAYMENT_METHOD_ID.DIRECT_DEBIT,
+            ),
+            operation(
+              'debit',
+              50,
+              'EDF',
+              84.2,
+              ['Housing', 'Utilities'],
+              PAYMENT_METHOD_ID.DIRECT_DEBIT,
+            ),
+            operation(
+              'debit',
+              80,
+              'EDF',
+              84.2,
+              ['Housing', 'Utilities'],
+              PAYMENT_METHOD_ID.DIRECT_DEBIT,
+            ),
           ],
           schedulers: [
             monthly('debit', 8, 'Assurance habitation', 21.5, PAYMENT_METHOD_ID.DIRECT_DEBIT, [
@@ -237,7 +265,14 @@ export function demoPlan(today: string): DemoBank[] {
           currency: 'USD',
           openingBalance: opening(1_200),
           operations: [
-            operation('debit', 30, 'Amazon.com', 89.99, ['Leisure', 'Hobbies'], PAYMENT_METHOD_ID.CREDIT_CARD),
+            operation(
+              'debit',
+              30,
+              'Amazon.com',
+              89.99,
+              ['Leisure', 'Hobbies'],
+              PAYMENT_METHOD_ID.CREDIT_CARD,
+            ),
           ],
           schedulers: [],
         },
