@@ -54,5 +54,8 @@ describe('StatHero', () => {
     const wrapper = mountHero({ totals: [total('EUR', 10, true), total('USD', 5)] });
     expect(wrapper.findAll('[data-testid="total-includes-closed"]')).toHaveLength(1);
     expect(wrapper.get('.hero-main').text()).toContain('Includes closed accounts');
+    const other = mountHero({ totals: [total('EUR', 10), total('USD', 5, true)] });
+    expect(other.findAll('[data-testid="total-includes-closed"]')).toHaveLength(1);
+    expect(other.get('.hero-others').text()).toContain('Includes closed accounts');
   });
 });

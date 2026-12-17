@@ -14,7 +14,8 @@ const props = defineProps<{
   range: SynthesisChartRange;
 }>();
 
-const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency));
+// The page passes a main currency that has a total.
+const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency)!);
 const others = computed(() => props.totals.filter((t) => t.currency !== props.mainCurrency));
 
 function formatTotal(total: TotalBalance): string {
@@ -30,7 +31,7 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
 
 <template>
   <section class="hero">
-    <div v-if="main" class="hero-main">
+    <div class="hero-main">
       <div class="hero-label">{{ $t('dashboard.totalBalances') }}</div>
       <div class="hero-value" data-testid="total-balance">{{ formatTotal(main) }}</div>
       <div v-if="change !== null" class="hero-change" :class="{ 'is-up': change > 0 }">

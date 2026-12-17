@@ -265,6 +265,13 @@ describe('formatSignedMoney', () => {
     expect(formatSignedMoney(-1_200_000, 'EUR')).toBe('\u2212€120.00');
     expect(formatSignedMoney(0, 'EUR')).toBe('€0.00');
   });
+
+  it('signs an amount in a currency Intl does not know', async () => {
+    await setLocale('en');
+    expect(formatSignedMoney(50_000, 'ZZZZ')).toBe('+5.00 ZZZZ');
+    expect(formatSignedMoney(-50_000, 'ZZZZ')).toBe('\u22125.00 ZZZZ');
+    expect(formatSignedMoney(0, 'ZZZZ')).toBe('0.00 ZZZZ');
+  });
 });
 
 describe('formatBalance', () => {
