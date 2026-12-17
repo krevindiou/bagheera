@@ -97,6 +97,7 @@ export default {
   nav: {
     label: 'Main navigation',
     home: 'Home',
+    newOperation: 'New operation',
     accounts: 'Accounts',
     reports: 'Reports',
     settings: 'Settings',
