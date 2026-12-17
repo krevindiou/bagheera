@@ -5,6 +5,7 @@ import type { PeriodGrouping } from '@bagheera/reference-data';
 import LoadError from '../../components/LoadError.vue';
 import RankedChart from '../../components/RankedChart.vue';
 import SynthesisChart from '../../components/SynthesisChart.vue';
+import { useChartPalette } from '../../components/chartColors';
 import { useCurrencyColors } from '../../composables/useCurrencyColors';
 import { toDisplayBounds } from '../../domain/money';
 import { toChartSeries } from './chartSeries';
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const colorFor = useCurrencyColors();
+const palette = useChartPalette();
 
 // A debit/credit report can combine more than one currency on one canvas.
 const seriesAriaLabel = computed(() => {
@@ -45,7 +47,7 @@ const isHidden = computed(() => {
 const distributionFacets = computed(() => {
   const report = props.report;
   if (report?.kind !== 'distribution' || report.distribution.hidden) return null;
-  return toDistributionFacets(report.distribution, t, props.periodGrouping);
+  return toDistributionFacets(report.distribution, t, props.periodGrouping, palette.value.series);
 });
 
 const seriesChart = computed(() => {

@@ -73,38 +73,50 @@ function toRankedFacet(
   credit: ReportDistributionLabelSeries[],
   labelOf: (label: string | null, side: Side) => string,
   periodGrouping: PeriodGrouping,
+  series: readonly string[],
 ): RankedChartFacet {
-  // Colors are dealt per chart, so same-named labels on both sides share one.
-  const palette = assignLabelColors(
-    [...credit, ...debit].map((s) => s.label).filter((label): label is string => label !== null),
-  );
-  const colorOf = (label: string | null) => (label === null ? OTHER_COLOR : palette.get(label)!);
   const creditLabel = (label: string | null) => labelOf(label, 'credit');
   const debitLabel = (label: string | null) => labelOf(label, 'debit');
   if (isSnapshot(debit, credit)) {
-    // One ranking by magnitude across both sides.
+    // One ranking by magnitude across both sides, in one hue: the label
+    // names the category, the bar's length and side say the rest.
+    const barColor = (label: string | null) => (label === null ? OTHER_COLOR : series[0]);
     const bars = [
-      ...toBars(credit, currency, 1, creditLabel, colorOf),
-      ...toBars(debit, currency, -1, debitLabel, colorOf),
+      ...toBars(credit, currency, 1, creditLabel, barColor),
+      ...toBars(debit, currency, -1, debitLabel, barColor),
     ].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
     return { kind: 'snapshot', title: currency, currency, bars };
   }
-  const series = [
-    ...toStackedSeries(credit, currency, 1, creditLabel, colorOf),
-    ...toStackedSeries(debit, currency, -1, debitLabel, colorOf),
-  ];
-  return { kind: 'temporal', title: currency, currency, periodGrouping, series };
+  // Stacked labels are told apart by color, dealt per chart, so same-named
+  // labels on both sides share one.
+  const palette = assignLabelColors(
+    [...credit, ...debit].map((s) => s.label).filter((label): label is string => label !== null),
+    series,
+  );
+  const colorOf = (label: string | null) => (label === null ? OTHER_COLOR : palette.get(label)!);
+  return {
+    kind: 'temporal',
+    title: currency,
+    currency,
+    periodGrouping,
+    series: [
+      ...toStackedSeries(credit, currency, 1, creditLabel, colorOf),
+      ...toStackedSeries(debit, currency, -1, debitLabel, colorOf),
+    ],
+  };
 }
 
 /**
  * One diverging facet per currency from its debit and credit rankings. `t`
  * is passed in, as in toChartSeries; `periodGrouping` is the report's, which
- * the distribution payload doesn't carry.
+ * the distribution payload doesn't carry; `series` the chart palette's
+ * series colors.
  */
 export function toDistributionFacets(
   distribution: ReportDistribution,
   t: (key: string) => string,
   periodGrouping: PeriodGrouping,
+  series: readonly string[],
 ): RankedChartFacet[] {
   // Category and payment-method labels are seeded reference data, shown
   // translated; third-party labels are the member's own text.
@@ -118,5 +130,5 @@ export function toDistributionFacets(
       : labelText(label, side, t);
   return distribution.series
     .filter((s) => s.debit.length > 0 || s.credit.length > 0)
-    .map((s) => toRankedFacet(s.currency, s.debit, s.credit, labelOf, periodGrouping));
+    .map((s) => toRankedFacet(s.currency, s.debit, s.credit, labelOf, periodGrouping, series));
 }

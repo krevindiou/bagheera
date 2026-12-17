@@ -1,68 +1,78 @@
 import type { ScriptableContext } from 'chart.js';
-import { describe, expect, it, vi } from 'vitest';
-import {
-  ACCENT_COLOR,
-  assignLabelColors,
-  colorForCurrency,
-  colorForLabel,
-  LABEL_COLORS,
-  SYNTHESIS_COLORS,
-  verticalFillGradient,
-} from './chartColors';
+import { defineComponent, h, nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assignLabelColors, readChartPalette, useChartPalette, verticalFillGradient } from './chartColors';
+import { useTheme } from '../composables/useTheme';
 
-describe('colorForCurrency', () => {
-  it('is deterministic — the same currency always gets the same color', () => {
-    expect(colorForCurrency('EUR')).toBe(colorForCurrency('EUR'));
+const root = document.documentElement;
+
+function setTokens(tokens: Record<string, string>) {
+  for (const [name, value] of Object.entries(tokens)) root.style.setProperty(name, value);
+}
+
+afterEach(() => {
+  root.removeAttribute('style');
+  useTheme().setPreference('light');
+});
+
+describe('readChartPalette', () => {
+  it('reads the series, grid and text colors from the tokens', () => {
+    setTokens({
+      '--chart-1': '#c2410c',
+      '--chart-2': '#2563c9',
+      '--chart-3': '#0e8a7a',
+      '--border': '#e2ddd6',
+      '--text-faint': '#6b645d',
+    });
+    expect(readChartPalette()).toEqual({
+      series: ['#c2410c', '#2563c9', '#0e8a7a'],
+      grid: '#e2ddd6',
+      text: '#6b645d',
+    });
   });
 
-  it('always returns a color from the shared palette', () => {
-    expect(SYNTHESIS_COLORS).toContain(colorForCurrency('EUR'));
-    expect(SYNTHESIS_COLORS).toContain(colorForCurrency('USD'));
-  });
-
-  it("doesn't collide for the two currencies this app's dev data actually uses", () => {
-    expect(colorForCurrency('EUR')).not.toBe(colorForCurrency('USD'));
-  });
-
-  it('never returns the accent, which is kept for the main currency', () => {
-    for (const code of ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD']) {
-      expect(colorForCurrency(code)).not.toBe(ACCENT_COLOR);
-    }
+  it('falls back to the light values when the tokens are not loaded', () => {
+    expect(readChartPalette().series).toEqual(['#c2410c', '#2563c9', '#0e8a7a']);
   });
 });
 
-describe('colorForLabel', () => {
-  it('is deterministic — the same label always gets the same color', () => {
-    expect(colorForLabel('Food')).toBe(colorForLabel('Food'));
-  });
-
-  it('always returns a color from the shared palette', () => {
-    expect(SYNTHESIS_COLORS).toContain(colorForLabel('Food'));
-  });
-
-  it('agrees with colorForCurrency for the same string, since it is the same hash', () => {
-    expect(colorForLabel('EUR')).toBe(colorForCurrency('EUR'));
+describe('useChartPalette', () => {
+  it('reads the tokens again when the theme changes', async () => {
+    let palette!: ReturnType<typeof useChartPalette>;
+    mount(
+      defineComponent({
+        setup() {
+          palette = useChartPalette();
+          return () => h('div');
+        },
+      }),
+    );
+    expect(palette.value.series[0]).toBe('#c2410c');
+    setTokens({ '--chart-1': '#ea7036' });
+    useTheme().setPreference('dark');
+    await nextTick();
+    expect(palette.value.series[0]).toBe('#ea7036');
   });
 });
 
 describe('assignLabelColors', () => {
-  it('deals the accent first, then the palette in order, so labels never share a color', () => {
-    const labels = LABEL_COLORS.map((_, i) => `label-${i}`);
-    const colors = assignLabelColors(labels);
-    expect(labels.map((l) => colors.get(l))).toEqual(LABEL_COLORS);
-    expect(LABEL_COLORS[0]).toBe(ACCENT_COLOR);
+  const series = ['#111111', '#222222', '#333333'] as const;
+
+  it('deals the series in order, so the first three labels never share a color', () => {
+    const colors = assignLabelColors(['Rent', 'Food', 'Leisure'], series);
+    expect([...colors.values()]).toEqual(['#111111', '#222222', '#333333']);
   });
 
   it('gives a repeated label the color it already has', () => {
-    const colors = assignLabelColors(['Leisure', 'Rent', 'Leisure']);
+    const colors = assignLabelColors(['Leisure', 'Rent', 'Leisure'], series);
     expect(colors.size).toBe(2);
-    expect(colors.get('Leisure')).toBe(LABEL_COLORS[0]);
-    expect(colors.get('Rent')).toBe(LABEL_COLORS[1]);
+    expect(colors.get('Leisure')).toBe('#111111');
   });
 
-  it('falls back to the label hash once the palette is used up', () => {
-    const labels = [...LABEL_COLORS.map((_, i) => `label-${i}`), 'Extra'];
-    expect(assignLabelColors(labels).get('Extra')).toBe(colorForLabel('Extra'));
+  it('starts over past the third label', () => {
+    const colors = assignLabelColors(['a', 'b', 'c', 'd'], series);
+    expect(colors.get('d')).toBe('#111111');
   });
 });
 

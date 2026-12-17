@@ -17,18 +17,15 @@ import {
   type TooltipItem,
 } from 'chart.js';
 import type { PeriodGrouping } from '@bagheera/reference-data';
-import { verticalFillGradient } from './chartColors';
+import { useChartPalette, verticalFillGradient } from './chartColors';
 import { formatPeriodLabel } from './periodLabel';
 import type { Locale } from '../i18n/locales';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Legend, Tooltip);
 
-// Chart.js can't read CSS variables, so the theme's values are repeated
-// here: the app's font, muted ticks/legend and gridlines lighter than
-// --border so data stays in front.
+// The app's font for every chart; colors come from the theme tokens
+// (useChartPalette), per chart, so a theme switch redraws them.
 ChartJS.defaults.font.family = "'Host Grotesk Variable', system-ui, sans-serif";
-ChartJS.defaults.color = '#6f6862'; // --text-faint: ticks/legend text
-ChartJS.defaults.borderColor = '#efece8'; // gridlines
 
 // Past this many periods the point markers touch and merge into a thick band.
 const MAX_POINTS_WITH_MARKERS = 24;
@@ -102,6 +99,8 @@ const chartData = computed<ChartData<'line'>>(() => ({
   })),
 }));
 
+const palette = useChartPalette();
+
 const chartOptions = computed<ChartOptions<'line'>>(() => ({
   responsive: true,
   maintainAspectRatio: false,
@@ -110,7 +109,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
   interaction: { mode: 'nearest', intersect: false },
   scales: {
     x: {
+      grid: { color: palette.value.grid },
       ticks: {
+        color: palette.value.text,
         autoSkip: true,
         maxRotation: 0,
       },
@@ -118,7 +119,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     y: {
       suggestedMin: props.axisBounds?.min,
       suggestedMax: props.axisBounds?.max,
+      grid: { color: palette.value.grid },
       ticks: {
+        color: palette.value.text,
         // Default ticking crowds the axis with long money labels: fewer,
         // rounded ticks.
         maxTicksLimit: 6,
@@ -129,7 +132,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     },
   },
   plugins: {
-    legend: { display: !props.hideLegend },
+    legend: { display: !props.hideLegend, labels: { color: palette.value.text } },
     tooltip: {
       callbacks: {
         label: (item: TooltipItem<'line'>) => `${item.formattedValue} (${item.label})`,

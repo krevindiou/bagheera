@@ -17,17 +17,10 @@ import { formatDisplayMoney } from '../domain/money';
 import { formatPeriodLabel } from './periodLabel';
 import type { Locale } from '../i18n/locales';
 import type { RankedChartBar, RankedChartFacet } from './rankedChart.types';
+import { useChartPalette } from './chartColors';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip);
 
-// The app-wide gridline color (ChartJS.defaults.borderColor).
-const GRID_COLOR = '#efece8';
-// Credit and debit diverge from zero, so its gridline reads as an axis.
-const ZERO_LINE_COLOR = '#6f6862'; // --text-faint
-
-function emphasizeZero(ctx: { tick: { value: number } }): string {
-  return ctx.tick.value === 0 ? ZERO_LINE_COLOR : GRID_COLOR;
-}
 function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
   return ctx.tick.value === 0 ? 2 : 1;
 }
@@ -37,6 +30,13 @@ function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
 const props = defineProps<{ facets: RankedChartFacet[]; reportTitle?: string }>();
 
 const { locale } = useI18n();
+const palette = useChartPalette();
+
+// Credit and debit diverge from zero, so its gridline reads as an axis, in
+// the tick color; the others in the gridline token.
+function emphasizeZero(ctx: { tick: { value: number } }): string {
+  return ctx.tick.value === 0 ? palette.value.text : palette.value.grid;
+}
 
 // Hidden when every facet is empty.
 const hasData = computed(() =>
@@ -78,9 +78,10 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
       x: {
         beginAtZero: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
+        ticks: { color: palette.value.text },
       },
       // Highest-ranked on top.
-      y: { reverse: true },
+      y: { reverse: true, grid: { color: palette.value.grid }, ticks: { color: palette.value.text } },
     },
     plugins: {
       legend: { display: false },
@@ -119,14 +120,19 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
     responsive: true,
     maintainAspectRatio: false,
     scales: {
-      x: { stacked: true, ticks: { autoSkip: true, maxRotation: 0 } },
+      x: {
+        stacked: true,
+        grid: { color: palette.value.grid },
+        ticks: { color: palette.value.text, autoSkip: true, maxRotation: 0 },
+      },
       y: {
         stacked: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
+        ticks: { color: palette.value.text },
       },
     },
     plugins: {
-      legend: { display: true },
+      legend: { display: true, labels: { color: palette.value.text } },
       tooltip: {
         callbacks: {
           label: (item: TooltipItem<'bar'>) =>

@@ -1,11 +1,11 @@
 import { toMinorUnits as m } from '@bagheera/money';
 import { describe, expect, it } from 'vitest';
-import { LABEL_COLORS } from '../../components/chartColors';
 import { toDistributionFacets } from './distributionSeries';
 import type { ReportDistribution } from './reports.types';
 
 const t = (key: string) => key;
 const OTHER_COLOR = '#8a837c';
+const SERIES = ['#a00001', '#a00002', '#a00003'] as const;
 
 describe('toDistributionFacets', () => {
   it('merges debit and credit into one snapshot facet per currency, debit negated', () => {
@@ -20,14 +20,14 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    expect(toDistributionFacets(distribution, t, 'month')).toEqual([
+    expect(toDistributionFacets(distribution, t, 'month', SERIES)).toEqual([
       {
         kind: 'snapshot',
         title: 'USD',
         currency: 'USD',
         bars: [
-          { label: 'Salary', value: 500, color: LABEL_COLORS[0] },
-          { label: 'Food', value: -100, color: LABEL_COLORS[1] },
+          { label: 'Salary', value: 500, color: SERIES[0] },
+          { label: 'Food', value: -100, color: SERIES[0] },
         ],
       },
     ]);
@@ -48,7 +48,7 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    const facet = toDistributionFacets(distribution, t, 'month')[0];
+    const facet = toDistributionFacets(distribution, t, 'month', SERIES)[0];
     expect(facet).toMatchObject({ kind: 'snapshot' });
     if (facet.kind !== 'snapshot') throw new Error('expected snapshot');
     expect(facet.bars.map((b) => b.label)).toEqual(['Rent', 'Salary', 'Coffee']);
@@ -70,13 +70,13 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    expect(toDistributionFacets(distribution, t, 'month')).toEqual([
+    expect(toDistributionFacets(distribution, t, 'month', SERIES)).toEqual([
       {
         kind: 'snapshot',
         title: 'USD',
         currency: 'USD',
         bars: [
-          { label: 'Food', value: -100, color: LABEL_COLORS[0] },
+          { label: 'Food', value: -100, color: SERIES[0] },
           { label: 'reports.otherExpenses', value: -10, color: OTHER_COLOR },
         ],
       },
@@ -111,7 +111,7 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    expect(toDistributionFacets(distribution, t, 'month')).toEqual([
+    expect(toDistributionFacets(distribution, t, 'month', SERIES)).toEqual([
       {
         kind: 'temporal',
         title: 'USD',
@@ -120,7 +120,7 @@ describe('toDistributionFacets', () => {
         series: [
           {
             label: 'Salary',
-            color: LABEL_COLORS[0],
+            color: SERIES[0],
             points: [
               { period: '2026-01-01', value: 500 },
               { period: '2026-02-01', value: 500 },
@@ -128,7 +128,7 @@ describe('toDistributionFacets', () => {
           },
           {
             label: 'Food',
-            color: LABEL_COLORS[1],
+            color: SERIES[1],
             points: [
               { period: '2026-01-01', value: -100 },
               { period: '2026-02-01', value: 0 },
@@ -159,10 +159,10 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    expect(toDistributionFacets(distribution, t, 'year')).toMatchObject([
+    expect(toDistributionFacets(distribution, t, 'year', SERIES)).toMatchObject([
       { kind: 'temporal', periodGrouping: 'year' },
     ]);
-    expect(toDistributionFacets(distribution, t, 'quarter')).toMatchObject([
+    expect(toDistributionFacets(distribution, t, 'quarter', SERIES)).toMatchObject([
       { kind: 'temporal', periodGrouping: 'quarter' },
     ]);
   });
@@ -173,12 +173,12 @@ describe('toDistributionFacets', () => {
       dataGrouping: 'category',
       series: [{ currency: 'USD', debit: [], credit: [] }],
     };
-    expect(toDistributionFacets(distribution, t, 'month')).toEqual([]);
+    expect(toDistributionFacets(distribution, t, 'month', SERIES)).toEqual([]);
   });
 
   it('returns an empty list for a distribution with no series', () => {
     expect(
-      toDistributionFacets({ hidden: false, dataGrouping: 'category', series: [] }, t, 'month'),
+      toDistributionFacets({ hidden: false, dataGrouping: 'category', series: [] }, t, 'month', SERIES),
     ).toEqual([]);
   });
 
@@ -194,7 +194,7 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    const facet = toDistributionFacets(distribution, t, 'month')[0];
+    const facet = toDistributionFacets(distribution, t, 'month', SERIES)[0];
     if (facet.kind !== 'snapshot') throw new Error('expected snapshot');
     expect(facet.bars.map((b) => [b.label, b.value, b.color])).toEqual([
       ['reports.otherIncome', 20, OTHER_COLOR],
@@ -218,7 +218,7 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    const facet = toDistributionFacets(distribution, t, 'year')[0];
+    const facet = toDistributionFacets(distribution, t, 'year', SERIES)[0];
     if (facet.kind !== 'temporal') throw new Error('expected temporal');
     expect(facet.series.map((s) => s.label)).toEqual([
       'reports.otherIncome',
@@ -226,7 +226,7 @@ describe('toDistributionFacets', () => {
     ]);
   });
 
-  it('gives each label in a chart its own color while the palette has room', () => {
+  it('draws every ranked bar in the first series color', () => {
     const labels = ['Leisure', 'Rent', 'Food', 'Transport', 'Health'];
     const distribution: ReportDistribution = {
       hidden: false,
@@ -242,12 +242,10 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    const facet = toDistributionFacets(distribution, t, 'month')[0];
+    const facet = toDistributionFacets(distribution, t, 'month', SERIES)[0];
     if (facet.kind !== 'snapshot') throw new Error('expected snapshot');
-    const colors = facet.bars.map((b) => b.color);
-    expect(colors).toHaveLength(labels.length + 1);
-    expect(new Set(colors).size).toBe(colors.length);
-    expect(colors.every((c) => LABEL_COLORS.includes(c))).toBe(true);
+    // One hue: the label names the category, not the color.
+    expect(new Set(facet.bars.map((b) => b.color))).toEqual(new Set([SERIES[0]]));
   });
 
   it('shares one color between the same label on both sides', () => {
@@ -263,8 +261,8 @@ describe('toDistributionFacets', () => {
         },
       ],
     };
-    const facet = toDistributionFacets(distribution, t, 'month')[0];
+    const facet = toDistributionFacets(distribution, t, 'month', SERIES)[0];
     if (facet.kind !== 'snapshot') throw new Error('expected snapshot');
-    expect(facet.bars.map((b) => b.color)).toEqual([LABEL_COLORS[0], LABEL_COLORS[0]]);
+    expect(facet.bars.map((b) => b.color)).toEqual([SERIES[0], SERIES[0]]);
   });
 });
