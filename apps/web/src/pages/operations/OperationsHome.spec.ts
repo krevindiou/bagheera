@@ -24,20 +24,25 @@ async function land(accounts: ReturnType<typeof account>[] | 'error') {
   apiClient.GET.mockReset();
   apiClient.GET.mockImplementation(async (url: string) =>
     accounts === 'error' && url === '/accounts'
-      ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+      ? {
+          data: undefined,
+          error: { message: 'down' },
+          response: new Response(null, { status: 500 }),
+        }
       : {
-    data:
-      url === '/accounts'
-        ? accounts
-        : url === '/banks'
-          ? [
-              { id: 'b1', name: 'Chase', closed: false, deleted: false },
-              { id: 'b2', name: 'Old', closed: true, deleted: false },
-            ]
-          : [],
-    error: undefined,
-    response: new Response(),
-  });
+          data:
+            url === '/accounts'
+              ? accounts
+              : url === '/banks'
+                ? [
+                    { id: 'b1', name: 'Chase', closed: false, deleted: false },
+                    { id: 'b2', name: 'Old', closed: true, deleted: false },
+                  ]
+                : [],
+          error: undefined,
+          response: new Response(),
+        },
+  );
   const stub = { template: '<div />' };
   const router = createRouter({
     history: createMemoryHistory(),
@@ -79,7 +84,10 @@ describe('OperationsHome', () => {
 
   it('says it could not load instead of loading forever', async () => {
     const { wrapper, router } = await land('error');
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="operations-home-error"]').exists()).toBe(true), { timeout: 5000 });
+    await vi.waitFor(
+      () => expect(wrapper.find('[data-testid="operations-home-error"]').exists()).toBe(true),
+      { timeout: 5000 },
+    );
     expect(router.currentRoute.value.name).toBe('operations-home');
   });
 
