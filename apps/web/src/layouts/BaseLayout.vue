@@ -105,7 +105,7 @@ const navItems = computed(() => [
   padding: 8px 14px;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   text-decoration: none;
 }
 .sidebar {
