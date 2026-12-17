@@ -51,11 +51,16 @@ defineExpose({ focus: () => input.value?.focus() });
 </template>
 
 <style scoped>
-.money-large .input-group-text,
+/* The figure is the headline; its currency stays a label. */
 .money-large .form-control {
   font-size: 32px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.money-large .input-group-text {
+  color: var(--text-muted);
+  font-size: 17px;
+  font-weight: 500;
 }
 .money-large .form-control {
   padding-block: var(--space-2);

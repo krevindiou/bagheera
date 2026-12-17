@@ -108,6 +108,13 @@ describe('SchedulerForm', () => {
     state.visible = false;
   });
 
+  it('keeps Active in view, outside "Add a note, tags"', () => {
+    const wrapper = mountForm({ attachTo: document.body });
+    expect(wrapper.get('#scheduler-active').isVisible()).toBe(true);
+    expect(wrapper.get('#scheduler-notes').isVisible()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('creates a scheduler and emits saved', async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mountForm();

@@ -185,7 +185,7 @@ async function onDelete() {
       :stored-transfer-account-id="operation?.transferAccountId"
       :value-date-label="$t('operations.valueDate')"
     >
-      <template v-if="accountChoices" #account>
+      <template v-if="accountChoices" #after-payment-method>
         <FormField :label="$t('operations.account')" for="operation-account">
           <select id="operation-account" v-model="chosenAccountId" class="form-select">
             <AccountOptions :groups="accountGroups" />

@@ -215,7 +215,7 @@ async function onDelete() {
         </FormField>
       </template>
 
-      <template #end>
+      <template #after-payment-method>
         <div class="mb-3 form-check">
           <input
             id="scheduler-active"
