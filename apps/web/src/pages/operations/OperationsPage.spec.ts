@@ -283,12 +283,11 @@ describe('OperationsPage', () => {
     expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(true);
   });
 
-  it('hides New operation and the onboarding tip for a closed account', async () => {
+  it('hides the onboarding tip for a closed account', async () => {
     mockGet({ accounts: [{ ...account, closed: true }] });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
     expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);
-    expect(wrapper.find('button.btn-primary').exists()).toBe(false);
   });
 
   it('shows an error message instead of the empty state when the list fails to load', async () => {
@@ -1096,36 +1095,15 @@ describe('OperationsPage', () => {
     });
   });
 
-  it('creates an operation from the New operation button and refreshes the list, chart, and balance', async () => {
-    mockGet();
-    apiClient.POST.mockResolvedValueOnce({
-      data: undefined,
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
+  it('offers no New operation of its own: the top bar and the tab bar carry it', async () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-
-    await wrapper.find('button.btn-primary').trigger('click');
-    expect(wrapper.find('#operation-third-party').exists()).toBe(true);
-
-    await wrapper.find('#operation-third-party').setValue('Landlord');
-    await wrapper.find('#operation-amount').setValue('50');
-    await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
-    const getCallsBefore = apiClient.GET.mock.calls.length;
-    await submitAndSettle(wrapper);
-
-    expect(apiClient.POST).toHaveBeenCalledWith(
-      '/operations',
-      expect.objectContaining({ body: expect.objectContaining({ thirdParty: 'Landlord' }) }),
-    );
-    expect(wrapper.find('#operation-third-party').exists()).toBe(false);
-    expect(apiClient.GET.mock.calls.length).toBeGreaterThan(getCallsBefore);
+    expect(wrapper.find('button.btn-primary').exists()).toBe(false);
   });
 
-  it('invalidates every cached page (not just the current one), plus the dashboard and accounts list, after saving', async () => {
-    mockGet();
-    apiClient.POST.mockResolvedValueOnce({
+  it('saves an edit and refreshes every cached page, plus the dashboard and accounts list', async () => {
+    mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
+    apiClient.PATCH.mockResolvedValueOnce({
       data: undefined,
       error: undefined,
       response: new Response(null, { status: 200 }),
@@ -1135,12 +1113,15 @@ describe('OperationsPage', () => {
     await flushPromises();
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await wrapper.find('button.btn-primary').trigger('click');
-    await wrapper.find('#operation-third-party').setValue('Landlord');
-    await wrapper.find('#operation-amount').setValue('50');
-    await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
+    await wrapper.get('[data-testid="operation-row"] button.op-main').trigger('click');
+    await wrapper.find('#operation-amount').setValue('55');
     await submitAndSettle(wrapper);
 
+    expect(apiClient.PATCH).toHaveBeenCalledWith(
+      '/operations/{id}',
+      expect.objectContaining({ params: { path: { id: 'o1' } } }),
+    );
+    expect(wrapper.find('#operation-third-party').exists()).toBe(false);
     const invalidatedKeys = invalidateSpy.mock.calls.map(
       (call) => (call[0] as { queryKey?: unknown } | undefined)?.queryKey,
     );
@@ -1149,19 +1130,17 @@ describe('OperationsPage', () => {
     expect(invalidatedKeys).toContainEqual(queryKeys.accounts);
   });
 
-  it('cancels the create form without saving', async () => {
-    mockGet();
+  it('cancels the edit form without saving', async () => {
+    mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('button.btn-primary').trigger('click');
+    await wrapper.get('[data-testid="operation-row"] button.op-main').trigger('click');
     expect(wrapper.find('#operation-third-party').exists()).toBe(true);
 
-    await wrapper
-      .findComponent(OperationForm)
-      .find('button.btn-outline-secondary')
-      .trigger('click');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
     expect(wrapper.find('#operation-third-party').exists()).toBe(false);
-    expect(apiClient.POST).not.toHaveBeenCalled();
+    expect(apiClient.PATCH).not.toHaveBeenCalled();
   });
 });

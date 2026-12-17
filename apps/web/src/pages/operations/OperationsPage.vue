@@ -168,11 +168,6 @@ function transferCounterpartText(operation: Operation): string | null {
     : t('operations.transferFrom', { name });
 }
 
-function startCreate() {
-  editingOperation.value = null;
-  showForm.value = true;
-}
-
 function startEdit(operation: Operation) {
   editingOperation.value = operation;
   showForm.value = true;
@@ -208,24 +203,14 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       {{ $t('nav.accounts') }}
     </router-link>
 
-    <!-- Header action row: New operation, Search toggle, Schedulers link.
-         The first-operation tip anchors right above "New operation",
-         which is hidden on closed accounts. -->
+    <!-- Header: the account, Import and Schedulers. New operation is the
+         top bar's and the tab bar's. -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
       <h1 v-if="account" class="mb-0" style="font-size: 24px">
         {{ bank?.name }} — {{ account.name }}
       </h1>
       <h1 v-else class="mb-0" style="font-size: 24px">{{ $t('operations.title') }}</h1>
       <div class="d-flex flex-wrap gap-2">
-        <button
-          v-if="isFullyActive"
-          type="button"
-          class="btn btn-primary d-inline-flex align-items-center gap-1"
-          @click="startCreate"
-        >
-          <AppIcon name="plus" :size="16" />
-          {{ $t('operations.addOperation') }}
-        </button>
         <router-link
           v-if="isFullyActive"
           :to="{ name: 'operations-import', params: { accountId } }"
@@ -309,18 +294,24 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         error-testid="operations-error"
       >
         <div class="operations-list" :class="{ 'is-selecting': selectedIds.size > 0 }" data-testid="operations-list">
-          <label v-if="isFullyActive" class="select-all">
-            <input
-              type="checkbox"
-              data-testid="select-all"
-              :aria-label="$t('common.selectAllOnPage')"
-              :checked="headerSelectState.checked"
-              :indeterminate="headerSelectState.indeterminate"
-              :disabled="selectableIds.length === 0"
-              @change="toggleAll(selectableIds)"
-            />
-          </label>
-          <section v-for="day in days" :key="day.date" class="day-group" data-testid="day-group">
+          <section
+            v-for="(day, index) in days"
+            :key="day.date"
+            class="day-group"
+            data-testid="day-group"
+          >
+            <!-- Over the rows' checkbox column, beside the first day. -->
+            <label v-if="isFullyActive && index === 0" class="select-all">
+              <input
+                type="checkbox"
+                data-testid="select-all"
+                :aria-label="$t('common.selectAllOnPage')"
+                :checked="headerSelectState.checked"
+                :indeterminate="headerSelectState.indeterminate"
+                :disabled="selectableIds.length === 0"
+                @change="toggleAll(selectableIds)"
+              />
+            </label>
             <h2 class="day-head">
               <span class="day-date">{{ formatDate(day.date) }}</span>
               <span class="day-total" :title="$t('operations.dayTotal')">{{
@@ -403,12 +394,18 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.day-group {
+  position: relative;
+}
 .select-all {
+  position: absolute;
+  top: -4px;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
-  min-height: 36px;
+  height: 28px;
 }
 .select-all input {
   width: 18px;

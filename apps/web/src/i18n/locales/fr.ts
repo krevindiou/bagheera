@@ -168,7 +168,6 @@ export default {
     title: 'Opérations',
     createTitle: 'Nouvelle opération',
     editTitle: "Modifier l'opération",
-    addOperation: 'Nouvelle opération',
     debit: 'Débit',
     expense: 'Dépense',
     today: "Aujourd'hui",
