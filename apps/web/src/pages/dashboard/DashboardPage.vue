@@ -7,7 +7,7 @@ import { queryKeys } from '../../api/queryKeys';
 import { unwrap } from '../../api/unwrap';
 import SynthesisChartPanel from '../../components/SynthesisChartPanel.vue';
 import type { SynthesisChartSeries } from '../../components/SynthesisChart.vue';
-import AccountSparkline from '../../components/AccountSparkline.vue';
+import AppIcon from '../../components/AppIcon.vue';
 import {
   DEFAULT_SYNTHESIS_CHART_RANGE,
   SYNTHESIS_CHART_RANGE_LABEL_KEYS,
@@ -16,15 +16,14 @@ import {
 import { useCurrencyColors, useMainCurrency } from '../../composables/useCurrencyColors';
 import {
   formatDisplayMoney,
-  formatMoney,
   toDisplayBounds,
   toDisplayPoints,
 } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
-import StatCard from '../../components/StatCard.vue';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import ReportChart from '../reports/ReportChart.vue';
+import AccountCard from './AccountCard.vue';
 import StatHero from './StatHero.vue';
 import type { DashboardSynthesisChart } from './dashboard.types';
 
@@ -108,27 +107,11 @@ function toSynthesisSeries(chart: DashboardSynthesisChart): SynthesisChartSeries
   }));
 }
 
-// One block per bank that has a tile, in the API's order (busiest first).
-// The subtotal sums balances per currency, in integer minor units. It is left
-// out when it would only repeat the tiles: one account per currency.
-const bankBlocks = computed(() =>
-  (dashboard.value?.accountsOverview ?? [])
-    .filter((bank) => bank.accounts.length > 0)
-    .map((bank) => {
-      const totals = new Map<string, number>();
-      for (const a of bank.accounts)
-        totals.set(a.currency, (totals.get(a.currency) ?? 0) + a.balance);
-      return {
-        ...bank,
-        subtotal:
-          totals.size < bank.accounts.length
-            ? // No-break space: a wrapped line never starts with the separator.
-              [...totals]
-                .map(([currency, amount]) => formatMoney(amount, currency))
-                .join('\u00a0· ')
-            : null,
-      };
-    }),
+// Every active account, in the API's order (busiest bank first).
+const accountCards = computed(() =>
+  (dashboard.value?.accountsOverview ?? []).flatMap((bank) =>
+    bank.accounts.map((account) => ({ bankName: bank.name, account })),
+  ),
 );
 </script>
 
@@ -201,52 +184,27 @@ const bankBlocks = computed(() =>
           />
         </div>
 
-        <section class="mb-4">
-          <h2 class="h6 mb-3">{{ $t('dashboard.accountsOverview') }}</h2>
-          <p v-if="bankBlocks.length === 0" class="text-muted">
+        <section class="mb-4" data-testid="your-accounts">
+          <h2 class="h6 mb-3">{{ $t('dashboard.yourAccounts') }}</h2>
+          <p v-if="accountCards.length === 0" class="text-muted">
             {{ $t('dashboard.noAccounts') }}
           </p>
-          <div v-else class="bank-flow-container">
-            <div class="bank-flow">
-              <section
-                v-for="bank in bankBlocks"
-                :key="bank.id"
-                class="bank-block"
-                :style="{ '--span': bank.accounts.length }"
-                data-testid="overview-bank"
-              >
-                <div class="bank-head">
-                  <h3 class="bank-name" :title="bank.name">
-                    {{ bank.name }}
-                  </h3>
-                  <span
-                    v-if="bank.subtotal"
-                    class="bank-subtotal"
-                    data-testid="overview-bank-subtotal"
-                  >
-                    {{ bank.subtotal }}
-                  </span>
-                </div>
-                <StatCard
-                  v-for="account in bank.accounts"
-                  :key="account.id"
-                  :to="{ name: 'operations', params: { accountId: account.id } }"
-                  :label="account.name"
-                  :amount="account.balance"
-                  :currency="account.currency"
-                  :reconciled="account.reconciledBalance"
-                  primary
-                  class="acct-tile"
-                  data-testid="overview-account"
-                >
-                  <AccountSparkline
-                    :values="account.history"
-                    :color="colorFor(account.currency)"
-                    class="mt-2"
-                  />
-                </StatCard>
-              </section>
-            </div>
+          <div class="account-grid">
+            <AccountCard
+              v-for="card in accountCards"
+              :key="card.account.id"
+              :bank-name="card.bankName"
+              :account="card.account"
+              :color="colorFor(card.account.currency)"
+            />
+            <router-link
+              :to="{ name: 'accounts', query: { start: 'new-account' } }"
+              class="add-account"
+              data-testid="add-account"
+            >
+              <AppIcon name="plus" :size="18" />
+              {{ $t('dashboard.addAccount') }}
+            </router-link>
           </div>
         </section>
 
@@ -290,112 +248,26 @@ const bankBlocks = computed(() =>
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Bank blocks flow on one column grid, each as wide as its tiles (wrapping
-   inside past the row's width). A tile is inset --pad in its column, and
-   tiles within a block sit --gap + 2 * --pad apart, so every tile has the
-   same width and lines up with the tiles of the rows above and below.
-   Columns come from the container's width: a tile needs 220px, so a column
-   232px (220 + 2 * --pad) and the gaps between them --gap. */
-.bank-flow-container {
-  container-type: inline-size;
-}
-.bank-flow {
-  --cols: 1;
-  --gap: 12px;
-  --pad: 6px;
+.account-grid {
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: var(--gap);
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
 }
-@container (min-width: 476px) {
-  .bank-flow {
-    --cols: 2;
-  }
-}
-@container (min-width: 720px) {
-  .bank-flow {
-    --cols: 3;
-  }
-}
-@container (min-width: 964px) {
-  .bank-flow {
-    --cols: 4;
-  }
-}
-@container (min-width: 1208px) {
-  .bank-flow {
-    --cols: 5;
-  }
-}
-@container (min-width: 1452px) {
-  .bank-flow {
-    --cols: 6;
-  }
-}
-.bank-block {
-  --n: min(var(--span), var(--cols));
-  grid-column: span var(--n);
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  gap: calc(var(--gap) + 2 * var(--pad));
-  padding: var(--pad);
-  /* --surface-sunk is too close to the page to read as a group. */
-  background: color-mix(in srgb, var(--border) 70%, var(--bg));
-  border-radius: 14px;
-}
-.bank-head {
-  grid-column: 1 / -1;
+.add-account {
   display: flex;
-  /* A subtotal too long to share the line with the name moves under it,
-     rather than squeezing the name down to an ellipsis. */
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
-  /* Pulls the tiles up: the block's row gap is wider than a header needs. */
-  margin-bottom: calc(-1 * (var(--gap) + var(--pad)));
-  padding: 6px 8px 2px;
-}
-.bank-name {
-  flex: 1 1 8em;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bank-subtotal {
-  margin-left: auto;
-  font-size: 13px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 120px;
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  /* Wraps between currencies only: amounts hold no breakable space. */
-  text-align: right;
-}
-
-.acct-tile {
-  display: block;
+  font-weight: 500;
   text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-  padding: 20px;
 }
-.acct-tile:hover {
-  border-color: var(--border-strong);
-  color: inherit;
-}
-/* !important: equal specificity with StatCard's rules, so otherwise the
-   winner depends on style injection order. */
-.acct-tile :deep(.stat-value) {
-  font-size: 19px !important;
-  margin-top: 4px;
-}
-.acct-tile :deep(.stat-value-primary) {
-  font-size: 22px !important;
-}
-.acct-tile :deep(.stat-footnote) {
-  margin-top: 6px;
+.add-account:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 </style>

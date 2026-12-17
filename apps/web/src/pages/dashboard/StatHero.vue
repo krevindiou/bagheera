@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { SynthesisChartRange } from '../../components/synthesisChartRange';
-import { formatMoney, formatSignedMoney } from '../../domain/money';
+import { formatBalance, formatSignedMoney } from '../../domain/money';
 import type { TotalBalance } from './dashboard.types';
 
 // The home page's headline: the total in the main currency, its change over
@@ -17,9 +17,8 @@ const props = defineProps<{
 const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency));
 const others = computed(() => props.totals.filter((t) => t.currency !== props.mainCurrency));
 
-// A true minus (U+2212) on a negative total, as on the change.
 function formatTotal(total: TotalBalance): string {
-  return formatMoney(total.amount, total.currency).replace('-', '−');
+  return formatBalance(total.amount, total.currency);
 }
 
 const CHANGE_KEYS: Record<SynthesisChartRange, string> = {

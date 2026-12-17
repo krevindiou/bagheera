@@ -1,0 +1,56 @@
+import { toMinorUnits as m } from '@bagheera/money';
+import { describe, expect, it } from 'vitest';
+import { mount } from '@vue/test-utils';
+import AccountSparkline from '../../components/AccountSparkline.vue';
+import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import AccountCard from './AccountCard.vue';
+import type { OverviewAccount } from './dashboard.types';
+
+function mountCard(account: Partial<OverviewAccount> = {}) {
+  return mount(AccountCard, {
+    ...withGlobalPlugins(),
+    props: {
+      bankName: 'Chase',
+      color: '#123456',
+      account: {
+        id: 'a1',
+        name: 'Checking',
+        currency: 'EUR',
+        balance: m(150),
+        reconciledBalance: m(120),
+        history: [m(100), m(150)],
+        ...account,
+      },
+    },
+  });
+}
+
+describe('AccountCard', () => {
+  it('shows bank, account, balance and its change over the history', () => {
+    const card = mountCard();
+    expect(card.get('.account-bank').text()).toBe('Chase');
+    expect(card.get('.account-name').text()).toBe('Checking');
+    expect(card.get('.account-balance').text()).toBe('€150.00');
+    expect(card.get('.account-change').text()).toBe('+€50.00 over 2 months');
+    // The reconciled balance stays off the home page.
+    expect(card.text()).not.toContain('€120.00');
+    expect(card.getComponent(AccountSparkline).props()).toEqual({
+      values: [m(100), m(150)],
+      color: '#123456',
+    });
+  });
+
+  it("links to the account's operations", () => {
+    const card = mountCard();
+    expect(card.get('a').attributes('href')).toBe('/en/accounts/a1/operations');
+    expect(card.attributes('data-testid')).toBe('overview-account');
+  });
+
+  it('leaves the change out with a single month', () => {
+    expect(mountCard({ history: [m(150)] }).find('.account-change').exists()).toBe(false);
+  });
+
+  it('writes a negative balance with a true minus', () => {
+    expect(mountCard({ balance: m(-20) }).get('.account-balance').text()).toBe('−€20.00');
+  });
+});
