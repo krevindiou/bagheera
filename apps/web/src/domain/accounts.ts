@@ -30,3 +30,13 @@ export function groupAccountsByBank(
     .map((g) => ({ ...g, accounts: [...g.accounts].sort((a, b) => compareNames(a.name, b.name)) }))
     .sort((a, b) => Number(a.bank === '') - Number(b.bank === '') || compareNames(a.bank, b.bank));
 }
+
+// The accounts an operation can be recorded on: open, in a known open bank
+// (none while the banks load), in the order every account list uses.
+export function fullyActiveAccounts(accounts: Account[], banks: Bank[]): Account[] {
+  const openBanks = new Set(banks.filter((b) => !b.closed).map((b) => b.id));
+  return groupAccountsByBank(
+    accounts.filter((a) => !a.closed && openBanks.has(a.bankId)),
+    banks,
+  ).flatMap((g) => g.accounts);
+}

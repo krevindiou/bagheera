@@ -8,6 +8,7 @@ import { useNavItems, type NavItem } from './useNavItems';
 const ROUTE_NAMES = [
   'home',
   'accounts',
+  'operations-home',
   'operations',
   'operations-import',
   'schedulers',
@@ -42,13 +43,13 @@ async function itemsOn(name: string): Promise<NavItem[]> {
 const activeKeys = (items: NavItem[]) => items.filter((i) => i.active).map((i) => i.key);
 
 describe('useNavItems', () => {
-  it('lists Home, Accounts and Reports in that order', async () => {
-    expect((await itemsOn('home')).map((i) => i.label)).toEqual(['Home', 'Accounts', 'Reports']);
+  it('lists Home, Operations and Reports in that order', async () => {
+    expect((await itemsOn('home')).map((i) => i.label)).toEqual(['Home', 'Operations', 'Reports']);
   });
 
-  it("lights Accounts on an account's operations, import and schedulers", async () => {
-    for (const name of ['accounts', 'operations', 'operations-import', 'schedulers']) {
-      expect(activeKeys(await itemsOn(name))).toEqual(['accounts']);
+  it("lights Operations on an account's operations, import and schedulers", async () => {
+    for (const name of ['operations-home', 'operations', 'operations-import', 'schedulers']) {
+      expect(activeKeys(await itemsOn(name))).toEqual(['operations']);
     }
   });
 
@@ -57,7 +58,8 @@ describe('useNavItems', () => {
     expect(activeKeys(await itemsOn('reports'))).toEqual(['reports']);
   });
 
-  it('lights nothing on a settings page', async () => {
+  it('lights nothing on a settings page or Accounts, both in the avatar menu', async () => {
     expect(activeKeys(await itemsOn('settings-profile'))).toEqual([]);
+    expect(activeKeys(await itemsOn('accounts'))).toEqual([]);
   });
 });

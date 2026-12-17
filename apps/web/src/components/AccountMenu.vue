@@ -62,7 +62,20 @@ async function signOut(): Promise<void> {
     </template>
 
     <div class="account-email" :title="session.member?.email">{{ session.member?.email }}</div>
-    <router-link :to="{ name: 'settings-profile' }" class="account-settings" @click="open = false">
+    <router-link
+      :to="{ name: 'accounts' }"
+      class="account-settings"
+      data-testid="menu-accounts"
+      @click="open = false"
+    >
+      {{ t('nav.accounts') }}
+    </router-link>
+    <router-link
+      :to="{ name: 'settings-profile' }"
+      class="account-settings"
+      data-testid="menu-settings"
+      @click="open = false"
+    >
       {{ t('nav.settings') }}
     </router-link>
 

@@ -101,6 +101,7 @@ export default {
     label: 'Navigation principale',
     home: 'Accueil',
     newOperation: 'Nouvelle opération',
+    operations: 'Opérations',
     accounts: 'Comptes',
     reports: 'Rapports',
     settings: 'Paramètres',

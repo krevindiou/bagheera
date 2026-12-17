@@ -70,6 +70,12 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, titleKey: 'accounts.title' },
       },
       {
+        path: 'operations',
+        name: 'operations-home',
+        component: () => import('../pages/operations/OperationsHome.vue'),
+        meta: { requiresAuth: true, titleKey: 'operations.title' },
+      },
+      {
         path: 'accounts/:accountId/operations',
         name: 'operations',
         component: () => import('../pages/operations/OperationsPage.vue'),

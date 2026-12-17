@@ -98,6 +98,7 @@ export default {
     label: 'Main navigation',
     home: 'Home',
     newOperation: 'New operation',
+    operations: 'Operations',
     accounts: 'Accounts',
     reports: 'Reports',
     settings: 'Settings',
