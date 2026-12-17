@@ -32,7 +32,8 @@ import {
 // `useForm` (by injection), in the spec's order: type, amount, third party,
 // date, category, payment method; notes, reconciled and the `end` slot sit
 // behind "Add a note, tags". `idPrefix` builds the input ids; slots
-// `after-value-date`, `account` and `end` add form-specific fields.
+// `after-value-date`, `after-payment-method` (kept in view) and `end` (behind
+// the disclosure) add form-specific fields.
 const props = defineProps<{
   idPrefix: string;
   accountId: string;
@@ -259,7 +260,7 @@ function onThirdPartyChange() {
     </select>
   </FormField>
 
-  <slot name="account" />
+  <slot name="after-payment-method" />
 
   <button
     v-if="!moreOpen"
