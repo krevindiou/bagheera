@@ -15,9 +15,9 @@ declare module 'vue-router' {
     // i18n key for this route's document title; a page may override it
     // (see `usePageTitle`) with something more specific, e.g. an account name.
     titleKey?: string;
-    // A page built around a wide table: the layout gives it more room than the
-    // default column (see `main-inner--wide` in BaseLayout).
-    wide?: boolean;
+    // The content column: 'reading' (forms, settings) or 'work' (lists,
+    // reports), the default. See `main-inner--*` in BaseLayout.
+    width?: 'reading' | 'work';
   }
 }
 
@@ -75,20 +75,20 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../pages/operations/OperationsPage.vue'),
         // The page overrides this with the account name once it's known
         // (see `usePageTitle` in OperationsPage.vue).
-        meta: { requiresAuth: true, titleKey: 'operations.title', wide: true },
+        meta: { requiresAuth: true, titleKey: 'operations.title' },
       },
       {
         path: 'accounts/:accountId/import',
         name: 'operations-import',
         component: () => import('../pages/operations/ImportPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'operations.import.title', wide: true },
+        meta: { requiresAuth: true, titleKey: 'operations.import.title' },
       },
       {
         path: 'accounts/:accountId/schedulers',
         name: 'schedulers',
         component: () => import('../pages/schedulers/SchedulersPage.vue'),
         // Same account-name override as operations.
-        meta: { requiresAuth: true, titleKey: 'schedulers.title', wide: true },
+        meta: { requiresAuth: true, titleKey: 'schedulers.title' },
       },
       {
         path: 'reports',
@@ -100,25 +100,25 @@ const routes: RouteRecordRaw[] = [
         path: 'settings/profile',
         name: 'settings-profile',
         component: () => import('../pages/settings/ProfilePage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.profile.title' },
+        meta: { requiresAuth: true, titleKey: 'settings.profile.title', width: 'reading' },
       },
       {
         path: 'settings/passkeys',
         name: 'settings-passkeys',
         component: () => import('../pages/settings/PasskeysPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.passkeys.title' },
+        meta: { requiresAuth: true, titleKey: 'settings.passkeys.title', width: 'reading' },
       },
       {
         path: 'settings/sessions',
         name: 'settings-sessions',
         component: () => import('../pages/settings/SessionsPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.sessions.title' },
+        meta: { requiresAuth: true, titleKey: 'settings.sessions.title', width: 'reading' },
       },
       {
         path: 'settings/label-corrections',
         name: 'settings-label-corrections',
         component: () => import('../pages/settings/LabelCorrectionsPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title' },
+        meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title', width: 'reading' },
       },
     ],
   },

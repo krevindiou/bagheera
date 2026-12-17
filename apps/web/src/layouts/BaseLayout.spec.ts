@@ -22,15 +22,15 @@ function createTestRouter(): Router {
       { path: '/sign-in', name: 'sign-in', component: stub },
       { path: '/home', name: 'home', component: stub },
       { path: '/accounts', name: 'accounts', component: stub },
-      {
-        path: '/accounts/:accountId/operations',
-        name: 'operations',
-        component: stub,
-        meta: { wide: true },
-      },
+      { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/accounts/:accountId/schedulers', name: 'schedulers', component: stub },
-      { path: '/reports', name: 'reports', component: stub },
-      { path: '/settings/profile', name: 'settings-profile', component: stub },
+      { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
+      {
+        path: '/settings/profile',
+        name: 'settings-profile',
+        component: stub,
+        meta: { width: 'reading' },
+      },
       { path: '/settings/passkeys', name: 'settings-passkeys', component: stub },
     ],
   });
@@ -55,36 +55,64 @@ describe('BaseLayout', () => {
     wrapper = undefined;
   });
 
-  it('shows no sidebar while signed out, and fetches nothing', () => {
+  it('shows no top bar or tab bar while signed out, and fetches nothing', () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));
     expect(wrapper.find('.app-shell').exists()).toBe(false);
     expect(apiClient.GET).not.toHaveBeenCalled();
   });
 
-  it('shows the sidebar once authenticated, with the brand and 3 nav items', async () => {
-    wrapper = mount(BaseLayout, withGlobalPlugins(router));
+  async function mountSignedIn(): Promise<VueWrapper> {
+    const mounted = mount(BaseLayout, withGlobalPlugins(router));
     useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
-    await wrapper.vm.$nextTick();
+    await mounted.vm.$nextTick();
+    return mounted;
+  }
 
+  it('shows the top bar once authenticated, with the brand, three destinations and the avatar menu', async () => {
+    wrapper = await mountSignedIn();
     // Includes the "B" logo-mark glyph alongside the "Bagheera" wordmark.
-    expect(wrapper.find('.side-brand').text()).toContain('Bagheera');
-    const labels = wrapper.findAll('.side-nav-item').map((el) => el.text());
-    expect(labels).toEqual(['Home', 'Accounts', 'Reports']);
+    expect(wrapper.find('.top-bar .brand').text()).toContain('Bagheera');
+    expect(wrapper.findAll('.top-bar nav a').map((a) => a.text())).toEqual([
+      'Home',
+      'Accounts',
+      'Reports',
+    ]);
+    expect(wrapper.find('.top-bar .account-trigger').exists()).toBe(true);
   });
 
-  it('gives a page built around a wide table more room than the default column', async () => {
-    wrapper = mount(BaseLayout, withGlobalPlugins(router));
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('.main-inner').classes()).not.toContain('main-inner--wide');
+  it('marks the current destination with aria-current="page"', async () => {
+    await router.push({ name: 'reports' });
+    wrapper = await mountSignedIn();
+    const current = wrapper.findAll('nav a[aria-current="page"]').map((a) => a.text());
+    expect(current).toEqual(['Reports', 'Reports']);
+  });
+
+  it('repeats the destinations in the tab bar', async () => {
+    wrapper = await mountSignedIn();
+    expect(wrapper.findAll('.tab-bar a').map((a) => a.text())).toEqual([
+      'Home',
+      'Accounts',
+      'Reports',
+    ]);
+  });
+
+  it('shows the page title in the top bar', async () => {
+    await router.push({ name: 'reports' });
+    wrapper = await mountSignedIn();
+    expect(wrapper.find('.top-bar-title').text()).toBe('Reports');
+  });
+
+  it('lays settings out in the reading width and lists in the work width', async () => {
+    wrapper = await mountSignedIn();
+    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--work');
 
     await router.push({ name: 'operations', params: { accountId: 'a1' } });
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--wide');
+    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--work');
 
-    await router.push({ name: 'reports' });
+    await router.push({ name: 'settings-profile' });
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('.main-inner').classes()).not.toContain('main-inner--wide');
+    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--reading');
   });
 
   it('exposes a main landmark led by a skip link targeting it', async () => {
@@ -93,7 +121,7 @@ describe('BaseLayout', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find('main#main-content').exists()).toBe(true);
-    // First focusable element of the shell, ahead of the sidebar's 6 stops.
+    // First focusable element of the shell, ahead of the top bar's links.
     const shell = wrapper.find('.app-shell');
     const firstLink = shell.find('a');
     expect(firstLink.classes()).toContain('skip-link');
@@ -111,28 +139,6 @@ describe('BaseLayout', () => {
     expect(wrapper.findAll('.toast-container')).toHaveLength(1);
     expect(wrapper.findAll('.toast-text').map((el) => el.text())).toEqual(['Saved']);
   });
-
-  it.each([
-    ['home', 'Home', {}],
-    ['accounts', 'Accounts', {}],
-    ['operations', 'Accounts', { accountId: 'a1' }],
-    ['schedulers', 'Accounts', { accountId: 'a1' }],
-    ['reports', 'Reports', {}],
-  ])(
-    'marks the right nav item active on the %s route',
-    async (routeName, expectedActive, params) => {
-      // Only operations/schedulers actually declare an :accountId param —
-      // passing it for the rest would trip Vue Router's dev-mode
-      // "Discarded invalid param(s)" warning for no reason.
-      await router.push({ name: routeName, params });
-      wrapper = mount(BaseLayout, withGlobalPlugins(router));
-      useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
-      await wrapper.vm.$nextTick();
-
-      const active = wrapper.findAll('.side-nav-item.active').map((el) => el.text());
-      expect(active).toEqual([expectedActive]);
-    },
-  );
 
   it('signs out: calls the API, clears the session, and returns to sign-in', async () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));

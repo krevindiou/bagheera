@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { setLocale } from '../i18n';
-import { setupDocumentTitle, usePageTitle } from './useDocumentTitle';
+import { setupDocumentTitle, useCurrentPageTitle, usePageTitle } from './useDocumentTitle';
 
 // One router, set up once: `setupDocumentTitle` registers watchers that
 // would otherwise pile up across tests if created per test.
@@ -123,3 +123,28 @@ describe('usePageTitle', () => {
     next.unmount();
   });
 });
+
+describe('useCurrentPageTitle', () => {
+  it("gives the current page title: the route's, or the page's override", async () => {
+    await router.push({ name: 'reports' });
+    let title!: ReturnType<typeof useCurrentPageTitle>;
+    const host = mount(
+      {
+        setup() {
+          title = useCurrentPageTitle();
+          return () => h('div');
+        },
+      },
+      { global: { plugins: [router] } },
+    );
+    expect(title.value).toBe('Reports');
+
+    const page = mountOverride(() => 'Checking');
+    await nextTick();
+    expect(title.value).toBe('Checking');
+
+    page.unmount();
+    host.unmount();
+  });
+});
+

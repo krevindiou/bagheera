@@ -54,8 +54,8 @@ function onFocusOut(id: number, event: FocusEvent) {
    bottom, the column grows upward, newest nearest the corner. */
 .toast-container {
   position: fixed;
-  /* Above BottomBar while one shows (see its HEIGHT_VAR). */
-  bottom: calc(20px + var(--bottom-bar-height, 0px));
+  /* Above BottomBar while one shows (see its HEIGHT_VAR) and the phone tab bar. */
+  bottom: calc(20px + var(--bottom-bar-height, 0px) + var(--tab-bar-height, 0px));
   right: 20px;
   z-index: 1100;
   display: flex;
