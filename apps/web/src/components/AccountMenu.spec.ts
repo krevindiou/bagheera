@@ -67,9 +67,21 @@ describe('AccountMenu', () => {
 
     // Where it leads, not the navigation itself: the auth guard would need a
     // signed-in session from the API.
-    const link = wrapper.get('.account-settings');
+    const link = wrapper.get('[data-testid="menu-settings"]');
     expect(link.text()).toContain('Settings');
     expect(link.attributes('href')).toBe('/en/settings/profile');
+    await link.trigger('click');
+    expect(wrapper.find('.account-panel').exists()).toBe(false);
+  });
+
+  it('links to Accounts, where banks and accounts are managed', async () => {
+    const wrapper = mount(AccountMenu, withGlobalPlugins());
+    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    await wrapper.get('.account-trigger').trigger('click');
+
+    const link = wrapper.get('[data-testid="menu-accounts"]');
+    expect(link.text()).toContain('Accounts');
+    expect(link.attributes('href')).toBe('/en/accounts');
     await link.trigger('click');
     expect(wrapper.find('.account-panel').exists()).toBe(false);
   });

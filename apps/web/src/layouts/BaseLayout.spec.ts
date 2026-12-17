@@ -24,6 +24,7 @@ function createTestRouter(): Router {
       { path: '/sign-in', name: 'sign-in', component: stub },
       { path: '/home', name: 'home', component: stub },
       { path: '/accounts', name: 'accounts', component: stub },
+      { path: '/operations', name: 'operations-home', component: stub },
       { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/accounts/:accountId/schedulers', name: 'schedulers', component: stub },
       { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
@@ -95,7 +96,7 @@ describe('BaseLayout', () => {
     const tabItems = wrapper
       .findAll('.tab-bar > *')
       .map((el) => el.attributes('data-testid') ?? el.text());
-    expect(tabItems).toEqual(['Home', 'Accounts', 'tab-new-operation', 'Reports']);
+    expect(tabItems).toEqual(['Home', 'Operations', 'tab-new-operation', 'Reports']);
 
     expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(false);
     await top.trigger('click');
@@ -120,7 +121,7 @@ describe('BaseLayout', () => {
     expect(wrapper.find('.top-bar .brand').text()).toContain('Bagheera');
     expect(wrapper.findAll('.top-bar nav a').map((a) => a.text())).toEqual([
       'Home',
-      'Accounts',
+      'Operations',
       'Reports',
     ]);
     expect(wrapper.find('.top-bar .account-trigger').exists()).toBe(true);
@@ -131,6 +132,20 @@ describe('BaseLayout', () => {
     const brand = wrapper.get('.top-bar .brand');
     expect(brand.attributes('aria-label')).toBe('Bagheera');
     expect(brand.get('.logo-mark').attributes('aria-hidden')).toBe('true');
+  });
+
+  it("keeps Operations current on an account's operations and schedulers", async () => {
+    for (const name of ['operations', 'schedulers'] as const) {
+      await router.push({ name, params: { accountId: 'a1' } });
+      wrapper = await mountSignedIn();
+      const current = wrapper.findAll('nav a[aria-current="page"]').map((a) => a.text());
+      expect(current).toEqual(['Operations', 'Operations']);
+      expect(wrapper.get('.top-bar nav a[aria-current="page"]').attributes('href')).toBe(
+        '/operations',
+      );
+      wrapper.unmount();
+    }
+    wrapper = undefined;
   });
 
   it('marks the current destination with aria-current="page"', async () => {
@@ -144,7 +159,7 @@ describe('BaseLayout', () => {
     wrapper = await mountSignedIn();
     expect(wrapper.findAll('.tab-bar a').map((a) => a.text())).toEqual([
       'Home',
-      'Accounts',
+      'Operations',
       'Reports',
     ]);
   });

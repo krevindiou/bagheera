@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLabel, groupAccountsByBank } from './accounts';
+import { accountLabel, fullyActiveAccounts, groupAccountsByBank } from './accounts';
 import type { Account, Bank } from '../pages/accounts/accounts.types';
 
 const bank: Bank = { id: 'b1', name: 'Chase', closed: false, deleted: false };
@@ -50,5 +50,32 @@ describe('groupAccountsByBank', () => {
   it('puts the accounts of an unknown bank last, under an empty name', () => {
     const groups = groupAccountsByBank([at('a1', 'b9'), at('a2', 'b1')], [bank]);
     expect(groups.map((g) => g.bank)).toEqual(['Chase', '']);
+  });
+});
+
+describe('fullyActiveAccounts', () => {
+  it('keeps open accounts of known open banks, in bank then name order', () => {
+    const banks: Bank[] = [
+      { id: 'b1', name: 'Zed', closed: false, deleted: false },
+      { id: 'b2', name: 'Alpha', closed: false, deleted: false },
+      { id: 'b3', name: 'Shut', closed: true, deleted: false },
+    ];
+    const acc = (id: string, bankId: string, name: string, closed = false): Account => ({
+      id,
+      bankId,
+      name,
+      currency: 'EUR',
+      closed,
+      deleted: false,
+    });
+    const accounts = [
+      acc('1', 'b1', 'Savings'),
+      acc('2', 'b1', 'Checking'),
+      acc('3', 'b2', 'Main'),
+      acc('4', 'b1', 'Old', true),
+      acc('5', 'b3', 'In a closed bank'),
+      acc('6', 'b9', 'Bank not loaded'),
+    ];
+    expect(fullyActiveAccounts(accounts, banks).map((a) => a.id)).toEqual(['3', '2', '1']);
   });
 });

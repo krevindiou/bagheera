@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useAccountsQuery, useBanksQuery } from '../composables/useReferenceQueries';
+import { fullyActiveAccounts } from '../domain/accounts';
 
 // One "New operation" dialog for the whole app, opened from the top bar or
 // the tab bar and rendered by BaseLayout, which reads this flag alone: it
@@ -12,9 +13,6 @@ const open = newOperationOpen;
 export function useNewOperation() {
   const { accounts } = useAccountsQuery();
   const { banks } = useBanksQuery();
-  const activeAccounts = computed(() => {
-    const closedBanks = new Set(banks.value.filter((b) => b.closed).map((b) => b.id));
-    return accounts.value.filter((a) => !a.closed && !closedBanks.has(a.bankId));
-  });
+  const activeAccounts = computed(() => fullyActiveAccounts(accounts.value, banks.value));
   return { open, accounts, activeAccounts, banks };
 }

@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
+import { useLastAccount } from '../../composables/useLastAccount';
+import { fullyActiveAccounts } from '../../domain/accounts';
+
+// "Operations" in the bar: the account last looked at, else the first one
+// an operation can be recorded on, else Accounts to open one.
+const router = useRouter();
+const { accounts, accountsQuery } = useAccountsQuery();
+const { banks, banksQuery } = useBanksQuery();
+const { lastAccountId } = useLastAccount();
+
+const loaded = computed(() => accountsQuery.isSuccess.value && banksQuery.isSuccess.value);
+
+watch(
+  loaded,
+  (ready) => {
+    if (!ready) return;
+    const active = fullyActiveAccounts(accounts.value, banks.value);
+    const target = active.find((a) => a.id === lastAccountId.value) ?? active[0];
+    void router.replace(
+      target ? { name: 'operations', params: { accountId: target.id } } : { name: 'accounts' },
+    );
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <p role="status" class="text-muted">{{ $t('common.loading') }}</p>
+</template>
