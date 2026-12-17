@@ -7,7 +7,7 @@ import AppDialog from './AppDialog.vue';
 // Escape and focus-trap listeners live on `window`: unmount after each test.
 const mounted = new Set<VueWrapper>();
 
-function mountDialog(props: { dirty?: boolean } = {}) {
+function mountDialog(props: { dirty?: boolean; subtitle?: string } = {}) {
   const wrapper = mount(AppDialog, {
     ...withGlobalPlugins(),
     props: { title: 'New operation', ...props },
@@ -40,6 +40,16 @@ describe('AppDialog', () => {
     expect(dialog.attributes('aria-labelledby')).toBe(wrapper.get('h2').attributes('id'));
     expect(wrapper.get('h2').text()).toBe('New operation');
     expect(wrapper.get('form').attributes('novalidate')).toBeDefined();
+  });
+
+  it('describes the dialog by its subtitle, when given', () => {
+    const wrapper = mountDialog({ subtitle: 'Checking' });
+    const subtitle = wrapper.get('.dialog-header p');
+    expect(subtitle.text()).toBe('Checking');
+    expect(wrapper.get('[role="dialog"]').attributes('aria-describedby')).toBe(
+      subtitle.attributes('id'),
+    );
+    expect(mountDialog().get('[role="dialog"]').attributes('aria-describedby')).toBeUndefined();
   });
 
   it('closes at once when nothing changed', async () => {

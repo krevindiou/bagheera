@@ -99,6 +99,9 @@ describe('BaseLayout', () => {
     await top.trigger('click');
     expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(true);
     newOperationOpen.value = false;
+    await tab.trigger('click');
+    expect(newOperationOpen.value).toBe(true);
+    newOperationOpen.value = false;
   });
 
   it('hides "New operation" without an active account', async () => {
