@@ -6,6 +6,7 @@ import AccountMenu from '../components/AccountMenu.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import ToastContainer from '../components/ToastContainer.vue';
 import { useSessionStore } from '../stores/session.store';
+import { useNavItems } from './useNavItems';
 
 const session = useSessionStore();
 const route = useRoute();
@@ -23,22 +24,7 @@ function focusMainContent(event: MouseEvent): void {
   mainContent.value?.focus();
 }
 
-// Operations and schedulers are reached through Accounts, so they light up
-// "Accounts"; every settings route lights up "Settings".
-const navItems = computed(() => [
-  { label: t('nav.home'), to: { name: 'home' }, active: route.name === 'home' },
-  {
-    label: t('nav.accounts'),
-    to: { name: 'accounts' },
-    active: ['accounts', 'operations', 'schedulers'].includes(String(route.name)),
-  },
-  { label: t('nav.reports'), to: { name: 'reports' }, active: route.name === 'reports' },
-  {
-    label: t('nav.settings'),
-    to: { name: 'settings-profile' },
-    active: String(route.name).startsWith('settings'),
-  },
-]);
+const navItems = useNavItems();
 </script>
 
 <template>
@@ -55,7 +41,7 @@ const navItems = computed(() => [
       <nav class="side-nav">
         <router-link
           v-for="item in navItems"
-          :key="item.label"
+          :key="item.key"
           :to="item.to"
           class="side-nav-item"
           :class="{ active: item.active }"

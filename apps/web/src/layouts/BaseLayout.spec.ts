@@ -61,7 +61,7 @@ describe('BaseLayout', () => {
     expect(apiClient.GET).not.toHaveBeenCalled();
   });
 
-  it('shows the sidebar once authenticated, with the brand and 4 nav items', async () => {
+  it('shows the sidebar once authenticated, with the brand and 3 nav items', async () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));
     useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
     await wrapper.vm.$nextTick();
@@ -69,7 +69,7 @@ describe('BaseLayout', () => {
     // Includes the "B" logo-mark glyph alongside the "Bagheera" wordmark.
     expect(wrapper.find('.side-brand').text()).toContain('Bagheera');
     const labels = wrapper.findAll('.side-nav-item').map((el) => el.text());
-    expect(labels).toEqual(['Dashboard', 'Accounts', 'Reports', 'Settings']);
+    expect(labels).toEqual(['Home', 'Accounts', 'Reports']);
     expect(wrapper.find('.account-email').text()).toBe('member@example.com');
   });
 
@@ -114,13 +114,11 @@ describe('BaseLayout', () => {
   });
 
   it.each([
-    ['home', 'Dashboard', {}],
+    ['home', 'Home', {}],
     ['accounts', 'Accounts', {}],
     ['operations', 'Accounts', { accountId: 'a1' }],
     ['schedulers', 'Accounts', { accountId: 'a1' }],
     ['reports', 'Reports', {}],
-    ['settings-profile', 'Settings', {}],
-    ['settings-passkeys', 'Settings', {}],
   ])(
     'marks the right nav item active on the %s route',
     async (routeName, expectedActive, params) => {
