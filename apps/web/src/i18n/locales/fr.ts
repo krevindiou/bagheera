@@ -5,6 +5,9 @@ export default {
     skipToContent: 'Aller au contenu',
   },
   common: {
+    discardTitle: 'Abandonner vos modifications ?',
+    discardBody: 'Ce que vous avez saisi ne sera pas enregistré.',
+    discard: 'Abandonner',
     confirmTitle: 'Confirmation',
     ok: 'Ok',
     delete: 'Supprimer',
