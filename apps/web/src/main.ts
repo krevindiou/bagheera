@@ -14,6 +14,9 @@ import { i18n } from './i18n';
 import { queryClient } from './api/query-client';
 import { initSentry } from './sentry';
 import { vAutofocus } from './directives/autofocus';
+import { applyStoredTheme } from './composables/useTheme';
+
+applyStoredTheme();
 
 const app = createApp(App);
 initSentry(app);
