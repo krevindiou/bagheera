@@ -17,6 +17,7 @@ import { useCurrencyColors } from '../../composables/useCurrencyColors';
 import { formatDate, formatMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
 import StatCard from '../../components/StatCard.vue';
 import LoadError from '../../components/LoadError.vue';
+import EmptyState from '../../components/EmptyState.vue';
 import ReportChart from '../reports/ReportChart.vue';
 import type { DashboardSynthesisChart } from './dashboard.types';
 
@@ -103,26 +104,32 @@ const bankBlocks = computed(() =>
     <p v-if="!dashboard" role="status" class="text-muted">{{ $t('common.loading') }}</p>
 
     <template v-else>
-      <div
+      <EmptyState
         v-if="dashboard.onboarding === 'no-bank'"
-        class="alert alert-info"
+        icon="home"
+        :title="$t('dashboard.onboardingNoBankTitle')"
+        :text="$t('dashboard.onboardingNoBank')"
         data-testid="onboarding-tip"
       >
-        {{ $t('dashboard.onboardingNoBank') }}
-        <router-link :to="{ name: 'accounts', query: { start: 'bank-choice' } }">{{
-          $t('dashboard.onboardingCta')
-        }}</router-link>
-      </div>
-      <div
+        <router-link
+          :to="{ name: 'accounts', query: { start: 'bank-choice' } }"
+          class="btn btn-primary"
+          >{{ $t('dashboard.onboardingNoBankCta') }}</router-link
+        >
+      </EmptyState>
+      <EmptyState
         v-else-if="dashboard.onboarding === 'no-account'"
-        class="alert alert-info"
+        icon="card"
+        :title="$t('dashboard.onboardingNoAccountTitle')"
+        :text="$t('dashboard.onboardingNoAccount')"
         data-testid="onboarding-tip"
       >
-        {{ $t('dashboard.onboardingNoAccount') }}
-        <router-link :to="{ name: 'accounts', query: { start: 'new-account' } }">{{
-          $t('dashboard.onboardingCta')
-        }}</router-link>
-      </div>
+        <router-link
+          :to="{ name: 'accounts', query: { start: 'new-account' } }"
+          class="btn btn-primary"
+          >{{ $t('dashboard.onboardingNoAccountCta') }}</router-link
+        >
+      </EmptyState>
 
       <template v-if="!dashboard.onboarding">
         <section class="mb-4">

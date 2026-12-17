@@ -82,15 +82,18 @@ describe('DashboardPage', () => {
     expect(wrapper.find('h1').exists()).toBe(false);
   });
 
-  it('shows the no-bank onboarding tip and hides everything else', async () => {
+  it('welcomes a member with no bank: one action, to add a bank', async () => {
     const wrapper = await mountWithDashboard(baseDashboard({ onboarding: 'no-bank' }));
-    expect(wrapper.find('[data-testid="onboarding-tip"]').text()).toContain(
-      'Welcome to Bagheera! Now, create your first bank.',
-    );
+    const tip = wrapper.get('[data-testid="onboarding-tip"]');
+    expect(tip.get('h2').text()).toBe('Welcome to Bagheera');
+    const links = tip.findAll('a');
+    expect(links.map((a) => a.text())).toEqual(['Add a bank']);
+    expect(links[0].attributes('href')).toBe('/en/accounts?start=bank-choice');
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="synthesis-chart"]').exists()).toBe(false);
   });
 
-  it('shows the no-account onboarding tip and hides everything else', async () => {
+  it('asks a member with a bank but no account to add one', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         onboarding: 'no-account',
@@ -104,11 +107,12 @@ describe('DashboardPage', () => {
         ],
       }),
     );
-    expect(wrapper.find('[data-testid="onboarding-tip"]').text()).toContain(
-      'Now, create an account.',
-    );
+    const tip = wrapper.get('[data-testid="onboarding-tip"]');
+    expect(tip.get('h2').text()).toBe('Add your first account');
+    const links = tip.findAll('a');
+    expect(links.map((a) => a.text())).toEqual(['Add an account']);
+    expect(links[0].attributes('href')).toBe('/en/accounts?start=new-account');
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain('No accounts yet.');
   });
 
   it('shows the total balance per currency, white when positive and red when negative', async () => {
