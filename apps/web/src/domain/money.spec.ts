@@ -5,11 +5,13 @@ import {
   formatDate,
   formatDisplayMoney,
   formatMoney,
+  formatAmountInput,
   formatBalance,
   formatSignedMoney,
   formatTimestampDate,
   formatTimestampDateTime,
   onAmountPaste,
+  parseAmountInput,
   sanitizeAmount,
   toDisplayAmount,
   today,
@@ -54,6 +56,26 @@ describe('currencySymbol', () => {
     });
     expect(currencySymbol('USD')).toBe('USD');
     spy.mockRestore();
+  });
+});
+
+describe('parseAmountInput / formatAmountInput', () => {
+  afterEach(async () => {
+    await setLocale('en');
+  });
+
+  it("reads and writes the amount in the locale's decimal separator", async () => {
+    await setLocale('fr');
+    expect(parseAmountInput('12,50')).toBe(12.5);
+    expect(formatAmountInput(12.5)).toBe('12,5');
+  });
+
+  it('keeps empty and unreadable text as is, for validation to reject', () => {
+    expect(parseAmountInput('  ')).toBe('');
+    expect(parseAmountInput('abc')).toBe('abc');
+    expect(formatAmountInput(undefined)).toBe('');
+    expect(formatAmountInput('')).toBe('');
+    expect(formatAmountInput('abc')).toBe('abc');
   });
 });
 

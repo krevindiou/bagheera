@@ -481,6 +481,21 @@ describe('OperationForm', () => {
     expect(wrapper.emitted('saved')?.[0]).toEqual([ACCOUNT_SAVINGS]);
   });
 
+  it("defaults the account choice to the first one when the page's is not among them", () => {
+    const wrapper = mount(OperationForm, {
+      ...withGlobalPlugins(),
+      props: {
+        accounts,
+        selectableAccounts: [accounts[1]!],
+        categories: [],
+        paymentMethods,
+      },
+    });
+    expect((wrapper.get('#operation-account').element as HTMLSelectElement).value).toBe(
+      ACCOUNT_SAVINGS,
+    );
+  });
+
   it('offers no account choice when editing', () => {
     const wrapper = mountForm({ operation, selectableAccounts: accounts });
     expect(wrapper.find('#operation-account').exists()).toBe(false);
