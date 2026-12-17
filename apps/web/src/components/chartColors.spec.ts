@@ -2,7 +2,12 @@ import type { ScriptableContext } from 'chart.js';
 import { defineComponent, h, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { assignLabelColors, readChartPalette, useChartPalette, verticalFillGradient } from './chartColors';
+import {
+  assignLabelColors,
+  readChartPalette,
+  useChartPalette,
+  verticalFillGradient,
+} from './chartColors';
 import { useTheme } from '../composables/useTheme';
 
 const root = document.documentElement;

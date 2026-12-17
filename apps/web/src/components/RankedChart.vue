@@ -86,7 +86,11 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
         ticks: { color: palette.value.text, callback: formatTick },
       },
       // Highest-ranked on top.
-      y: { reverse: true, grid: { color: palette.value.grid }, ticks: { color: palette.value.text } },
+      y: {
+        reverse: true,
+        grid: { color: palette.value.grid },
+        ticks: { color: palette.value.text },
+      },
     },
     plugins: {
       legend: { display: false },

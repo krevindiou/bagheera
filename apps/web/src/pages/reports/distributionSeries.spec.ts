@@ -178,7 +178,12 @@ describe('toDistributionFacets', () => {
 
   it('returns an empty list for a distribution with no series', () => {
     expect(
-      toDistributionFacets({ hidden: false, dataGrouping: 'category', series: [] }, t, 'month', SERIES),
+      toDistributionFacets(
+        { hidden: false, dataGrouping: 'category', series: [] },
+        t,
+        'month',
+        SERIES,
+      ),
     ).toEqual([]);
   });
 
