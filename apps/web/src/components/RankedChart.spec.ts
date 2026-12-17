@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { Bar } from 'vue-chartjs';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
-import { i18n } from '../i18n';
+import { setLocale } from '../i18n';
 import RankedChart from './RankedChart.vue';
 import type { RankedChartFacet } from './rankedChart.types';
 
@@ -102,7 +102,9 @@ describe('RankedChart', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       document.documentElement.removeAttribute('style');
       const options = wrapper.findComponent(Bar).props('options');
-      const grid = options?.scales?.x?.grid as { color: (ctx: { tick: { value: number } }) => string };
+      const grid = options?.scales?.x?.grid as {
+        color: (ctx: { tick: { value: number } }) => string;
+      };
       expect(grid.color({ tick: { value: 5 } })).toBe('#36302a');
       expect(grid.color({ tick: { value: 0 } })).toBe('#9c9286');
       expect(options?.scales?.y?.ticks).toMatchObject({ color: '#9c9286' });
@@ -111,14 +113,14 @@ describe('RankedChart', () => {
     it.each([
       ['fr', '120\u202f000'],
       ['en', '120,000'],
-    ] as const)('formats value ticks in the app locale (%s)', (locale, expected) => {
-      i18n.global.locale.value = locale;
+    ] as const)('formats value ticks in the app locale (%s)', async (locale, expected) => {
+      await setLocale(locale);
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       const ticks = wrapper.findComponent(Bar).props('options')?.scales?.x?.ticks as {
         callback: (value: number) => string;
       };
       const tick = ticks.callback(120000);
-      i18n.global.locale.value = 'en';
+      await setLocale('en');
       expect(tick).toBe(expected);
     });
 

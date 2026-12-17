@@ -24,7 +24,10 @@ export function useCurrencyColors(): (currency: string) => string {
       ([a, countA], [b, countB]) => countB - countA || a.localeCompare(b),
     );
     const main = byCount[0]?.[0];
-    const others = byCount.map(([currency]) => currency).filter((c) => c !== main).sort();
+    const others = byCount
+      .map(([currency]) => currency)
+      .filter((c) => c !== main)
+      .sort();
     return main === undefined ? [] : [main, ...others];
   });
   return (currency) => {
