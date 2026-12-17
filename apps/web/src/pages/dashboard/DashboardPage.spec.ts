@@ -385,63 +385,46 @@ describe('DashboardPage', () => {
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(true);
   });
 
-  it("groups tiles into one block per bank, in the API's order, each tile showing its account's name, balance and a muted reconciled footnote", async () => {
+  it('lists every active account as a card, then the add-account card', async () => {
+    const account = (id: string, name: string) => ({
+      id,
+      name,
+      currency: 'USD',
+      balance: m(100),
+      reconciledBalance: m(100),
+      history: [],
+    });
     const wrapper = await mountWithDashboard(
       baseDashboard({
         accountsOverview: [
-          {
-            id: 'b1',
-            name: 'Chase',
-            accounts: [
-              {
-                id: 'a1',
-                name: 'Checking',
-                currency: 'USD',
-                balance: m(500),
-                reconciledBalance: m(450),
-                history: [m(400), m(420), m(500)],
-              },
-            ],
-          },
-          {
-            id: 'b2',
-            name: 'Ally',
-            accounts: [
-              {
-                id: 'a2',
-                name: 'Savings',
-                currency: 'USD',
-                balance: m(1200),
-                reconciledBalance: m(1200),
-                history: [],
-              },
-            ],
-          },
+          { id: 'b1', name: 'Chase', accounts: [account('a1', 'Checking'), account('a2', 'Joint')] },
+          { id: 'b2', name: 'Empty bank', accounts: [] },
+          { id: 'b3', name: 'Ally', accounts: [account('a3', 'Savings')] },
         ],
       }),
     );
-    const banks = wrapper.findAll('[data-testid="overview-bank"]');
-    expect(banks.map((b) => b.find('h3').text())).toEqual(['Chase', 'Ally']);
-    // A lone account's subtotal would only repeat its tile.
-    expect(wrapper.find('[data-testid="overview-bank-subtotal"]').exists()).toBe(false);
-    const tiles = wrapper.findAll('[data-testid="overview-account"]');
-    expect(tiles).toHaveLength(2);
-    expect(banks[0].find('[data-testid="overview-account"]').text()).toContain('Checking');
-    expect(tiles[0].find('.stat-label').text()).toBe('Checking');
-    expect(tiles[0].text()).toContain('$500.00');
-    expect(tiles[0].find('.stat-value-primary').exists()).toBe(true);
-    expect(tiles[0].text()).toContain('$450.00');
-    expect(banks[1].find('[data-testid="overview-account"]').text()).toContain('Savings');
-    expect(tiles[1].text()).toContain('$1,200.00');
-
-    // Each tile's sparkline gets that account's own history, unshared
-    // across tiles.
-    expect(tiles[0].findComponent(AccountSparkline).props('values')).toEqual([
-      m(400),
-      m(420),
-      m(500),
+    const section = wrapper.get('[data-testid="your-accounts"]');
+    expect(section.get('h2').text()).toBe('Your accounts');
+    const cards = section.findAll('[data-testid="overview-account"]');
+    expect(cards.map((c) => [c.get('.account-bank').text(), c.get('.account-name').text()])).toEqual([
+      ['Chase', 'Checking'],
+      ['Chase', 'Joint'],
+      ['Ally', 'Savings'],
     ]);
-    expect(tiles[1].findComponent(AccountSparkline).props('values')).toEqual([]);
+    const add = section.get('[data-testid="add-account"]');
+    expect(add.text()).toContain('Add an account');
+    expect(add.attributes('href')).toBe('/en/accounts?start=new-account');
+    // The add card comes last.
+    const links = section.findAll('a');
+    expect(links[links.length - 1].attributes('data-testid')).toBe('add-account');
+    expect(wrapper.find('[data-testid="overview-bank"]').exists()).toBe(false);
+  });
+
+  it('says so when no account is active, still offering to add one', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard());
+    const section = wrapper.get('[data-testid="your-accounts"]');
+    expect(section.text()).toContain('No active accounts.');
+    expect(section.find('[data-testid="add-account"]').exists()).toBe(true);
   });
 
   it("colors each tile's sparkline by currency, matching the synthesis chart's own per-currency colors", async () => {
@@ -494,42 +477,6 @@ describe('DashboardPage', () => {
     // Pinned values so a change to the palette doesn't silently pass.
     expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(ACCENT_COLOR);
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(SECOND_COLOR);
-  });
-
-  it('subtotals a bank per currency unless that only repeats its tiles, and hides a bank with no tile', async () => {
-    const account = (id: string, currency: string, balance: number) => ({
-      id,
-      name: id,
-      currency,
-      balance: m(balance),
-      reconciledBalance: m(balance),
-      history: [],
-    });
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        accountsOverview: [
-          {
-            id: 'b1',
-            name: 'Chase',
-            accounts: [
-              account('a1', 'USD', 100.25),
-              account('a2', 'EUR', 40),
-              account('a3', 'USD', 200.5),
-            ],
-          },
-          { id: 'b2', name: 'Empty bank', accounts: [] },
-          // One account per currency: the subtotal would repeat the tiles.
-          { id: 'b3', name: 'Mixed', accounts: [account('a4', 'USD', 1), account('a5', 'EUR', 2)] },
-        ],
-      }),
-    );
-    const banks = wrapper.findAll('[data-testid="overview-bank"]');
-    expect(banks.map((b) => b.find('h3').text())).toEqual(['Chase', 'Mixed']);
-    expect(banks[1].find('[data-testid="overview-bank-subtotal"]').exists()).toBe(false);
-    expect(banks[0].attributes('style')).toContain('--span: 3');
-    expect(banks[0].find('[data-testid="overview-bank-subtotal"]').text()).toBe(
-      '$300.75\u00a0· €40.00',
-    );
   });
 
   it('shows homepage report charts when present, with debit and credit as separate series', async () => {

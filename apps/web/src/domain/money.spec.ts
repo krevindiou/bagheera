@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDisplayMoney,
   formatMoney,
+  formatBalance,
   formatSignedMoney,
   formatTimestampDate,
   formatTimestampDateTime,
@@ -263,6 +264,14 @@ describe('formatSignedMoney', () => {
     expect(formatSignedMoney(12_049_000, 'EUR')).toBe('+€1,204.90');
     expect(formatSignedMoney(-1_200_000, 'EUR')).toBe('\u2212€120.00');
     expect(formatSignedMoney(0, 'EUR')).toBe('€0.00');
+  });
+});
+
+describe('formatBalance', () => {
+  it('writes a negative balance with a true minus, a positive one unsigned', async () => {
+    await setLocale('en');
+    expect(formatBalance(-1_200_000, 'EUR')).toBe('\u2212€120.00');
+    expect(formatBalance(1_200_000, 'EUR')).toBe('€120.00');
   });
 });
 

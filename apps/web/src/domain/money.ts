@@ -113,6 +113,11 @@ export function formatMoney(minorUnits: number, currency: string): string {
   return formatDisplayMoney(toDisplayAmount(minorUnits, currency), currency);
 }
 
+// A balance: formatMoney with a true minus (U+2212) when negative.
+export function formatBalance(minorUnits: number, currency: string): string {
+  return formatMoney(minorUnits, currency).replace('-', '\u2212');
+}
+
 // An API minor-units amount with its sign shown: "+" when positive, a true
 // minus (U+2212) when negative, none on zero.
 export function formatSignedMoney(minorUnits: number, currency: string): string {
