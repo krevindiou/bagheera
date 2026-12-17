@@ -92,7 +92,9 @@ describe('BaseLayout', () => {
     const tab = wrapper.get('[data-testid="tab-new-operation"]');
     expect(tab.attributes('aria-label')).toBe('New operation');
     // The "+" sits between the destinations.
-    const tabItems = wrapper.findAll('.tab-bar > *').map((el) => el.attributes('data-testid') ?? el.text());
+    const tabItems = wrapper
+      .findAll('.tab-bar > *')
+      .map((el) => el.attributes('data-testid') ?? el.text());
     expect(tabItems).toEqual(['Home', 'Accounts', 'tab-new-operation', 'Reports']);
 
     expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(false);

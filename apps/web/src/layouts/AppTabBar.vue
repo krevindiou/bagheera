@@ -16,28 +16,28 @@ const middle = computed(() => Math.ceil(items.value.length / 2));
 <template>
   <nav class="tab-bar" :aria-label="t('nav.label')">
     <template v-for="(item, index) in items" :key="item.key">
-    <button
-      v-if="index === middle && activeAccounts.length > 0"
-      type="button"
-      class="tab-bar-new"
-      :aria-label="t('nav.newOperation')"
-      data-testid="tab-new-operation"
-      @click="newOperationOpen = true"
-    >
-      <AppIcon name="plus" :size="24" />
-    </button>
-    <router-link v-slot="{ href, navigate }" :to="item.to" custom>
-      <a
-        :href="href"
-        class="tab-bar-item"
-        :class="{ active: item.active }"
-        :aria-current="item.active ? 'page' : undefined"
-        @click="navigate"
+      <button
+        v-if="index === middle && activeAccounts.length > 0"
+        type="button"
+        class="tab-bar-new"
+        :aria-label="t('nav.newOperation')"
+        data-testid="tab-new-operation"
+        @click="newOperationOpen = true"
       >
-        <AppIcon :name="item.icon" :size="22" />
-        <span class="tab-bar-label">{{ item.label }}</span>
-      </a>
-    </router-link>
+        <AppIcon name="plus" :size="24" />
+      </button>
+      <router-link v-slot="{ href, navigate }" :to="item.to" custom>
+        <a
+          :href="href"
+          class="tab-bar-item"
+          :class="{ active: item.active }"
+          :aria-current="item.active ? 'page' : undefined"
+          @click="navigate"
+        >
+          <AppIcon :name="item.icon" :size="22" />
+          <span class="tab-bar-label">{{ item.label }}</span>
+        </a>
+      </router-link>
     </template>
   </nav>
 </template>

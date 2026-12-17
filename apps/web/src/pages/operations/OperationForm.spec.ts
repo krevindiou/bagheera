@@ -486,7 +486,7 @@ describe('OperationForm', () => {
       ...withGlobalPlugins(),
       props: {
         accounts,
-        selectableAccounts: [accounts[1]!],
+        selectableAccounts: [accounts[1]],
         categories: [],
         paymentMethods,
       },

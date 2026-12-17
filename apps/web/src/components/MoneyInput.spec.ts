@@ -116,4 +116,3 @@ describe('MoneyInput', () => {
     expect(mountInput({ large: true }).get('.input-group').classes()).toContain('money-large');
   });
 });
-
