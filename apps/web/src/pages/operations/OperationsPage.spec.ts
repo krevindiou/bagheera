@@ -187,6 +187,53 @@ describe('OperationsPage', () => {
     expect(balances.find('[data-testid="account-unreconciled"].text-danger').exists()).toBe(false);
   });
 
+  it('applies the not-reconciled filter from the unreconciled amount', async () => {
+    apiClient.POST.mockResolvedValueOnce({
+      data: { items: [], total: 0, page: 1, pageSize: 20 },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const link = wrapper.get('[data-testid="account-unreconciled"]');
+    expect(link.element.tagName).toBe('BUTTON');
+    expect(link.attributes('aria-label')).toBe('Show the $100.00 to reconcile');
+    await link.trigger('click');
+    await flushPromises();
+    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
+      params: { query: { page: 1, pageSize: 20 } },
+      body: { accountId: ACCOUNT_ID, reconciled: false },
+    });
+  });
+
+  it('shows the unreconciled amount as plain text once everything is reconciled', async () => {
+    mockGet({ accounts: [{ ...account, reconciledBalance: m(1000) }] });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    expect(wrapper.get('[data-testid="account-unreconciled"]').element.tagName).toBe('DIV');
+  });
+
+  it('shows the fully active accounts as tabs and remembers this one', async () => {
+    localStorage.clear();
+    mockGet({ accounts: [account, { ...account, id: ACCOUNT_SAVINGS, name: 'Savings' }] });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const tabs = wrapper.findAll('[data-testid="account-tabs"] a');
+    expect(tabs.map((t) => t.attributes('aria-current'))).toEqual(['page', undefined]);
+    expect(localStorage.getItem('bagheera.lastAccountId')).toBe(ACCOUNT_ID);
+    // No way back to Accounts needed: the tabs, and the avatar menu, lead there.
+    expect(wrapper.find('.back-link').exists()).toBe(false);
+  });
+
+  it('does not remember a closed account, and leads back to Accounts from it', async () => {
+    localStorage.clear();
+    mockGet({ accounts: [{ ...account, closed: true }] });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    expect(localStorage.getItem('bagheera.lastAccountId')).toBeNull();
+    expect(wrapper.get('.back-link').attributes('href')).toBe('/accounts');
+  });
+
   it('puts the balances and the chart side by side, without a legend for the single series', async () => {
     mockGet({
       chart: {
