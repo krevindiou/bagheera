@@ -1,70 +1,106 @@
 /**
- * Light theme, loaded after bootstrap.min.css (main.ts). Most Bootstrap
- * classes read color from CSS variables, so remapping those re-skins them
- * app-wide; the ones with literal hex (.btn-primary, .btn-outline-*,
- * checked inputs, focus rings, the <select> arrow) are overridden below.
- * Light only: there is deliberately no dark variant.
+ * Design tokens (the "Design system Bagheera" values), loaded after
+ * bootstrap.min.css (main.ts). Light on :root, dark on [data-theme='dark']
+ * (set by useTheme). Every text/ground pair here is computed to WCAG AA:
+ * --text 15:1, --text-muted 6.5:1, --text-faint and the accent and status
+ * colors 4.5:1 on --bg, --surface and their soft grounds; --border-control
+ * and --chart-* 3:1 on --surface. Recheck before changing a value.
  *
- * Only tokens, Bootstrap remaps and selectors shared by several components
- * belong here; anything one component owns goes in its `<style scoped>`.
+ * Most Bootstrap classes read color from CSS variables, so remapping those
+ * re-skins them app-wide; the ones with literal hex (.btn-primary,
+ * .btn-outline-*, checked inputs, focus rings, the <select> arrow) are
+ * overridden below. Only tokens, Bootstrap remaps and selectors shared by
+ * several components belong here; anything one component owns goes in its
+ * `<style scoped>`.
  */
 
 :root {
-  --bg: #f8f7f5;
+  --bg: #f8f6f3;
   --surface: #ffffff;
-  --surface-sunk: #f4f2ef;
-  --border: #e9e6e1;
-  --border-strong: #ddd9d3;
-  /* Unchecked checkbox/radio edge: 3:1 on --surface and --bg, so the
-     control itself stays identifiable (WCAG 1.4.11). */
-  --border-control: #8a837c;
+  --surface-sunk: #f1ede8;
+  --border: #e2ddd6;
+  --border-strong: #d6d0c8;
+  --border-control: #8a8178;
   --text: #1c1917;
   --text-muted: #57534e;
-  /* Lowest-contrast text: still 4.5:1 on --surface-sunk, the darkest
-     surface it sits on. */
-  --text-faint: #6f6862;
-  /* Reserved for what can be acted on: primary actions, links, checked
-     controls, focus, the active nav item, selected rows. */
+  --text-faint: #6b645d;
   --accent: #c2410c;
   --accent-strong: #9a3412;
-  --accent-soft: #fef3ec;
-  /* Credit amounts and success. Debits carry no color: their minus sign
-     says it. */
-  --success: #15803d;
-  --success-soft: #ecf7ef;
-  /* Destructive actions, errors and balances below zero. */
-  --danger: #be123c;
-  --danger-soft: #fff1f3;
-  /* Ochre, darker and browner than --accent so a warning never reads as
-     an action. */
-  --warning: #854d0e;
-  --warning-soft: #fbf5e1;
-  --shadow-float: 0 12px 32px -12px rgba(28, 25, 23, 0.18);
+  --accent-soft: #fdeee3;
+  --on-accent: #ffffff;
+  --success: #24683f;
+  --success-soft: #e3f2e8;
+  --danger: #b4233c;
+  --danger-soft: #fbe7ea;
+  --warning: #8a5a00;
+  --warning-soft: #fbf1d9;
+  --chart-1: #c2410c;
+  --chart-2: #2563c9;
+  --chart-3: #0e8a7a;
+  --scrim: rgba(28, 25, 23, 0.4);
+  --shadow-hover: 0 6px 24px rgba(28, 25, 23, 0.08);
+  --shadow-pop: 0 8px 24px rgba(28, 25, 23, 0.12);
+  --shadow-dialog: 0 24px 64px rgba(28, 25, 23, 0.18);
 
   color-scheme: light;
+
+  --bs-body-color-rgb: 28, 25, 23;
+  --bs-body-bg-rgb: 248, 246, 243;
+  --bs-emphasis-color-rgb: 28, 25, 23;
+  --bs-secondary-color-rgb: 87, 83, 78;
+  --bs-secondary-bg-rgb: 241, 237, 232;
+  --bs-tertiary-color-rgb: 107, 100, 93;
+  --bs-tertiary-bg-rgb: 248, 246, 243;
+  --bs-link-color-rgb: 194, 65, 12;
+  --bs-link-hover-color-rgb: 154, 52, 18;
+  --bs-primary-rgb: 194, 65, 12;
+  --bs-secondary-rgb: 87, 83, 78;
+  --bs-success-rgb: 36, 104, 63;
+  --bs-danger-rgb: 180, 35, 60;
+  --bs-warning-rgb: 138, 90, 0;
+  --bs-info-rgb: 87, 83, 78;
+  --bs-danger-border-subtle: rgba(180, 35, 60, 0.25);
+  --bs-warning-border-subtle: rgba(138, 90, 0, 0.25);
+  --bs-success-border-subtle: rgba(36, 104, 63, 0.25);
+  --bs-focus-ring-color: rgba(194, 65, 12, 0.18);
+
+  /* Theme-independent scales. */
+  --shadow-float: var(--shadow-pop);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --control-h: 40px;
+  --control-h-touch: 44px;
+  --width-reading: 720px;
+  --width-work: 1200px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-in: 150ms;
+  --dur-out: 120ms;
+  --dur-press: 90ms;
+  --dur-panel: 200ms;
 
   /* ---- Bootstrap variable remap ---- */
   --bs-font-sans-serif: 'Inter', system-ui, sans-serif;
   --bs-body-font-family: 'Inter', system-ui, sans-serif;
   --bs-body-color: var(--text);
-  --bs-body-color-rgb: 28, 25, 23;
   --bs-body-bg: var(--bg);
-  --bs-body-bg-rgb: 248, 247, 245;
   --bs-emphasis-color: var(--text);
-  --bs-emphasis-color-rgb: 28, 25, 23;
   --bs-secondary-color: var(--text-muted);
-  --bs-secondary-color-rgb: 87, 83, 78;
   --bs-secondary-bg: var(--surface-sunk);
-  --bs-secondary-bg-rgb: 244, 242, 239;
   --bs-tertiary-color: var(--text-faint);
-  --bs-tertiary-color-rgb: 111, 104, 98;
   --bs-tertiary-bg: var(--bg);
-  --bs-tertiary-bg-rgb: 248, 247, 245;
   --bs-heading-color: var(--text);
   --bs-link-color: var(--accent);
-  --bs-link-color-rgb: 194, 65, 12;
   --bs-link-hover-color: var(--accent-strong);
-  --bs-link-hover-color-rgb: 154, 52, 18;
   --bs-border-width: 1px;
   --bs-border-color: var(--border-strong);
   --bs-border-color-translucent: var(--border);
@@ -74,44 +110,88 @@
   --bs-border-radius-xl: 12px;
   --bs-box-shadow: var(--shadow-float);
   --bs-box-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.08);
-  --bs-focus-ring-color: rgba(194, 65, 12, 0.18);
   --bs-form-valid-color: var(--success);
   --bs-form-valid-border-color: var(--success);
   --bs-form-invalid-color: var(--danger);
   --bs-form-invalid-border-color: var(--danger);
 
-  /* Semantic rgb triples — drive the text-success/bg-success/text-bg-success
+  /* Semantic colors — drive the text-success/bg-success/text-bg-success
      (and danger/warning/info) utilities, and the alert "-subtle" colors,
      everywhere in the app. Info is neutral, not the accent: an onboarding
      tip is not an action. */
   --bs-primary: var(--accent);
-  --bs-primary-rgb: 194, 65, 12;
   --bs-secondary: var(--text-muted);
-  --bs-secondary-rgb: 87, 83, 78;
   --bs-success: var(--success);
-  --bs-success-rgb: 21, 128, 61;
   --bs-danger: var(--danger);
-  --bs-danger-rgb: 190, 18, 60;
   --bs-warning: var(--warning);
-  --bs-warning-rgb: 133, 77, 14;
   --bs-info: var(--text-muted);
-  --bs-info-rgb: 87, 83, 78;
 
   --bs-danger-text-emphasis: var(--danger);
   --bs-danger-bg-subtle: var(--danger-soft);
-  --bs-danger-border-subtle: rgba(190, 18, 60, 0.25);
   --bs-warning-text-emphasis: var(--warning);
   --bs-warning-bg-subtle: var(--warning-soft);
-  --bs-warning-border-subtle: rgba(133, 77, 14, 0.25);
   --bs-info-text-emphasis: var(--text-muted);
   --bs-info-bg-subtle: var(--surface-sunk);
   --bs-info-border-subtle: var(--border);
   --bs-success-text-emphasis: var(--success);
   --bs-success-bg-subtle: var(--success-soft);
-  --bs-success-border-subtle: rgba(21, 128, 61, 0.25);
   --bs-secondary-text-emphasis: var(--text-muted);
   --bs-secondary-bg-subtle: var(--surface-sunk);
   --bs-secondary-border-subtle: var(--border);
+}
+
+/* Bootstrap's own [data-bs-theme='dark'] block comes earlier (its CSS), so
+   this one wins and keeps it on these tokens. */
+:root[data-theme='dark'],
+:root[data-theme='dark'][data-bs-theme='dark'] {
+  --bg: #16130f;
+  --surface: #201c17;
+  --surface-sunk: #1a1713;
+  --border: #36302a;
+  --border-strong: #463f37;
+  --border-control: #7d7368;
+  --text: #f1ebe3;
+  --text-muted: #b3a99d;
+  --text-faint: #9c9286;
+  --accent: #ff8a4c;
+  --accent-strong: #ffa877;
+  --accent-soft: #33200f;
+  --on-accent: #1c1917;
+  --success: #6fd39a;
+  --success-soft: #14291c;
+  --danger: #ff8597;
+  --danger-soft: #3a1a1f;
+  --warning: #f4c065;
+  --warning-soft: #2e2613;
+  --chart-1: #ea7036;
+  --chart-2: #4a8ae6;
+  --chart-3: #21a892;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+
+  --bs-body-color-rgb: 241, 235, 227;
+  --bs-body-bg-rgb: 22, 19, 15;
+  --bs-emphasis-color-rgb: 241, 235, 227;
+  --bs-secondary-color-rgb: 179, 169, 157;
+  --bs-secondary-bg-rgb: 26, 23, 19;
+  --bs-tertiary-color-rgb: 156, 146, 134;
+  --bs-tertiary-bg-rgb: 22, 19, 15;
+  --bs-link-color-rgb: 255, 138, 76;
+  --bs-link-hover-color-rgb: 255, 168, 119;
+  --bs-primary-rgb: 255, 138, 76;
+  --bs-secondary-rgb: 179, 169, 157;
+  --bs-success-rgb: 111, 211, 154;
+  --bs-danger-rgb: 255, 133, 151;
+  --bs-warning-rgb: 244, 192, 101;
+  --bs-info-rgb: 179, 169, 157;
+  --bs-danger-border-subtle: rgba(255, 133, 151, 0.25);
+  --bs-warning-border-subtle: rgba(244, 192, 101, 0.25);
+  --bs-success-border-subtle: rgba(111, 211, 154, 0.25);
+  --bs-focus-ring-color: rgba(255, 138, 76, 0.18);
 }
 
 /* ---------- Base ---------- */
@@ -171,16 +251,16 @@ button:focus-visible,
 
 .btn-primary {
   font-weight: 600;
-  --bs-btn-color: #fff;
+  --bs-btn-color: var(--on-accent);
   --bs-btn-bg: var(--accent);
   --bs-btn-border-color: var(--accent);
-  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-color: var(--on-accent);
   --bs-btn-hover-bg: var(--accent-strong);
   --bs-btn-hover-border-color: var(--accent-strong);
-  --bs-btn-active-color: #fff;
+  --bs-btn-active-color: var(--on-accent);
   --bs-btn-active-bg: var(--accent-strong);
   --bs-btn-active-border-color: var(--accent-strong);
-  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-color: var(--on-accent);
   --bs-btn-disabled-bg: var(--accent);
   --bs-btn-disabled-border-color: var(--accent);
   --bs-btn-box-shadow: none;
@@ -210,10 +290,10 @@ button:focus-visible,
   --bs-btn-color: var(--danger);
   --bs-btn-bg: var(--surface);
   --bs-btn-border-color: var(--border-strong);
-  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-color: var(--on-accent);
   --bs-btn-hover-bg: var(--danger);
   --bs-btn-hover-border-color: var(--danger);
-  --bs-btn-active-color: #fff;
+  --bs-btn-active-color: var(--on-accent);
   --bs-btn-active-bg: var(--danger);
   --bs-btn-active-border-color: var(--danger);
   --bs-btn-disabled-color: var(--danger);
@@ -498,5 +578,5 @@ button:focus-visible,
   font-weight: 600;
   font-size: 14px;
   flex: none;
-  color: #fff;
+  color: var(--on-accent);
 }
