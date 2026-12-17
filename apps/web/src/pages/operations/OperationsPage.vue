@@ -40,6 +40,8 @@ import HoverHint from '../../components/HoverHint.vue';
 import PaymentMethodIcon from '../../components/PaymentMethodIcon.vue';
 import OperationStatusIcons from './OperationStatusIcons.vue';
 import AccountSummary from './AccountSummary.vue';
+import AccountTabs from '../../components/AccountTabs.vue';
+import { useLastAccount } from '../../composables/useLastAccount';
 
 const route = useRoute();
 const accountId = computed(() => route.params.accountId as string);
@@ -76,6 +78,22 @@ const { categories } = useCategoriesQuery();
 const { paymentMethods } = usePaymentMethodsQuery();
 const { operationTags } = useOperationTagsQuery();
 const { account, bank, isFullyActive, currency } = useAccountContext(accountId);
+
+// "Operations" in the bar comes back here.
+const { remember } = useLastAccount();
+watch(
+  [accountId, isFullyActive],
+  ([id, active]) => {
+    if (active) remember(id);
+  },
+  { immediate: true },
+);
+
+// The amount left to reconcile lists those operations, on top of any
+// filter already applied.
+function showUnreconciled() {
+  runSearch({ ...(hasActiveSearch.value ? recalledCriteria.value : {}), reconciled: false });
+}
 
 const { t } = useI18n();
 const colorFor = useCurrencyColors();
@@ -197,7 +215,9 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
 
 <template>
   <div>
-    <router-link :to="{ name: 'accounts' }" class="back-link">
+    <AccountTabs :accounts="accounts" :banks="banks" :current-id="accountId" />
+    <!-- A closed account has no tab: the way back is Accounts. -->
+    <router-link v-if="!isFullyActive" :to="{ name: 'accounts' }" class="back-link">
       <AppIcon name="arrowLeft" :size="12" />
       {{ $t('nav.accounts') }}
     </router-link>
@@ -283,6 +303,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :balance="account!.balance!"
         :reconciled="account!.reconciledBalance!"
         :currency="currency"
+        @show-unreconciled="showUnreconciled"
       />
       <SynthesisChartPanel
         v-if="chartSeries.length > 0"

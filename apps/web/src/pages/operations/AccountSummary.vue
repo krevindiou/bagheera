@@ -7,7 +7,9 @@ import { formatMoney } from '../../domain/money';
 // has the width for it (alone on the page, or the page too narrow to put it
 // beside the chart). The balance is red when overdrawn; the other two stay
 // plain, since an overdraft is already said once.
+// What is left to reconcile is a button that lists those operations.
 const props = defineProps<{ balance: number; reconciled: number; currency: string }>();
+const emit = defineEmits<{ showUnreconciled: [] }>();
 
 const unreconciled = computed(() => props.balance - props.reconciled);
 </script>
@@ -33,7 +35,19 @@ const unreconciled = computed(() => props.balance - props.reconciled);
       </div>
       <div class="summary-row">
         <div class="summary-label">{{ $t('operations.unreconciled') }}</div>
-        <div class="summary-value" data-testid="account-unreconciled">
+        <button
+          v-if="unreconciled !== 0"
+          type="button"
+          class="summary-value summary-link"
+          :aria-label="
+            $t('operations.showUnreconciled', { amount: formatMoney(unreconciled, currency) })
+          "
+          data-testid="account-unreconciled"
+          @click="emit('showUnreconciled')"
+        >
+          {{ formatMoney(unreconciled, currency) }}
+        </button>
+        <div v-else class="summary-value" data-testid="account-unreconciled">
           {{ formatMoney(unreconciled, currency) }}
         </div>
       </div>
@@ -91,5 +105,16 @@ const unreconciled = computed(() => props.balance - props.reconciled);
     padding-left: 24px;
     margin-left: 24px;
   }
+}
+.summary-link {
+  align-self: flex-start;
+  padding: 0;
+  color: var(--accent-strong);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 </style>

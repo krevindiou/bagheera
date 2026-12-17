@@ -190,6 +190,8 @@ export default {
     transferFrom: '← {name}',
     balance: 'Solde',
     unreconciled: 'Non rapproché',
+    showUnreconciled: 'Afficher les {amount} à rapprocher',
+    accountTabs: 'Comptes',
     generatedByScheduler: 'Générée par une opération planifiée',
     firstOperationTip: 'Vous y êtes ! Ajoutez simplement votre première opération.',
     valueDate: 'Date de valeur',
