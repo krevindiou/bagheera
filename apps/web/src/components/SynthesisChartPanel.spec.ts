@@ -10,7 +10,14 @@ const series: SynthesisChartSeries[] = [
 ];
 
 function mountPanel(
-  props: { title?: string; label?: string; range?: SynthesisChartRange; failed?: boolean } = {},
+  props: {
+    title?: string;
+    label?: string;
+    range?: SynthesisChartRange;
+    failed?: boolean;
+    series?: SynthesisChartSeries[];
+    formatValue?: (value: number, label: string) => string;
+  } = {},
 ) {
   return mount(SynthesisChartPanel, {
     ...withGlobalPlugins(),
@@ -83,4 +90,40 @@ describe('SynthesisChartPanel', () => {
     expect(wrapper.attributes('data-testid')).toBe('panel');
     expect(wrapper.classes()).toContain('panel');
   });
+
+  const threeMonths: SynthesisChartSeries[] = [
+    {
+      label: 'EUR',
+      color: '#123456',
+      points: [
+        { period: '2026-01', value: 100 },
+        { period: '2026-02', value: 80 },
+        { period: '2026-03', value: 120 },
+      ],
+    },
+  ];
+
+  it('offers the data as a table', () => {
+    const wrapper = mountPanel({ series: threeMonths, formatValue: (v) => `${v} €` });
+    expect(wrapper.get('details summary').text()).toBe('Show data');
+    expect(wrapper.findAll('table thead th').map((th) => th.text())).toEqual(['Period', 'EUR']);
+    const rows = wrapper.findAll('table tbody tr');
+    expect(rows).toHaveLength(3);
+    expect(rows[1].findAll('th, td').map((c) => c.text())).toEqual(['Feb 2026', '80 €']);
+  });
+
+  it('summarises the chart in its accessible name', () => {
+    const chart = mountPanel({
+      series: threeMonths,
+      formatValue: (v) => `${v} €`,
+    }).getComponent(SynthesisChart);
+    expect(chart.props('label')).toBe(
+      'Balance chart. EUR: 100 € (Jan 2026) to 120 € (Mar 2026), low 80 €, high 120 €',
+    );
+  });
+
+  it('offers no table without a value format', () => {
+    expect(mountPanel().find('details').exists()).toBe(false);
+  });
 });
+
