@@ -15,15 +15,19 @@ function isoDay(year: number, month: number, day: number): string {
   return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 }
 
-/** The filter bar's periods, up to `today` (the member's day, YYYY-MM-DD). */
+/**
+ * The filter bar's periods around `today` (the member's day, YYYY-MM-DD),
+ * whole months and the whole year: a remembered one still matches, and
+ * still lists what is entered, on the days after.
+ */
 export function periodPresets(today: string): PeriodPreset[] {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
   return [
-    { key: 'thisMonth', dateFrom: isoDay(year, month, 1), dateTo: today },
+    { key: 'thisMonth', dateFrom: isoDay(year, month, 1), dateTo: isoDay(year, month + 1, 0) },
     { key: 'lastMonth', dateFrom: isoDay(year, month - 1, 1), dateTo: isoDay(year, month, 0) },
-    { key: 'last3Months', dateFrom: isoDay(year, month - 2, 1), dateTo: today },
-    { key: 'thisYear', dateFrom: isoDay(year, 1, 1), dateTo: today },
+    { key: 'last3Months', dateFrom: isoDay(year, month - 2, 1), dateTo: isoDay(year, month + 1, 0) },
+    { key: 'thisYear', dateFrom: isoDay(year, 1, 1), dateTo: isoDay(year, 12, 31) },
   ];
 }
 

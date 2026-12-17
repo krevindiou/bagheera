@@ -462,6 +462,40 @@ describe('OperationsPage', () => {
     expect(days.map((d) => d.findAll('[data-testid="operation-row"]').length)).toEqual([2, 1]);
   });
 
+  it('leaves out the total of a day the pages split, at either end of a page', async () => {
+    mockGet({
+      operations: {
+        items: [
+          operation({ id: 'o1', valueDate: '2026-01-15' }),
+          operation({ id: 'o2', valueDate: '2026-01-12' }),
+          operation({ id: 'o3', valueDate: '2026-01-10' }),
+        ],
+        total: 60,
+        page: 2,
+        pageSize: 20,
+      },
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const totals = wrapper
+      .findAll('[data-testid="day-group"]')
+      .map((d) => d.find('.day-total').exists());
+    expect(totals).toEqual([false, true, false]);
+  });
+
+  it('runs no search for the next account from text typed on the previous one', async () => {
+    mockGet({ accounts: [account, { ...account, id: ACCOUNT_SAVINGS, name: 'Savings' }] });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await wrapper.get('#filter-text').setValue('Baker');
+    await router.push({ name: 'operations', params: { accountId: ACCOUNT_SAVINGS } });
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await flushPromises();
+    expect(apiClient.POST).not.toHaveBeenCalledWith('/operations/search', expect.anything());
+    expect((wrapper.get('#filter-text').element as HTMLInputElement).value).toBe('');
+  });
+
   it('names the counterpart account for an internal transfer, with direction matching debit/credit', async () => {
     mockGet({
       accounts: [account, { ...account, id: ACCOUNT_SAVINGS, name: 'Savings' }],

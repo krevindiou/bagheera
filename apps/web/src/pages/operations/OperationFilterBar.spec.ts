@@ -10,10 +10,10 @@ const categories: Category[] = [
   { id: 'c2', parentId: null, type: 'credit', name: 'Salary' },
 ];
 
-function mountBar(criteria?: SearchCriteria) {
+function mountBar(criteria?: SearchCriteria, disabled = false) {
   const wrapper = mount(OperationFilterBar, {
     ...withGlobalPlugins(),
-    props: { criteria, categories, paymentMethods: [] },
+    props: { criteria, categories, paymentMethods: [], disabled },
   });
   useSessionStore().setMember({ email: 'm@example.com', locale: 'en', timeZone: 'UTC' });
   return wrapper;
@@ -130,6 +130,11 @@ describe('OperationFilterBar', () => {
     expect(period.find('option[value="custom"]').text()).toBe('Chosen dates');
     await wrapper.get('#filter-text').trigger('keydown', { key: 'Enter' });
     expect(wrapper.emitted('apply')).toBeUndefined();
+  });
+
+  it('takes no change while disabled, as while an account loads', () => {
+    const wrapper = mountBar({ reconciled: false }, true);
+    expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined();
   });
 
   it('opens the full search from "More filters"', async () => {

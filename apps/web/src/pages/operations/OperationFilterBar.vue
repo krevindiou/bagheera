@@ -24,6 +24,9 @@ const props = defineProps<{
   criteria?: SearchCriteria;
   categories: Category[];
   paymentMethods: PaymentMethod[];
+  // While the account's list first loads: a change then would be merged
+  // onto nothing and replace the search the server remembers for it.
+  disabled?: boolean;
 }>();
 const emit = defineEmits<{ apply: [SearchCriteria]; clear: []; more: [] }>();
 
@@ -108,7 +111,7 @@ function removeChip(key: ChipKey) {
 
 <template>
   <section class="filter-bar" :aria-label="$t('operations.filters.label')">
-    <div class="filter-fields">
+    <fieldset class="filter-fields" :disabled="disabled">
       <div class="filter-text">
         <AppIcon name="search" :size="16" class="filter-text-icon" />
         <input
@@ -164,7 +167,7 @@ function removeChip(key: ChipKey) {
       >
         {{ $t('operations.filters.more') }}
       </button>
-    </div>
+    </fieldset>
 
     <ul v-if="chips.length > 0" class="filter-chips" :aria-label="$t('operations.filters.applied')">
       <li v-for="chip in chips" :key="chip.key">
@@ -198,6 +201,10 @@ function removeChip(key: ChipKey) {
   margin-bottom: var(--space-4);
 }
 .filter-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
