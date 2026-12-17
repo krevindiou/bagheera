@@ -47,10 +47,18 @@ describe('AccountCard', () => {
   });
 
   it('leaves the change out with a single month', () => {
-    expect(mountCard({ history: [m(150)] }).find('.account-change').exists()).toBe(false);
+    expect(
+      mountCard({ history: [m(150)] })
+        .find('.account-change')
+        .exists(),
+    ).toBe(false);
   });
 
   it('writes a negative balance with a true minus', () => {
-    expect(mountCard({ balance: m(-20) }).get('.account-balance').text()).toBe('−€20.00');
+    expect(
+      mountCard({ balance: m(-20) })
+        .get('.account-balance')
+        .text(),
+    ).toBe('−€20.00');
   });
 });

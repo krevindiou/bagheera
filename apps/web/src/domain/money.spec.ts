@@ -281,4 +281,3 @@ describe('formatBalance', () => {
     expect(formatBalance(1_200_000, 'EUR')).toBe('€120.00');
   });
 });
-

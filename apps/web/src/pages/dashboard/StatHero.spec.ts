@@ -41,9 +41,11 @@ describe('StatHero', () => {
     const change = mountHero({ change: m(100) }).get('.hero-change');
     expect(change.text()).toBe('+€100.00 over 12 months');
     expect(change.classes()).toContain('is-up');
-    expect(mountHero({ change: m(-5), range: 'all' }).get('.hero-change').text()).toBe(
-      '−€5.00 since the start',
-    );
+    expect(
+      mountHero({ change: m(-5), range: 'all' })
+        .get('.hero-change')
+        .text(),
+    ).toBe('−€5.00 since the start');
   });
 
   it('leaves the change out when it is unknown', () => {

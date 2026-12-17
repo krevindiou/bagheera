@@ -14,11 +14,7 @@ import {
   type SynthesisChartRange,
 } from '../../components/synthesisChartRange';
 import { useCurrencyColors, useMainCurrency } from '../../composables/useCurrencyColors';
-import {
-  formatDisplayMoney,
-  toDisplayBounds,
-  toDisplayPoints,
-} from '../../domain/money';
+import { formatDisplayMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';

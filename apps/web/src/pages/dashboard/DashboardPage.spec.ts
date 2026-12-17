@@ -208,7 +208,12 @@ describe('DashboardPage', () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         totalBalances: [
-          { currency: 'USD', amount: m(100), reconciledAmount: m(90), includesClosedAccounts: false },
+          {
+            currency: 'USD',
+            amount: m(100),
+            reconciledAmount: m(90),
+            includesClosedAccounts: false,
+          },
         ],
         lastBiggestIncome: {
           amount: m(2500),
@@ -321,7 +326,9 @@ describe('DashboardPage', () => {
     await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
     await flushPromises();
 
-    expect(wrapper.findComponent(SynthesisChart).props('label')).toMatch(/^Balance trend, 24 months\. /);
+    expect(wrapper.findComponent(SynthesisChart).props('label')).toMatch(
+      /^Balance trend, 24 months\. /,
+    );
   });
 
   it('defaults the chart range to 12 months and refetches with the chosen range on change', async () => {
@@ -421,7 +428,11 @@ describe('DashboardPage', () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         accountsOverview: [
-          { id: 'b1', name: 'Chase', accounts: [account('a1', 'Checking'), account('a2', 'Joint')] },
+          {
+            id: 'b1',
+            name: 'Chase',
+            accounts: [account('a1', 'Checking'), account('a2', 'Joint')],
+          },
           { id: 'b2', name: 'Empty bank', accounts: [] },
           { id: 'b3', name: 'Ally', accounts: [account('a3', 'Savings')] },
         ],
@@ -430,7 +441,9 @@ describe('DashboardPage', () => {
     const section = wrapper.get('[data-testid="your-accounts"]');
     expect(section.get('h2').text()).toBe('Your accounts');
     const cards = section.findAll('[data-testid="overview-account"]');
-    expect(cards.map((c) => [c.get('.account-bank').text(), c.get('.account-name').text()])).toEqual([
+    expect(
+      cards.map((c) => [c.get('.account-bank').text(), c.get('.account-name').text()]),
+    ).toEqual([
       ['Chase', 'Checking'],
       ['Chase', 'Joint'],
       ['Ally', 'Savings'],
