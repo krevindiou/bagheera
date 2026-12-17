@@ -6,6 +6,9 @@ export default {
     skipToContent: 'Skip to content',
   },
   common: {
+    discardTitle: 'Discard your changes?',
+    discardBody: "What you entered won't be saved.",
+    discard: 'Discard',
     confirmTitle: 'Confirmation',
     ok: 'Ok',
     delete: 'Delete',
