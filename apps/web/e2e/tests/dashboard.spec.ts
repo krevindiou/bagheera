@@ -9,16 +9,18 @@ test.describe('dashboard', () => {
     await expect(page.getByTestId('onboarding-tip')).toContainText(en.dashboard.onboardingNoBank);
   });
 
-  test("reflects the member's real account balance and bank/account names", async ({
+  test("reflects the member's real account balance and links the card to its operations", async ({
     accountWithBank,
   }) => {
-    const { page, currency } = accountWithBank;
+    const { page, currency, accountId } = accountWithBank;
     await page.goto('/en/home');
 
     await expect(page.getByTestId('total-balance')).toContainText(
       formatMoney(10_000_000, currency),
     );
-    // The tile label carries the bank name.
-    await expect(page.getByTestId('overview-account')).toBeVisible();
+    const card = page.getByTestId('overview-account');
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/en/accounts/${accountId}/operations$`));
   });
 });

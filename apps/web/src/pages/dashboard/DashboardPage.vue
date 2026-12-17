@@ -210,18 +210,20 @@ const accountCards = computed(() =>
 
         <section v-if="dashboard.homepageReports.length > 0">
           <h2 class="h6 mb-3">{{ $t('dashboard.reportCharts') }}</h2>
-          <div
-            v-for="entry in dashboard.homepageReports"
-            :key="entry.id"
-            class="panel panel-lg mb-4 p-4"
-            data-testid="homepage-report"
-          >
-            <h3 class="h6 mb-3">{{ entry.title }}</h3>
-            <ReportChart
-              :report="entry"
-              :period-grouping="entry.periodGrouping"
-              :title="entry.title"
-            />
+          <div class="report-grid">
+            <div
+              v-for="entry in dashboard.homepageReports"
+              :key="entry.id"
+              class="panel panel-lg p-4"
+              data-testid="homepage-report"
+            >
+              <h3 class="h6 mb-3">{{ entry.title }}</h3>
+              <ReportChart
+                :report="entry"
+                :period-grouping="entry.periodGrouping"
+                :title="entry.title"
+              />
+            </div>
           </div>
         </section>
       </template>
@@ -238,13 +240,24 @@ const accountCards = computed(() =>
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-5);
-  align-items: stretch;
+  /* The hero keeps its own height when the chart's data table opens. */
+  align-items: start;
 }
 .hero-row--solo {
   grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 899.98px) {
   .hero-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+@media (max-width: 899.98px) {
+  .report-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
