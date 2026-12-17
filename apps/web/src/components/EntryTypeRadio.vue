@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { EntryType } from '@bagheera/reference-data';
 
-// The debit/credit radio pair of the operation, scheduler and search forms.
+// The expense/income switch of the operation, scheduler and search forms:
+// native radios styled as a segmented control.
 // `idPrefix` makes the input ids `<prefix>-debit` / `<prefix>-credit`
 // (/ `<prefix>-any`) and is the radios' shared `name`, so they form one
 // native group: one Tab stop, arrow keys to switch. The checked radio takes
@@ -19,45 +20,75 @@ const type = defineModel<EntryType | undefined>({ required: true });
     <legend :class="legend ? 'form-label' : 'visually-hidden'">
       {{ legend ?? $t('operations.search.type') }}
     </legend>
-    <div v-if="anyLabel" class="form-check form-check-inline">
+    <div class="segmented">
+    <template v-if="anyLabel">
       <input
         :id="`${idPrefix}-any`"
         v-model="type"
         v-autofocus="type === undefined"
         :name="idPrefix"
-        class="form-check-input"
+        class="segmented-input"
         type="radio"
         :value="undefined"
       />
-      <label class="form-check-label" :for="`${idPrefix}-any`">{{ anyLabel }}</label>
-    </div>
-    <div class="form-check form-check-inline">
+      <label :for="`${idPrefix}-any`">{{ anyLabel }}</label>
+    </template>
       <input
         :id="`${idPrefix}-debit`"
         v-model="type"
         v-autofocus="type === 'debit'"
         :name="idPrefix"
-        class="form-check-input"
+        class="segmented-input"
         type="radio"
         value="debit"
       />
-      <label class="form-check-label" :for="`${idPrefix}-debit`">{{
-        $t('operations.debit')
-      }}</label>
-    </div>
-    <div class="form-check form-check-inline">
+      <label :for="`${idPrefix}-debit`">{{ $t('operations.expense') }}</label>
       <input
         :id="`${idPrefix}-credit`"
         v-model="type"
         v-autofocus="type === 'credit'"
         :name="idPrefix"
-        class="form-check-input"
+        class="segmented-input"
         type="radio"
         value="credit"
       />
-      <label class="form-check-label" :for="`${idPrefix}-credit`">{{
-        $t('operations.credit')
-      }}</label>
+      <label :for="`${idPrefix}-credit`">{{ $t('operations.income') }}</label>
     </div>
   </fieldset>
 </template>
+
+<style scoped>
+.segmented {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  background: var(--surface-sunk);
+  border-radius: var(--radius-pill);
+}
+/* Visually hidden, still focusable: the label is the visible segment. */
+.segmented-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.segmented label {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+.segmented-input:checked + label {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
+}
+.segmented-input:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+</style>

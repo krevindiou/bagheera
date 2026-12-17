@@ -168,6 +168,8 @@ export default {
     editTitle: "Modifier l'opération",
     addOperation: 'Nouvelle opération',
     debit: 'Débit',
+    expense: 'Dépense',
+    income: 'Revenu',
     credit: 'Crédit',
     thirdParty: 'Tiers',
     amount: 'Montant',

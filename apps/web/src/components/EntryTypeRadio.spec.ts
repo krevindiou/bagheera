@@ -13,13 +13,21 @@ function mountRadio(props: { modelValue?: EntryType; legend?: string; anyLabel?:
 }
 
 describe('EntryTypeRadio', () => {
-  it('renders debit and credit radios with prefixed ids and their labels', () => {
+  it('renders a segmented switch: one native radio group', () => {
+    const wrapper = mountRadio();
+    expect(wrapper.find('.segmented').exists()).toBe(true);
+    const names = wrapper.findAll('input[type="radio"]').map((r) => r.attributes('name'));
+    expect(new Set(names)).toEqual(new Set(['x-type']));
+    wrapper.unmount();
+  });
+
+  it('renders expense and income radios with prefixed ids and their labels', () => {
     const wrapper = mountRadio();
 
     expect(wrapper.get('#x-type-debit').attributes('value')).toBe('debit');
     expect(wrapper.get('#x-type-credit').attributes('value')).toBe('credit');
-    expect(wrapper.get('label[for="x-type-debit"]').text()).toBe('Debit');
-    expect(wrapper.get('label[for="x-type-credit"]').text()).toBe('Credit');
+    expect(wrapper.get('label[for="x-type-debit"]').text()).toBe('Expense');
+    expect(wrapper.get('label[for="x-type-credit"]').text()).toBe('Income');
     wrapper.unmount();
   });
 

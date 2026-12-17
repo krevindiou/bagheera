@@ -164,6 +164,8 @@ export default {
     editTitle: 'Edit operation',
     addOperation: 'New operation',
     debit: 'Debit',
+    expense: 'Expense',
+    income: 'Income',
     credit: 'Credit',
     thirdParty: 'Third party',
     amount: 'Amount',

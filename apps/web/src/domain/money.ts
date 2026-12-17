@@ -142,6 +142,23 @@ function decimalSeparator(locale: string): string {
   return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')!.value;
 }
 
+// The amount field's text as its form value: a number once it reads as one
+// in the app's locale ("12,50" in French → 12.5), else the text as typed,
+// for validation to reject; '' when empty.
+export function parseAmountInput(text: string): number | string {
+  if (text.trim() === '') return '';
+  const cleaned = sanitizeAmount(text, currentLocale());
+  return cleaned === undefined ? text : Number(cleaned);
+}
+
+// A form value back as the amount field's text, in the locale's decimal
+// separator (12.5 → "12,5" in French).
+export function formatAmountInput(value: number | string | undefined): string {
+  if (value === undefined || value === '') return '';
+  if (typeof value === 'string') return value;
+  return String(value).replace('.', decimalSeparator(currentLocale()));
+}
+
 // A pasted amount ("€ 1 234,56", "1,234.56", "1'234.50", "-12 EUR") as a
 // plain decimal string ("1234.56"), or undefined when the text holds no
 // single number (none, several such as a date, or a malformed grouping).
