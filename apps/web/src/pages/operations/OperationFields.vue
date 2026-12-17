@@ -20,7 +20,8 @@ import type { Account, Bank } from '../accounts/accounts.types';
 import { referenceName } from '../../i18n/referenceNames';
 import AccountOptions from '../../components/AccountOptions.vue';
 import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
-import { valueDateRange } from '../../domain/money';
+import { today, valueDateRange } from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
 import {
   TRANSFER_PAYMENT_METHOD_IDS,
   type Category,
@@ -28,8 +29,10 @@ import {
 } from '../../domain/referenceData';
 
 // The fields operations and schedulers share, bound by name to the parent's
-// `useForm` (by injection). `idPrefix` builds the input ids; slots
-// `after-value-date` and `end` add form-specific fields.
+// `useForm` (by injection), in the spec's order: type, amount, third party,
+// date, category, payment method; notes, reconciled and the `end` slot sit
+// behind "Add a note, tags". `idPrefix` builds the input ids; slots
+// `after-value-date`, `account` and `end` add form-specific fields.
 const props = defineProps<{
   idPrefix: string;
   accountId: string;
@@ -113,25 +116,51 @@ const amountErrorKey = computed(() => {
 });
 
 const amountInput = ref<InstanceType<typeof MoneyInput> | null>(null);
-const thirdPartyInput = ref<HTMLInputElement | null>(null);
+const valueDateInput = ref<HTMLInputElement | null>(null);
 // For "Save & add another", which starts the next entry here.
-defineExpose({ focus: () => thirdPartyInput.value?.focus() });
+defineExpose({ focus: () => amountInput.value?.focus() });
+
+// "Today" / "Yesterday", in the member's time zone.
+const session = useSessionStore();
+function setValueDate(daysAgo: number) {
+  const date = new Date(`${today(session.member?.timeZone)}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - daysAgo);
+  valueDate.value = date.toISOString().slice(0, 10);
+}
+
+// Open from the start when one of the fields behind it is already set.
+const moreOpen = ref(!!notes.value || !!reconciled.value);
 const { suggestions } = useThirdPartyAutocomplete(thirdParty, type, (matchedCategoryId) => {
   categoryId.value = matchedCategoryId;
 });
 
 // "change" fires on picking a datalist suggestion (unlike "input"): move
-// on to the amount.
+// on to the date.
 function onThirdPartyChange() {
   const isSuggestion = suggestions.value.some((s) => s.thirdParty === thirdParty.value);
   if (isSuggestion) {
-    void nextTick(() => amountInput.value?.focus());
+    void nextTick(() => valueDateInput.value?.focus());
   }
 }
 </script>
 
 <template>
   <EntryTypeRadio v-model="type" :id-prefix="`${idPrefix}-type`" />
+
+  <FormField
+    :label="$t('operations.amount')"
+    :for="`${idPrefix}-amount`"
+    :error="amountError && $t(amountErrorKey)"
+  >
+    <MoneyInput
+      :id="`${idPrefix}-amount`"
+      ref="amountInput"
+      v-model="amount"
+      :symbol="amountCurrencySymbol"
+      :invalid="!!amountError"
+      large
+    />
+  </FormField>
 
   <FormField
     class="position-relative"
@@ -161,18 +190,33 @@ function onThirdPartyChange() {
   </FormField>
 
   <FormField
-    :label="$t('operations.amount')"
-    :for="`${idPrefix}-amount`"
-    :error="amountError && $t(amountErrorKey)"
+    :label="valueDateLabel"
+    :for="`${idPrefix}-value-date`"
+    :error="valueDateError && $t('operations.validation.valueDate', valueDateRange())"
+    :hint="valueDateHint"
   >
-    <MoneyInput
-      :id="`${idPrefix}-amount`"
-      ref="amountInput"
-      v-model="amount"
-      :symbol="amountCurrencySymbol"
-      :invalid="!!amountError"
+    <input
+      :id="`${idPrefix}-value-date`"
+      ref="valueDateInput"
+      v-model="valueDate"
+      type="date"
+      :min="MIN_VALUE_DATE"
+      :max="MAX_VALUE_DATE"
+      :lang="locale"
+      class="form-control"
+      :class="{ 'is-invalid': valueDateError }"
     />
+    <div class="date-shortcuts">
+      <button type="button" class="date-shortcut" @click="setValueDate(0)">
+        {{ $t('operations.today') }}
+      </button>
+      <button type="button" class="date-shortcut" @click="setValueDate(1)">
+        {{ $t('operations.yesterday') }}
+      </button>
+    </div>
   </FormField>
+
+  <slot name="after-value-date" />
 
   <FormField :label="$t('operations.category')" :for="`${idPrefix}-category`">
     <CategorySelect
@@ -215,46 +259,62 @@ function onThirdPartyChange() {
     </select>
   </FormField>
 
-  <FormField
-    :label="valueDateLabel"
-    :for="`${idPrefix}-value-date`"
-    :error="valueDateError && $t('operations.validation.valueDate', valueDateRange())"
-    :hint="valueDateHint"
+  <slot name="account" />
+
+  <button
+    v-if="!moreOpen"
+    type="button"
+    class="more-fields"
+    :aria-expanded="moreOpen"
+    data-testid="more-fields"
+    @click="moreOpen = true"
   >
-    <input
-      :id="`${idPrefix}-value-date`"
-      v-model="valueDate"
-      type="date"
-      :min="MIN_VALUE_DATE"
-      :max="MAX_VALUE_DATE"
-      :lang="locale"
-      class="form-control"
-      :class="{ 'is-invalid': valueDateError }"
-    />
-  </FormField>
+    + {{ $t('operations.moreFields') }}
+  </button>
+  <div v-show="moreOpen">
+    <FormField :label="$t('operations.notes')" :for="`${idPrefix}-notes`">
+      <textarea :id="`${idPrefix}-notes`" v-model="notes" class="form-control"></textarea>
+    </FormField>
 
-  <slot name="after-value-date" />
+    <div class="mb-3 form-check">
+      <input
+        :id="`${idPrefix}-reconciled`"
+        v-model="reconciled"
+        type="checkbox"
+        class="form-check-input"
+      />
+      <label class="form-check-label" :for="`${idPrefix}-reconciled`">{{
+        $t('operations.reconciled')
+      }}</label>
+    </div>
 
-  <FormField :label="$t('operations.notes')" :for="`${idPrefix}-notes`">
-    <textarea :id="`${idPrefix}-notes`" v-model="notes" class="form-control"></textarea>
-  </FormField>
-
-  <div class="mb-3 form-check">
-    <input
-      :id="`${idPrefix}-reconciled`"
-      v-model="reconciled"
-      type="checkbox"
-      class="form-check-input"
-    />
-    <label class="form-check-label" :for="`${idPrefix}-reconciled`">{{
-      $t('operations.reconciled')
-    }}</label>
+    <slot name="end" />
   </div>
-
-  <slot name="end" />
 </template>
 
 <style scoped>
+.date-shortcuts {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.date-shortcut,
+.more-fields {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.more-fields {
+  margin-bottom: var(--space-3);
+  background: none;
+  padding: 0;
+}
 .transfer-accent {
   border-left: 2px solid var(--border-strong);
   padding-left: 12px;

@@ -2,11 +2,12 @@
 import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { useField, useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AccountOptions from '../../components/AccountOptions.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import FormField from '../../components/FormField.vue';
 import TagsInput from '../../components/TagsInput.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
@@ -14,6 +15,7 @@ import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import { useSessionStore } from '../../stores/session.store';
 import type { Account, Bank } from '../accounts/accounts.types';
+import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
 import { deleteConfirmKey } from './deleteConfirm';
 import { entryFormValues, entryRequestFields } from './entryForm';
 import OperationFields from './OperationFields.vue';
@@ -26,7 +28,9 @@ import type { Category, Operation, PaymentMethod } from '../../domain/referenceD
 
 const props = withDefaults(
   defineProps<{
-    accountId: string;
+    // The account to save on; with `selectableAccounts`, only the default
+    // choice of the account select a new operation shows.
+    accountId?: string;
     categories: Category[];
     paymentMethods: PaymentMethod[];
     accounts: Account[];
@@ -34,10 +38,44 @@ const props = withDefaults(
     operation?: Operation | null;
     // The member's known tags, suggested while typing one.
     tagSuggestions?: string[];
+    // Creation only: the accounts the member may pick from (the global
+    // "New operation"); none keeps the form on `accountId`.
+    selectableAccounts?: Account[];
   }>(),
-  { banks: () => [], operation: null, tagSuggestions: () => [] },
+  {
+    accountId: undefined,
+    banks: () => [],
+    operation: null,
+    tagSuggestions: () => [],
+    selectableAccounts: undefined,
+  },
 );
-const emit = defineEmits<{ saved: []; savedAndNew: []; deleted: []; cancel: [] }>();
+// saved / savedAndNew carry the account saved on.
+const emit = defineEmits<{
+  saved: [accountId: string];
+  savedAndNew: [accountId: string];
+  deleted: [];
+  cancel: [];
+}>();
+
+const accountChoices = computed(() =>
+  props.operation ? undefined : props.selectableAccounts,
+);
+const chosenAccountId = ref(
+  accountChoices.value?.some((a) => a.id === props.accountId)
+    ? props.accountId!
+    : (accountChoices.value?.[0]?.id ?? ''),
+);
+// The account the form saves on.
+const formAccountId = computed(() =>
+  accountChoices.value ? chosenAccountId.value : (props.accountId ?? ''),
+);
+const accountGroups = computed(() =>
+  groupAccountsByBank(accountChoices.value ?? [], props.banks).map(({ bank, accounts }) => ({
+    label: bank,
+    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, props.banks) })),
+  })),
+);
 
 const { push: toast } = useToast();
 const { confirm } = useConfirm();
@@ -54,7 +92,7 @@ function formValues(operation: Operation | null): TaggedOperationFormValues {
   };
 }
 
-const { handleSubmit, isSubmitting, resetForm } = useForm<
+const { handleSubmit, isSubmitting, resetForm, meta } = useForm<
   TaggedOperationFormValues,
   TaggedOperationForm
 >({
@@ -64,7 +102,7 @@ const { handleSubmit, isSubmitting, resetForm } = useForm<
 const { value: tags } = useField<string[]>('tags');
 
 async function submitForm(submitted: TaggedOperationForm): Promise<boolean> {
-  const body = { ...entryRequestFields(props.accountId, submitted), tags: submitted.tags };
+  const body = { ...entryRequestFields(formAccountId.value, submitted), tags: submitted.tags };
 
   const { error, response } = props.operation
     ? await apiClient.PATCH('/operations/{id}', {
@@ -84,16 +122,16 @@ async function submitForm(submitted: TaggedOperationForm): Promise<boolean> {
 
 const onSubmit = handleSubmit(async (submitted) => {
   if (await submitForm(submitted)) {
-    emit('saved');
+    emit('saved', formAccountId.value);
   }
 }, focusFirstInvalid);
 
 // Creation form only: saves and immediately returns to a fresh creation
-// form for the same account, instead of closing, focused on its first field.
+// form for the same account, instead of closing, focused on the amount.
 const onSubmitAndNew = handleSubmit(async (submitted) => {
   if (await submitForm(submitted)) {
     resetForm({ values: formValues(null) });
-    emit('savedAndNew');
+    emit('savedAndNew', formAccountId.value);
     await nextTick();
     fields.value?.focus();
   }
@@ -129,8 +167,9 @@ async function onDelete() {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
     :title="$t(props.operation ? 'operations.editTitle' : 'operations.createTitle')"
+    :dirty="meta.dirty"
     novalidate
     @submit="onSubmit"
     @close="emit('cancel')"
@@ -138,7 +177,7 @@ async function onDelete() {
     <OperationFields
       ref="fields"
       id-prefix="operation"
-      :account-id="accountId"
+      :account-id="formAccountId"
       :categories="categories"
       :payment-methods="paymentMethods"
       :accounts="accounts"
@@ -146,6 +185,13 @@ async function onDelete() {
       :stored-transfer-account-id="operation?.transferAccountId"
       :value-date-label="$t('operations.valueDate')"
     >
+      <template v-if="accountChoices" #account>
+        <FormField :label="$t('operations.account')" for="operation-account">
+          <select id="operation-account" v-model="chosenAccountId" class="form-select">
+            <AccountOptions :groups="accountGroups" />
+          </select>
+        </FormField>
+      </template>
       <template #end>
         <FormField
           :label="$t('operations.tags')"
@@ -180,5 +226,5 @@ async function onDelete() {
         {{ $t('common.delete') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>
