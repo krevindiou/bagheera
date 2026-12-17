@@ -14,8 +14,9 @@ const title = useCurrentPageTitle();
 <template>
   <header class="top-bar">
     <div class="top-bar-inner">
-      <router-link :to="{ name: 'home' }" class="brand">
-        <span class="logo-mark">B</span>
+      <!-- Named by aria-label: the wordmark is hidden on a phone. -->
+      <router-link :to="{ name: 'home' }" class="brand" :aria-label="t('app.brand')">
+        <span class="logo-mark" aria-hidden="true">B</span>
         <span class="brand-name">{{ t('app.brand') }}</span>
       </router-link>
 
