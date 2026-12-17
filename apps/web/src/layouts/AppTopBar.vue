@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import AccountMenu from '../components/AccountMenu.vue';
+import { useCurrentPageTitle } from '../composables/useDocumentTitle';
+import { useNavItems } from './useNavItems';
+
+// Desktop: brand, destinations, avatar. Below 720px the destinations move to
+// AppTabBar and the page title takes their place.
+const { t } = useI18n();
+const items = useNavItems();
+const title = useCurrentPageTitle();
+</script>
+
+<template>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <router-link :to="{ name: 'home' }" class="brand">
+        <span class="logo-mark">B</span>
+        <span class="brand-name">{{ t('app.brand') }}</span>
+      </router-link>
+
+      <nav class="top-nav" :aria-label="t('nav.label')">
+        <!-- custom: aria-current follows `active` (Accounts stays current on
+             an account's pages), not the router's exact match. -->
+        <router-link
+          v-for="item in items"
+          :key="item.key"
+          v-slot="{ href, navigate }"
+          :to="item.to"
+          custom
+        >
+          <a
+            :href="href"
+            class="top-nav-item"
+            :class="{ active: item.active }"
+            :aria-current="item.active ? 'page' : undefined"
+            @click="navigate"
+          >
+            {{ item.label }}
+          </a>
+        </router-link>
+      </nav>
+
+      <!-- The page's own h1 names it for assistive tech; this repeats it for
+           the eye on a phone. -->
+      <span class="top-bar-title" aria-hidden="true">{{ title }}</span>
+
+      <AccountMenu class="top-bar-account" />
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.top-bar-inner {
+  max-width: calc(var(--width-work) + 2 * var(--content-gutter));
+  margin: 0 auto;
+  padding: 0 var(--content-gutter);
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  flex: none;
+}
+.brand-name {
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.top-nav {
+  display: flex;
+  gap: var(--space-1);
+}
+.top-nav-item {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.top-nav-item:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+.top-nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.top-bar-title {
+  display: none;
+}
+.top-bar-account {
+  margin-left: auto;
+  position: relative;
+}
+
+@media (max-width: 719.98px) {
+  .top-bar-inner {
+    height: 56px;
+    gap: var(--space-3);
+  }
+  .brand-name,
+  .top-nav {
+    display: none;
+  }
+  .top-bar-title {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+</style>

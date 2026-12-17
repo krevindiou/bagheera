@@ -3,8 +3,8 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 
 // The bar pinned to the bottom of the content area, for the actions of a list
 // selection or of a multi-step page. Fixed rather than an in-flow row — a row
-// toggling in/out pushed the page by its own height. Spans the content area
-// only, so the sidebar's account menu stays reachable; the inner row follows
+// toggling in/out pushed the page by its own height. Sits above the phone tab
+// bar (--tab-bar-height); the inner row follows
 // the page's content column (see the variables on BaseLayout's .app-shell) so
 // its content lines up with the table edges. Attributes land on the bar.
 
@@ -42,9 +42,9 @@ onBeforeUnmount(stopPublishingHeight);
 <style scoped>
 .bottom-bar {
   position: fixed;
-  left: var(--sidebar-width, 0px);
+  left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--tab-bar-height, 0px);
   z-index: 1040;
   background: var(--surface);
   border-top: 1px solid var(--border);

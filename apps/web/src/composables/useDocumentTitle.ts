@@ -1,5 +1,5 @@
-import { onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue';
-import type { Router } from 'vue-router';
+import { computed, onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { useRoute, type Router } from 'vue-router';
 import { i18n } from '../i18n';
 
 // Set by the current page when it knows something more specific than its
@@ -59,3 +59,19 @@ export function usePageTitle(title: ComputedRef<string | null>): void {
     }
   });
 }
+
+/**
+ * The current page's title as `document.title` shows it before
+ * " · Bagheera": the page's override, else the route's title, else null.
+ */
+export function useCurrentPageTitle(): ComputedRef<string | null> {
+  const route = useRoute();
+  return computed(() => {
+    if (override.value) return override.value;
+    const titleKey = route.meta.titleKey;
+    // Read so a language switch recomputes the title.
+    void i18n.global.locale.value;
+    return titleKey ? i18n.global.t(titleKey) : null;
+  });
+}
+

@@ -282,14 +282,19 @@ describe('router document title', () => {
 });
 
 describe('router wide pages', () => {
-  it('asks for the wide layout on the pages built around a table, and on no other', () => {
-    const wide = router
+  it('asks for the reading width on the settings pages, and on no other', () => {
+    const reading = router
       .getRoutes()
-      .filter((route) => route.meta.wide)
+      .filter((route) => route.meta.width === 'reading')
       .map((route) => route.name)
       .sort();
 
-    expect(wide).toEqual(['operations', 'operations-import', 'schedulers']);
+    expect(reading).toEqual([
+      'settings-label-corrections',
+      'settings-passkeys',
+      'settings-profile',
+      'settings-sessions',
+    ]);
   });
 });
 

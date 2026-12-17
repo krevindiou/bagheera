@@ -594,3 +594,18 @@ button:focus-visible,
   flex: none;
   color: var(--on-accent);
 }
+
+/* Pages that grow a scrollbar don't shift sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* The phone tab bar's height, read by everything pinned to the bottom
+   (BottomBar, toasts, the content's bottom padding). Root-level so the toast
+   stack, mounted outside the shell, sees it too; only while the bar exists. */
+@media (max-width: 719.98px) {
+  :root:has(.tab-bar) {
+    --tab-bar-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
