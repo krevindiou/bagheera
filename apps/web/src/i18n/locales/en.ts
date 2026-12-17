@@ -164,7 +164,6 @@ export default {
     title: 'Operations',
     createTitle: 'New operation',
     editTitle: 'Edit operation',
-    addOperation: 'New operation',
     debit: 'Debit',
     expense: 'Expense',
     today: 'Today',

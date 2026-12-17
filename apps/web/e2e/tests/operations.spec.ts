@@ -14,9 +14,7 @@ test.describe('operations CRUD', () => {
     accountWithBank,
   }) => {
     const { page } = accountWithBank;
-    await page
-      .getByRole('main')
-      .getByRole('button', { name: en.operations.addOperation, exact: true })
+    await page.getByTestId('new-operation')
       .click();
 
     const paymentMethodSelect = page.getByLabel(en.operations.paymentMethod, { exact: true });
@@ -41,9 +39,7 @@ test.describe('operations CRUD', () => {
   test('create, edit, then batch-delete a manual operation', async ({ accountWithBank }) => {
     const { page, currency } = accountWithBank;
 
-    await page
-      .getByRole('main')
-      .getByRole('button', { name: en.operations.addOperation, exact: true })
+    await page.getByTestId('new-operation')
       .click();
     await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Grocery Store');
     await page.getByLabel(en.operations.amount, { exact: true }).fill('42.50');
@@ -54,7 +50,7 @@ test.describe('operations CRUD', () => {
     await expect(alertWithText(page, en.operations.saved)).toBeVisible();
 
     const row = page.getByTestId('operation-row').filter({ hasText: 'Grocery Store' });
-    await expect(row).toContainText(`-${formatMoney(425_000, currency)}`);
+    await expect(row).toContainText(`\u2212${formatMoney(425_000, currency)}`);
 
     // The row's Edit button now carries a contextual accessible name (e.g.
     // "Edit Grocery Store"), so match on the action, not the full name.
@@ -62,7 +58,7 @@ test.describe('operations CRUD', () => {
     await page.getByLabel(en.operations.amount, { exact: true }).fill('55');
     await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
     await expect(alertWithText(page, en.operations.saved)).toBeVisible();
-    await expect(row).toContainText(`-${formatMoney(550_000, currency)}`);
+    await expect(row).toContainText(`\u2212${formatMoney(550_000, currency)}`);
 
     await row.locator('input[type="checkbox"]').check();
     await page.getByTestId('batch-delete').click();

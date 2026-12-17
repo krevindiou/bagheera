@@ -8,11 +8,41 @@ test.describe('navigation', () => {
     await page.goto('/en/home');
 
     const nav = page.locator('.top-bar').getByRole('navigation', { name: en.nav.label });
-    const accounts = nav.getByRole('link', { name: en.nav.accounts });
-    await accounts.click();
+    await nav.getByRole('link', { name: en.nav.reports }).click();
+    await expect(page).toHaveURL(/\/en\/reports$/);
+    await expect(nav.getByRole('link', { name: en.nav.reports })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    // No account yet: Operations leads to Accounts, to open one.
+    await nav.getByRole('link', { name: en.nav.operations }).click();
+    await expect(page).toHaveURL(/\/en\/accounts$/);
+  });
+
+  test('opens the last account from Operations', async ({ accountWithBank }) => {
+    const { page, accountId } = accountWithBank;
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/en/accounts/${accountId}/operations`);
+    await page.goto('/en/home');
+
+    const nav = page.locator('.top-bar').getByRole('navigation', { name: en.nav.label });
+    const operations = nav.getByRole('link', { name: en.nav.operations });
+    await operations.click();
+
+    await expect(page).toHaveURL(new RegExp(`/en/accounts/${accountId}/operations$`));
+    await expect(operations).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('reaches Accounts from the avatar menu', async ({ signedInMember }) => {
+    const { page } = signedInMember;
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/en/home');
+
+    await page.getByRole('button', { name: en.home.accountMenu }).click();
+    await page.getByRole('link', { name: en.nav.accounts }).click();
 
     await expect(page).toHaveURL(/\/en\/accounts$/);
-    await expect(accounts).toHaveAttribute('aria-current', 'page');
   });
 
   test('reaches settings from the avatar menu', async ({ signedInMember }) => {
