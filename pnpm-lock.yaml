@@ -375,9 +375,9 @@ importers:
       '@bagheera/reference-data':
         specifier: workspace:*
         version: link:../../packages/reference-data
-      '@fontsource/inter':
-        specifier: ^5.3.0
-        version: 5.3.2
+      '@fontsource-variable/host-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@sentry/vue':
         specifier: ^11.11.0
         version: 11.27.0(vue@3.5.47(typescript@6.0.3))
@@ -820,8 +820,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource/inter@5.3.2':
-    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+  '@fontsource-variable/host-grotesk@5.3.1':
+    resolution: {integrity: sha512-tIMo3xWZ8VIZTXdnD7RGBTb4AuiyGOeoyaMLAbPu1bH1hM4mH9HZTHRv3rvg6HsJ3TTHTpKqdKafV+tmN74GAg==}
 
   '@grpc/grpc-js@1.14.5':
     resolution: {integrity: sha512-7VZM+SVdEcUUqSQeNI3zM8Qs/BhQKZndPo2h5VkYkAM8Iz0wJIa8mKV5ekQGqG8UUsnkQ0NMxIxwkIHYvj0qOw==}
@@ -5422,7 +5422,7 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 1.8.0
 
-  '@fontsource/inter@5.3.2': {}
+  '@fontsource-variable/host-grotesk@5.3.1': {}
 
   '@grpc/grpc-js@1.14.5':
     dependencies:

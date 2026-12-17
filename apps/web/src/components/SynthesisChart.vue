@@ -26,7 +26,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 // Chart.js can't read CSS variables, so the theme's values are repeated
 // here: the app's font, muted ticks/legend and gridlines lighter than
 // --border so data stays in front.
-ChartJS.defaults.font.family = "'Inter', system-ui, sans-serif";
+ChartJS.defaults.font.family = "'Host Grotesk Variable', system-ui, sans-serif";
 ChartJS.defaults.color = '#6f6862'; // --text-faint: ticks/legend text
 ChartJS.defaults.borderColor = '#efece8'; // gridlines
 
