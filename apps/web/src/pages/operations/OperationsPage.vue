@@ -27,19 +27,17 @@ import { useOperationSearch } from '../../composables/useOperationSearch';
 import { useSelection } from '../../composables/useSelection';
 import { accountLabel } from '../../domain/accounts';
 import { formatDate, formatMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
-import { categoryLabel, PAYMENT_METHOD_ID, thirdPartyLabel } from '../../domain/referenceData';
+import { categoryLabel, PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Operation } from '../../domain/referenceData';
 import OperationForm from './OperationForm.vue';
 import BatchActions from './batch.vue';
 import SearchPanel from './search.vue';
 import OperationFilterBar from './OperationFilterBar.vue';
-import IconButton from '../../components/IconButton.vue';
 import PagerNav from '../../components/PagerNav.vue';
 import ListState from '../../components/ListState.vue';
 import AppIcon from '../../components/AppIcon.vue';
-import HoverHint from '../../components/HoverHint.vue';
-import PaymentMethodIcon from '../../components/PaymentMethodIcon.vue';
-import OperationStatusIcons from './OperationStatusIcons.vue';
+import OperationRow from './OperationRow.vue';
+import { groupByDay } from './groupByDay';
 import AccountSummary from './AccountSummary.vue';
 import AccountTabs from '../../components/AccountTabs.vue';
 import { useLastAccount } from '../../composables/useLastAccount';
@@ -146,9 +144,11 @@ async function refreshAccountData() {
   await invalidateAccountData(queryClient, accountId.value);
 }
 
-function amountLabel(operation: Operation): string {
-  const minorUnits = operation.debit ?? operation.credit ?? 0;
-  return formatMoney(minorUnits, currency.value);
+const days = computed(() => groupByDay(list.value.items));
+
+// A day's total: "+" or the true minus, never a bare zero sign.
+function signedMinor(minor: number): string {
+  return `${minor < 0 ? '\u2212' : '+'}${formatMoney(Math.abs(minor), currency.value)}`;
 }
 
 // null both for a non-transfer and for a transfer whose counterpart account
@@ -166,21 +166,6 @@ function transferCounterpartText(operation: Operation): string | null {
   return operation.debit !== null
     ? t('operations.transferTo', { name })
     : t('operations.transferFrom', { name });
-}
-
-// The date disambiguates rows sharing the same third party.
-function selectRowLabel(operation: Operation): string {
-  const name = `${thirdPartyLabel(operation.thirdParty, operation.paymentMethodId)} – ${formatDate(operation.valueDate)}`;
-  return t('common.selectRow', { name });
-}
-
-// Names the row's Edit button for its own operation, so a screen reader
-// doesn't hear a run of identical "Edit" buttons.
-function operationActionLabel(action: string, operation: Operation): string {
-  return t('common.actionOn', {
-    action,
-    name: thirdPartyLabel(operation.thirdParty, operation.paymentMethodId),
-  });
 }
 
 function startCreate() {
@@ -323,130 +308,44 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :empty-text="hasActiveSearch ? $t('operations.emptySearch') : $t('operations.empty')"
         error-testid="operations-error"
       >
-        <div class="table-responsive">
-          <table class="table" data-testid="operations-table">
-            <thead>
-              <tr>
-                <th v-if="isFullyActive">
-                  <input
-                    type="checkbox"
-                    :aria-label="$t('common.selectAllOnPage')"
-                    :checked="headerSelectState.checked"
-                    :indeterminate="headerSelectState.indeterminate"
-                    :disabled="selectableIds.length === 0"
-                    @change="toggleAll(selectableIds)"
-                  />
-                </th>
-                <th class="d-none d-md-table-cell"></th>
-                <th>{{ $t('operations.thirdParty') }}</th>
-                <th class="text-end">{{ $t('operations.amount') }}</th>
-                <th class="d-none d-md-table-cell">{{ $t('operations.paymentMethod') }}</th>
-                <th class="d-none d-md-table-cell">{{ $t('operations.category') }}</th>
-                <th class="d-none d-md-table-cell text-nowrap">{{ $t('operations.valueDate') }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="operation in list.items"
+        <div class="operations-list" :class="{ 'is-selecting': selectedIds.size > 0 }" data-testid="operations-list">
+          <label v-if="isFullyActive" class="select-all">
+            <input
+              type="checkbox"
+              data-testid="select-all"
+              :aria-label="$t('common.selectAllOnPage')"
+              :checked="headerSelectState.checked"
+              :indeterminate="headerSelectState.indeterminate"
+              :disabled="selectableIds.length === 0"
+              @change="toggleAll(selectableIds)"
+            />
+          </label>
+          <section v-for="day in days" :key="day.date" class="day-group" data-testid="day-group">
+            <h2 class="day-head">
+              <span class="day-date">{{ formatDate(day.date) }}</span>
+              <span class="day-total" :title="$t('operations.dayTotal')">{{
+                signedMinor(day.total)
+              }}</span>
+            </h2>
+            <ul class="day-rows">
+              <OperationRow
+                v-for="operation in day.items"
                 :key="operation.id"
-                data-testid="operation-row"
-                :class="{ 'table-active': selectedIds.has(operation.id) }"
-                :style="isEditable(operation) ? 'cursor: pointer' : undefined"
-                @click="isEditable(operation) && startEdit(operation)"
-              >
-                <td v-if="isFullyActive" @click.stop>
-                  <input
-                    v-if="isEditable(operation)"
-                    type="checkbox"
-                    :aria-label="selectRowLabel(operation)"
-                    :checked="selectedIds.has(operation.id)"
-                    @change="toggleSelected(operation.id)"
-                  />
-                </td>
-                <td class="d-none d-md-table-cell">
-                  <OperationStatusIcons
-                    :reconciled="operation.reconciled"
-                    :generated="!!operation.schedulerId"
-                  />
-                </td>
-                <td>
-                  {{ thirdPartyLabel(operation.thirdParty, operation.paymentMethodId) }}
-                  <span class="d-md-none">
-                    <OperationStatusIcons
-                      :reconciled="operation.reconciled"
-                      :generated="!!operation.schedulerId"
-                    />
-                  </span>
-                  <div class="d-md-none text-muted small text-nowrap">
-                    {{ formatDate(operation.valueDate) }}
-                  </div>
-                  <ul
-                    v-if="operation.tags.length"
-                    class="list-inline mb-0"
-                    data-testid="operation-tags"
-                  >
-                    <li
-                      v-for="tag in operation.tags"
-                      :key="tag"
-                      class="list-inline-item pill pill-tag"
-                    >
-                      {{ tag }}
-                    </li>
-                  </ul>
-                  <!-- Under the label only where the Payment method column is
-                       hidden; from md up the counterpart is that column's hint. -->
-                  <div
-                    v-if="transferCounterpartText(operation)"
-                    class="d-md-none text-muted small"
-                    data-testid="transfer-counterpart"
-                  >
-                    {{ transferCounterpartText(operation) }}
-                  </div>
-                </td>
-                <td
-                  class="text-end amount text-nowrap"
-                  :class="{ 'text-success': operation.debit === null }"
-                >
-                  {{ operation.debit !== null ? '-' : '+' }}{{ amountLabel(operation) }}
-                </td>
-                <td class="d-none d-md-table-cell text-nowrap">
-                  <HoverHint
-                    v-if="transferCounterpartText(operation)"
-                    :text="transferCounterpartText(operation)!"
-                    data-testid="transfer-hint"
-                  >
-                    <PaymentMethodIcon
-                      :id="operation.paymentMethodId"
-                      :payment-methods="paymentMethods"
-                      show-name
-                    />
-                  </HoverHint>
-                  <PaymentMethodIcon
-                    v-else
-                    :id="operation.paymentMethodId"
-                    :payment-methods="paymentMethods"
-                    show-name
-                  />
-                </td>
-                <td class="d-none d-md-table-cell">
-                  {{ operation.categoryId ? categoryNames.get(operation.categoryId) : '' }}
-                </td>
-                <td class="d-none d-md-table-cell text-nowrap">
-                  {{ formatDate(operation.valueDate) }}
-                </td>
-                <td @click.stop>
-                  <IconButton
-                    v-if="isEditable(operation)"
-                    icon="edit"
-                    :label="$t('operations.edit')"
-                    :aria-label="operationActionLabel($t('operations.edit'), operation)"
-                    @click="startEdit(operation)"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                :operation="operation"
+                :category-name="
+                  operation.categoryId ? categoryNames.get(operation.categoryId) : undefined
+                "
+                :payment-methods="paymentMethods"
+                :transfer-text="transferCounterpartText(operation)"
+                :currency="currency"
+                :editable="isEditable(operation)"
+                :selectable="isFullyActive && isEditable(operation)"
+                :selected="selectedIds.has(operation.id)"
+                @edit="startEdit(operation)"
+                @toggle="toggleSelected(operation.id)"
+              />
+            </ul>
+          </section>
         </div>
 
         <PagerNav
@@ -503,5 +402,40 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
   .account-overview-split {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.select-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 36px;
+}
+.select-all input {
+  width: 18px;
+  height: 18px;
+}
+.day-group + .day-group {
+  margin-top: var(--space-4);
+}
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4) 0 44px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.day-total {
+  font-variant-numeric: tabular-nums;
+}
+.day-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 </style>
