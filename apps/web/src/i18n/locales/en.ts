@@ -27,6 +27,11 @@ export default {
       pageSize: 'Per page',
     },
   },
+  chart: {
+    seriesSummary: '{label}: {start} ({startPeriod}) to {end} ({endPeriod}), low {low}, high {high}',
+    showData: 'Show data',
+    period: 'Period',
+  },
   chartRange: {
     label: 'Range',
     months12: '12 months',
