@@ -180,6 +180,30 @@ describe('DashboardPage', () => {
     expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
   });
 
+  it('has no change to show when the chart has no series for the headline currency', async () => {
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        totalBalances: [
+          { currency: 'EUR', amount: m(10), reconciledAmount: 0, includesClosedAccounts: false },
+        ],
+        synthesisChart: {
+          hidden: false,
+          axisBounds: null,
+          series: [
+            {
+              currency: 'USD',
+              points: [
+                { period: '2026-01', value: m(1) },
+                { period: '2026-02', value: m(2) },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
+  });
+
   it('shows no reconciled total and no biggest income or expense', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({

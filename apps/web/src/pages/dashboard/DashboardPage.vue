@@ -78,9 +78,12 @@ const dashboard = computed(() => data.value ?? lastLoaded.value);
 // Only the range that was just asked for is missing: the rest still shows.
 const chartFailed = computed(() => isError.value && data.value === undefined);
 
+// The computeds below are read only once the dashboard has loaded (the
+// template's v-else), hence the non-null assertions.
+
 // The headline currency: the main one when it has a total, else the first.
 const heroCurrency = computed(() => {
-  const totals = dashboard.value?.totalBalances ?? [];
+  const totals = dashboard.value!.totalBalances;
   return totals.some((t) => t.currency === mainCurrency.value)
     ? mainCurrency.value!
     : totals[0]?.currency;
@@ -89,8 +92,8 @@ const heroCurrency = computed(() => {
 // The headline's change over the chart's range: the last minus the first
 // point of its currency's series, in minor units; null while unknown.
 const heroChange = computed(() => {
-  const chart = dashboard.value?.synthesisChart;
-  if (!chart || chart.hidden || chartFailed.value) return null;
+  const chart = dashboard.value!.synthesisChart;
+  if (chart.hidden || chartFailed.value) return null;
   const points = chart.series.find((s) => s.currency === heroCurrency.value)?.points ?? [];
   return points.length < 2 ? null : points[points.length - 1].value - points[0].value;
 });
@@ -109,7 +112,7 @@ function toSynthesisSeries(chart: DashboardSynthesisChart): SynthesisChartSeries
 
 // Every active account, in the API's order (busiest bank first).
 const accountCards = computed(() =>
-  (dashboard.value?.accountsOverview ?? []).flatMap((bank) =>
+  dashboard.value!.accountsOverview.flatMap((bank) =>
     bank.accounts.map((account) => ({ bankName: bank.name, account })),
   ),
 );

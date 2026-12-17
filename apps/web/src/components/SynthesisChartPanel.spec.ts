@@ -122,6 +122,25 @@ describe('SynthesisChartPanel', () => {
     );
   });
 
+  it('keeps the plain label and offers no table when no series has a point', () => {
+    const wrapper = mountPanel({
+      series: [{ label: 'EUR', color: '#123456', points: [] }],
+      formatValue: (v) => `${v} €`,
+    });
+    expect(wrapper.getComponent(SynthesisChart).props('label')).toBe('Balance chart');
+    expect(wrapper.find('details').exists()).toBe(false);
+  });
+
+  it('leaves a cell empty where a series has no point for that period', () => {
+    const wrapper = mountPanel({
+      series: [...threeMonths, { label: 'USD', color: '#654321', points: [{ period: '2026-01', value: 5 }] }],
+      formatValue: (v) => `${v}`,
+    });
+    const rows = wrapper.findAll('table tbody tr');
+    expect(rows[0].findAll('td').map((c) => c.text())).toEqual(['100', '5']);
+    expect(rows[1].findAll('td').map((c) => c.text())).toEqual(['80', '']);
+  });
+
   it('offers no table without a value format', () => {
     expect(mountPanel().find('details').exists()).toBe(false);
   });
