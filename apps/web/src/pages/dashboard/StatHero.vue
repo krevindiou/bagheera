@@ -75,7 +75,8 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   color: var(--text-muted);
 }
 .hero-value {
-  font-size: 40px;
+  /* 40px from a tablet up; smaller on a phone, so an amount keeps one line. */
+  font-size: clamp(28px, 9vw, 40px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;

@@ -479,6 +479,21 @@ describe('DashboardPage', () => {
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(SECOND_COLOR);
   });
 
+  it('shows pinned reports as cards, each titled', async () => {
+    const report = (id: string, title: string) => ({
+      kind: 'series' as const,
+      id,
+      periodGrouping: 'month' as const,
+      title,
+      series: { hidden: false, axisBounds: null, series: [] },
+    });
+    const wrapper = await mountWithDashboard(
+      baseDashboard({ homepageReports: [report('r1', 'Monthly spend'), report('r2', 'Income')] }),
+    );
+    const cards = wrapper.findAll('.report-grid [data-testid="homepage-report"]');
+    expect(cards.map((c) => c.get('h3').text())).toEqual(['Monthly spend', 'Income']);
+  });
+
   it('shows homepage report charts when present, with debit and credit as separate series', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
