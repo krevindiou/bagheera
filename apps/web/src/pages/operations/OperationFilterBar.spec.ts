@@ -108,7 +108,9 @@ describe('OperationFilterBar', () => {
     await wrapper.get('#filter-text').setValue('');
     await wrapper.get('#filter-text').trigger('keydown', { key: 'Enter' });
     const without = (...fields: (keyof SearchCriteria)[]) =>
-      Object.fromEntries(Object.entries(all).filter(([k]) => !fields.includes(k as keyof SearchCriteria)));
+      Object.fromEntries(
+        Object.entries(all).filter(([k]) => !fields.includes(k as keyof SearchCriteria)),
+      );
     expect(wrapper.emitted('apply')).toEqual([
       [without('dateFrom', 'dateTo')],
       [without('categoryIds')],

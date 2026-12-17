@@ -61,9 +61,7 @@ const date = computed(() => formatDate(props.operation.valueDate));
       :is="editable ? 'button' : 'div'"
       :type="editable ? 'button' : undefined"
       class="op-main"
-      :aria-label="
-        editable ? t('operations.editRow', { name: title, amount, date }) : undefined
-      "
+      :aria-label="editable ? t('operations.editRow', { name: title, amount, date }) : undefined"
       @click="editable && emit('edit')"
     >
       <span class="op-avatar" aria-hidden="true">
@@ -83,7 +81,11 @@ const date = computed(() => formatDate(props.operation.valueDate));
           v-if="operation.tags.length || operation.reconciled || operation.schedulerId"
           class="op-extras"
         >
-          <span v-if="operation.reconciled" class="op-badge is-reconciled" data-testid="badge-reconciled">
+          <span
+            v-if="operation.reconciled"
+            class="op-badge is-reconciled"
+            data-testid="badge-reconciled"
+          >
             {{ t('operations.badge.reconciled') }}
           </span>
           <span v-if="operation.schedulerId" class="op-badge" data-testid="badge-scheduled">

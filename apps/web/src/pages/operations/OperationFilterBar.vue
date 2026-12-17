@@ -180,7 +180,12 @@ function removeChip(key: ChipKey) {
         </button>
       </li>
       <li v-if="chips.length > 1">
-        <button type="button" class="filters-clear" data-testid="filters-clear" @click="emit('clear')">
+        <button
+          type="button"
+          class="filters-clear"
+          data-testid="filters-clear"
+          @click="emit('clear')"
+        >
           {{ $t('operations.filters.clearAll') }}
         </button>
       </li>

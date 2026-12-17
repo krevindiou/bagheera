@@ -293,7 +293,11 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :empty-text="hasActiveSearch ? $t('operations.emptySearch') : $t('operations.empty')"
         error-testid="operations-error"
       >
-        <div class="operations-list" :class="{ 'is-selecting': selectedIds.size > 0 }" data-testid="operations-list">
+        <div
+          class="operations-list"
+          :class="{ 'is-selecting': selectedIds.size > 0 }"
+          data-testid="operations-list"
+        >
           <section
             v-for="(day, index) in days"
             :key="day.date"

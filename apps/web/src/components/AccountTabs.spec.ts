@@ -26,7 +26,11 @@ async function mountTabs(currentId: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/accounts/:accountId/operations', name: 'operations', component: { template: '<div />' } },
+      {
+        path: '/accounts/:accountId/operations',
+        name: 'operations',
+        component: { template: '<div />' },
+      },
     ],
   });
   await router.push({ name: 'operations', params: { accountId: currentId } });
@@ -61,7 +65,10 @@ describe('AccountTabs', () => {
   });
 
   it('shows nothing for a single account', async () => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }],
+    });
     const wrapper = mount(AccountTabs, {
       ...withGlobalPlugins(router),
       props: { accounts: [acc('a1', 'Checking', 0)], banks, currentId: 'a1' },

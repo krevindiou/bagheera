@@ -21,8 +21,7 @@ test("a transfer between two of the member's own accounts moves money on both si
   const { account: savings } = (await savingsRes.json()) as { account: { id: string } };
 
   await page.goto(`/en/accounts/${sourceId}/operations`);
-  await page.getByTestId('new-operation')
-    .click();
+  await page.getByTestId('new-operation').click();
   await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Move to savings');
   await page.getByLabel(en.operations.amount, { exact: true }).fill('200');
   await page
