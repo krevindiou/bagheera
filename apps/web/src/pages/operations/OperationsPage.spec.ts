@@ -364,15 +364,14 @@ describe('OperationsPage', () => {
 
     const rows = wrapper.findAll('[data-testid="operation-row"]');
     expect(rows).toHaveLength(2);
-    expect(rows[0].find('[data-testid="reconciled-icon"]').exists()).toBe(true);
-    expect(rows[0].text()).toContain('-$50.00');
+    expect(rows[0].find('[data-testid="badge-reconciled"]').exists()).toBe(true);
+    expect(rows[0].text()).toContain('\u2212$50.00');
     expect(rows[0].text()).toContain('Check');
-    expect(rows[1].find('[data-testid="scheduler-icon"]').exists()).toBe(true);
+    expect(rows[1].find('[data-testid="badge-scheduled"]').exists()).toBe(true);
     expect(rows[1].text()).toContain('+$25.00');
     // Only credits are tinted: a debit's minus sign already says what it is.
-    expect(rows[0].get('td.amount').classes()).not.toContain('text-danger');
-    expect(rows[0].get('td.amount').classes()).not.toContain('text-success');
-    expect(rows[1].get('td.amount').classes()).toContain('text-success');
+    expect(rows[0].get('.op-amount').classes()).not.toContain('is-credit');
+    expect(rows[1].get('.op-amount').classes()).toContain('is-credit');
   });
 
   it("shows an operation's tags under its third party, and offers the member's tags to the search", async () => {
@@ -408,16 +407,20 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    const amount = wrapper.get('[data-testid="operation-row"] td.amount');
-    expect(amount.text()).toBe('-$0.00');
-    expect(amount.classes()).not.toContain('text-success');
+    const amount = wrapper.get('[data-testid="operation-row"] .op-amount');
+    expect(amount.text()).toBe('\u2212$0.00');
+    expect(amount.classes()).not.toContain('is-credit');
   });
 
-  it('folds the status icons and the date into the third-party cell below md, keeping their own columns from md up', async () => {
+  it('groups rows by day under the date and the day total', async () => {
     mockGet({
       operations: {
-        items: [operation({ id: 'o1', reconciled: true, valueDate: '2026-01-15' })],
-        total: 1,
+        items: [
+          operation({ id: 'o1', valueDate: '2026-01-15', debit: 500000 }),
+          operation({ id: 'o2', valueDate: '2026-01-15', debit: null, credit: 2000000 }),
+          operation({ id: 'o3', valueDate: '2026-01-10', debit: 100000 }),
+        ],
+        total: 3,
         page: 1,
         pageSize: 20,
       },
@@ -425,34 +428,13 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    const cells = wrapper.get('[data-testid="operation-row"]').findAll('td');
-    const columns = cells.filter((cell) => cell.classes('d-none'));
-    const thirdParty = cells.find((cell) => cell.find('.d-md-none').exists());
-    expect(thirdParty).toBeDefined();
-    expect(thirdParty!.classes()).not.toContain('d-none');
-    expect(thirdParty!.find('.d-md-none [data-testid="reconciled-icon"]').exists()).toBe(true);
-    expect(thirdParty!.find('div.d-md-none').text()).toBe(formatDate('2026-01-15'));
-
-    const statusColumn = columns.find((cell) =>
-      cell.find('[data-testid="reconciled-icon"]').exists(),
-    );
-    const dateColumn = columns.find((cell) => cell.text() === formatDate('2026-01-15'));
-    expect(statusColumn?.classes()).toContain('d-md-table-cell');
-    expect(dateColumn?.classes()).toContain('d-md-table-cell');
-  });
-
-  it('hides the status and value date headers in step with their columns', async () => {
-    mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
-    wrapper = mount(OperationsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const headers = wrapper.findAll('[data-testid="operations-table"] thead th');
-    const rowCells = wrapper.get('[data-testid="operation-row"]').findAll('td');
-    expect(headers).toHaveLength(rowCells.length);
-    const hiddenBelowMd = (cell: { classes: (name: string) => boolean }) =>
-      cell.classes('d-none') && cell.classes('d-md-table-cell');
-    expect(headers.map(hiddenBelowMd)).toEqual(rowCells.map(hiddenBelowMd));
-    expect(headers.find((th) => th.text() === 'Value date')).toSatisfy(hiddenBelowMd);
+    const days = wrapper.findAll('[data-testid="day-group"]');
+    expect(days.map((d) => d.get('.day-date').text())).toEqual([
+      formatDate('2026-01-15'),
+      formatDate('2026-01-10'),
+    ]);
+    expect(days.map((d) => d.get('.day-total').text())).toEqual(['+$150.00', '\u2212$10.00']);
+    expect(days.map((d) => d.findAll('[data-testid="operation-row"]').length)).toEqual([2, 1]);
   });
 
   it('names the counterpart account for an internal transfer, with direction matching debit/credit', async () => {
@@ -479,33 +461,6 @@ describe('OperationsPage', () => {
     const rows = wrapper.findAll('[data-testid="operation-row"]');
     expect(rows[0].find('[data-testid="transfer-counterpart"]').text()).toBe('→ Chase — Savings');
     expect(rows[1].find('[data-testid="transfer-counterpart"]').text()).toBe('← Chase — Savings');
-  });
-
-  it("offers a transfer's counterpart as a hint on the payment method, and nothing on other rows", async () => {
-    mockGet({
-      accounts: [account, { ...account, id: ACCOUNT_SAVINGS, name: 'Savings' }],
-      operations: {
-        items: [
-          operation({ id: 'o1', transferAccountId: ACCOUNT_SAVINGS, debit: 500000 }),
-          operation({ id: 'o2', transferAccountId: ACCOUNT_SAVINGS, debit: null, credit: 500000 }),
-          operation({ id: 'o3' }),
-        ],
-        total: 3,
-        page: 1,
-        pageSize: 20,
-      },
-    });
-    wrapper = mount(OperationsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const rows = wrapper.findAll('[data-testid="operation-row"]');
-    expect(rows[0].find('[data-testid="transfer-hint"] [role="tooltip"]').text()).toBe(
-      '→ Chase — Savings',
-    );
-    expect(rows[1].find('[data-testid="transfer-hint"] [role="tooltip"]').text()).toBe(
-      '← Chase — Savings',
-    );
-    expect(rows[2].find('[data-testid="transfer-hint"]').exists()).toBe(false);
   });
 
   it('labels the counterpart with its own bank, distinguishing it from a same-named account at the source bank', async () => {
@@ -579,7 +534,7 @@ describe('OperationsPage', () => {
     expect(rows[1].find('input[type="checkbox"]').exists()).toBe(false);
     expect(rows[0].find('input[type="checkbox"]').exists()).toBe(true);
 
-    await rows[0].trigger('click');
+    await rows[0].get('button.op-main').trigger('click');
     expect(wrapper.find('#operation-third-party').exists()).toBe(true);
   });
 
@@ -593,7 +548,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('[data-testid="operation-row"]').trigger('click');
+    await wrapper.get('[data-testid="operation-row"] button.op-main').trigger('click');
     const getCallsBefore = apiClient.GET.mock.calls.length;
 
     await wrapper.findComponent(OperationForm).find('button.btn-outline-danger').trigger('click');
@@ -979,7 +934,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    const headerCheckbox = wrapper.find('thead input[type="checkbox"]');
+    const headerCheckbox = wrapper.find('[data-testid="select-all"]');
     expect(headerCheckbox.attributes('aria-label')).toBe('Select all on this page');
 
     await headerCheckbox.setValue(true);
@@ -1003,7 +958,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    const headerCheckbox = () => wrapper!.find('thead input[type="checkbox"]');
+    const headerCheckbox = () => wrapper!.find('[data-testid="select-all"]');
     const rowCheckboxes = () =>
       wrapper!.findAll('[data-testid="operation-row"] input[type="checkbox"]');
 
@@ -1032,7 +987,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    expect(wrapper.find('thead input[type="checkbox"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('[data-testid="select-all"]').attributes('disabled')).toBeDefined();
   });
 
   it('hides the header checkbox for a closed account, like the row checkboxes', async () => {
@@ -1043,7 +998,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    expect(wrapper.find('thead input[type="checkbox"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="select-all"]').exists()).toBe(false);
   });
 
   it("shows the account's chart once it has data, colored by the account's currency", async () => {
