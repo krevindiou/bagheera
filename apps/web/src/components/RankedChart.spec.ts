@@ -124,6 +124,13 @@ describe('RankedChart', () => {
       expect(tick).toBe(expected);
     });
 
+    it('ticks whole numbers only, so rounded labels never repeat', () => {
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
+      expect(wrapper.findComponent(Bar).props('options')?.scales?.x?.ticks).toMatchObject({
+        precision: 0,
+      });
+    });
+
     it('emphasizes the zero gridline on the value (x) axis, separating credit from debit', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       const options = wrapper.findComponent(Bar).props('options');
@@ -217,6 +224,13 @@ describe('RankedChart', () => {
       const chart = wrapper.findComponent(Bar);
       expect(chart.props('options')).toMatchObject({
         scales: { x: { stacked: true }, y: { stacked: true } },
+      });
+    });
+
+    it('ticks whole numbers only on the value axis', () => {
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
+      expect(wrapper.findComponent(Bar).props('options')?.scales?.y?.ticks).toMatchObject({
+        precision: 0,
       });
     });
 

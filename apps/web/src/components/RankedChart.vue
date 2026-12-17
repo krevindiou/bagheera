@@ -83,7 +83,7 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
       x: {
         beginAtZero: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text, callback: formatTick },
+        ticks: { color: palette.value.text, precision: 0, callback: formatTick },
       },
       // Highest-ranked on top.
       y: {
@@ -137,7 +137,7 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
       y: {
         stacked: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text, callback: formatTick },
+        ticks: { color: palette.value.text, precision: 0, callback: formatTick },
       },
     },
     plugins: {

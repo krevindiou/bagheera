@@ -347,6 +347,18 @@ button:focus-visible,
   --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2357534e' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
+/* The chevron in --text-muted's dark value: Bootstrap's own dark chevron is
+   overridden by the rule above. */
+:root[data-theme='dark'] .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b3a99d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* Bootstrap keeps white text on the secondary badge; the dark secondary is
+   light, so the text takes the ground. */
+:root[data-theme='dark'] .text-bg-secondary {
+  color: var(--surface) !important;
+}
+
 .form-check-input {
   border-color: var(--border-control);
 }
