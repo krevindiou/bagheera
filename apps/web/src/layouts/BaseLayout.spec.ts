@@ -80,6 +80,13 @@ describe('BaseLayout', () => {
     expect(wrapper.find('.top-bar .account-trigger').exists()).toBe(true);
   });
 
+  it('names the brand link Bagheera even where the wordmark is hidden', async () => {
+    wrapper = await mountSignedIn();
+    const brand = wrapper.get('.top-bar .brand');
+    expect(brand.attributes('aria-label')).toBe('Bagheera');
+    expect(brand.get('.logo-mark').attributes('aria-hidden')).toBe('true');
+  });
+
   it('marks the current destination with aria-current="page"', async () => {
     await router.push({ name: 'reports' });
     wrapper = await mountSignedIn();

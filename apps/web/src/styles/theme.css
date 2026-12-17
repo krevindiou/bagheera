@@ -598,6 +598,10 @@ button:focus-visible,
 /* Pages that grow a scrollbar don't shift sideways. */
 html {
   scrollbar-gutter: stable;
+  /* Keyboard focus scrolled into view clears the sticky top bar (60px, 56px
+     on a phone) and, at the bottom, the tab bar and any BottomBar. */
+  scroll-padding-top: 72px;
+  scroll-padding-bottom: calc(var(--tab-bar-height, 0px) + var(--bottom-bar-height, 0px) + 12px);
 }
 
 /* The phone tab bar's height, read by everything pinned to the bottom
