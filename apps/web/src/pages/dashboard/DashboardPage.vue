@@ -85,13 +85,19 @@ const heroCurrency = computed(() => {
     : totals[0]?.currency;
 });
 
-// The headline's change over the chart's range: the last minus the first
-// point of its currency's series, in minor units; null while unknown.
+// The headline's change over the chart's range, in minor units: the last
+// point minus the first, whose month's movements it already holds; since
+// the start, the balance grew from nothing, so the last point itself. Read
+// from the range just asked for (`data`, never `lastLoaded`), so a range
+// still loading or failing shows no change rather than another range's.
 const heroChange = computed(() => {
-  const chart = dashboard.value!.synthesisChart;
-  if (chart.hidden || chartFailed.value) return null;
+  const chart = data.value?.synthesisChart;
+  if (!chart || chart.hidden) return null;
   const points = chart.series.find((s) => s.currency === heroCurrency.value)?.points ?? [];
-  return points.length < 2 ? null : points[points.length - 1].value - points[0].value;
+  if (points.length === 0) return null;
+  const last = points[points.length - 1].value;
+  if (chartRange.value === 'all') return last;
+  return points.length < 2 ? null : last - points[0].value;
 });
 
 // A chart value (decimal, the series being named by its currency) as money.

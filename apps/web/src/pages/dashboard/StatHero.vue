@@ -89,7 +89,7 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   color: var(--success);
 }
 .hero-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .hero-others {
