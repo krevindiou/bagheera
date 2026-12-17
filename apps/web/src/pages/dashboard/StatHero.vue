@@ -38,11 +38,7 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
         {{ $t(CHANGE_KEYS[range], { amount: formatSignedMoney(change, main.currency) }) }}
       </div>
       <!-- Closed accounts have no card below, so say why the cards don't add up. -->
-      <div
-        v-if="main.includesClosedAccounts"
-        class="hero-note"
-        data-testid="total-includes-closed"
-      >
+      <div v-if="main.includesClosedAccounts" class="hero-note" data-testid="total-includes-closed">
         {{ $t('dashboard.totalIncludesClosed') }}
       </div>
     </div>

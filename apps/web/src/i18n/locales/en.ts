@@ -28,7 +28,8 @@ export default {
     },
   },
   chart: {
-    seriesSummary: '{label}: {start} ({startPeriod}) to {end} ({endPeriod}), low {low}, high {high}',
+    seriesSummary:
+      '{label}: {start} ({startPeriod}) to {end} ({endPeriod}), low {low}, high {high}',
     showData: 'Show data',
     period: 'Period',
   },

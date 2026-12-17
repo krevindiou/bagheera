@@ -133,7 +133,10 @@ describe('SynthesisChartPanel', () => {
 
   it('leaves a cell empty where a series has no point for that period', () => {
     const wrapper = mountPanel({
-      series: [...threeMonths, { label: 'USD', color: '#654321', points: [{ period: '2026-01', value: 5 }] }],
+      series: [
+        ...threeMonths,
+        { label: 'USD', color: '#654321', points: [{ period: '2026-01', value: 5 }] },
+      ],
       formatValue: (v) => `${v}`,
     });
     const rows = wrapper.findAll('table tbody tr');
@@ -145,4 +148,3 @@ describe('SynthesisChartPanel', () => {
     expect(mountPanel().find('details').exists()).toBe(false);
   });
 });
-

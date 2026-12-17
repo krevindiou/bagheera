@@ -112,4 +112,3 @@ describe('useMainCurrency', () => {
     expect(await mainCurrencyFor([])).toBeUndefined();
   });
 });
-
