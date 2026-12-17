@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { Bar } from 'vue-chartjs';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
+import { i18n } from '../i18n';
 import RankedChart from './RankedChart.vue';
 import type { RankedChartFacet } from './rankedChart.types';
 
@@ -105,6 +106,20 @@ describe('RankedChart', () => {
       expect(grid.color({ tick: { value: 5 } })).toBe('#36302a');
       expect(grid.color({ tick: { value: 0 } })).toBe('#9c9286');
       expect(options?.scales?.y?.ticks).toMatchObject({ color: '#9c9286' });
+    });
+
+    it.each([
+      ['fr', '120\u202f000'],
+      ['en', '120,000'],
+    ] as const)('formats value ticks in the app locale (%s)', (locale, expected) => {
+      i18n.global.locale.value = locale;
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
+      const ticks = wrapper.findComponent(Bar).props('options')?.scales?.x?.ticks as {
+        callback: (value: number) => string;
+      };
+      const tick = ticks.callback(120000);
+      i18n.global.locale.value = 'en';
+      expect(tick).toBe(expected);
     });
 
     it('emphasizes the zero gridline on the value (x) axis, separating credit from debit', () => {
