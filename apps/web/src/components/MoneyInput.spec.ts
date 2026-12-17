@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { setLocale } from '../i18n';
 import MoneyInput from './MoneyInput.vue';
 
 function mountInput(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
@@ -11,14 +12,17 @@ function mountInput(props: Record<string, unknown> = {}, attrs: Record<string, u
 }
 
 describe('MoneyInput', () => {
-  it('shows the currency symbol beside a decimal number input holding the value', () => {
+  afterEach(async () => {
+    await setLocale('en');
+  });
+
+  it('shows the currency symbol beside a decimal text input holding the value', () => {
     const wrapper = mountInput();
 
     expect(wrapper.get('.input-group-text').text()).toBe('$');
     const input = wrapper.get('input');
-    expect(input.attributes('type')).toBe('number');
+    expect(input.attributes('type')).toBe('text');
     expect(input.attributes('inputmode')).toBe('decimal');
-    expect(input.attributes('step')).toBe('0.01');
     expect((input.element as HTMLInputElement).value).toBe('12.5');
     wrapper.unmount();
   });
@@ -76,4 +80,40 @@ describe('MoneyInput', () => {
     expect(document.activeElement).toBe(wrapper.get('input').element);
     wrapper.unmount();
   });
+
+  it('accepts the French decimal comma', async () => {
+    await setLocale('fr');
+    const wrapper = mountInput({ modelValue: undefined });
+
+    await wrapper.get('input').setValue('12,50');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[12.5]]);
+    // What the member typed stays on screen.
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('12,50');
+    wrapper.unmount();
+  });
+
+  it("shows an outside value in the locale's separator", async () => {
+    await setLocale('fr');
+    const wrapper = mountInput({ modelValue: 12.5 });
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('12,5');
+
+    await wrapper.setProps({ modelValue: undefined });
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('');
+    wrapper.unmount();
+  });
+
+  it('keeps a malformed amount as typed for validation to reject', async () => {
+    const wrapper = mountInput({ modelValue: undefined });
+
+    await wrapper.get('input').setValue('12,3,4x');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['12,3,4x']]);
+    wrapper.unmount();
+  });
+
+  it('can be shown large', () => {
+    expect(mountInput({ large: true }).get('.input-group').classes()).toContain('money-large');
+  });
 });
+
