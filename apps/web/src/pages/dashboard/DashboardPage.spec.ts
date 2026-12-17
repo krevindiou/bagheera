@@ -354,6 +354,65 @@ describe('DashboardPage', () => {
     );
   });
 
+  function heroDashboard() {
+    return baseDashboard({
+      totalBalances: [
+        { currency: 'EUR', amount: m(1100), reconciledAmount: 0, includesClosedAccounts: false },
+      ],
+      synthesisChart: {
+        hidden: false,
+        axisBounds: null,
+        series: [
+          {
+            currency: 'EUR',
+            points: [
+              { period: '2026-01', value: m(1000) },
+              { period: '2026-02', value: m(1100) },
+            ],
+          },
+        ],
+      },
+    });
+  }
+
+  async function mountStubbedChart(dashboard: DashboardResponse) {
+    apiClient.GET.mockReset();
+    apiClient.GET.mockImplementation(async (path: string) => ({
+      data: path === '/accounts' ? [{ id: 'a1', currency: 'EUR' }] : dashboard,
+      error: undefined,
+      response: new Response(),
+    }));
+    // The chart is stubbed: Chart.js throws in jsdom when torn down mid-animation.
+    const { global } = withGlobalPlugins();
+    const wrapper = mount(DashboardPage, {
+      global: { ...global, stubs: { SynthesisChart: true } },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it("shows no change while another range loads, never the previous range's under the new label", async () => {
+    const wrapper = await mountStubbedChart(heroDashboard());
+    expect(wrapper.getComponent(StatHero).props('change')).toBe(m(100));
+
+    apiClient.GET.mockImplementation(() => new Promise(() => {}));
+    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
+    await flushPromises();
+
+    const hero = wrapper.getComponent(StatHero);
+    expect(hero.props('range')).toBe('24');
+    expect(hero.props('change')).toBeNull();
+  });
+
+  it('counts the whole balance as the change since the start', async () => {
+    const wrapper = await mountStubbedChart(heroDashboard());
+    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('all');
+    await flushPromises();
+    // The first point already holds the first month's movements: since the
+    // start, the balance grew from nothing.
+    expect(wrapper.getComponent(StatHero).props('change')).toBe(m(1100));
+  });
+
   it('keeps the dashboard and the range select, with the error on the chart only, when a range change fails', async () => {
     const loaded = baseDashboard({
       totalBalances: [

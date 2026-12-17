@@ -69,7 +69,7 @@ const change = computed(() => {
   white-space: nowrap;
 }
 .account-bank {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .account-name {
