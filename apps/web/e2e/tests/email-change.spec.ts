@@ -1,5 +1,12 @@
 import en from '../../src/i18n/locales/en';
-import { alertWithText, expect, randomEmail, signOut, test } from '../support/fixtures';
+import {
+  alertWithText,
+  expect,
+  expectSignedInAs,
+  randomEmail,
+  signOut,
+  test,
+} from '../support/fixtures';
 import { waitForEmailLink } from '../support/mailpit';
 
 // ProfilePage's email change (step-up gated) mails a link to the new
@@ -7,7 +14,7 @@ import { waitForEmailLink } from '../support/mailpit';
 test('changing the account email requires a step-up passkey confirmation and confirming the new address before it takes effect', async ({
   signedInMember,
 }) => {
-  const { page, email: oldEmail } = signedInMember;
+  const { page } = signedInMember;
   const newEmail = randomEmail();
 
   await page.goto('/en/settings/profile');
@@ -20,8 +27,7 @@ test('changing the account email requires a step-up passkey confirmation and con
   await expect(alertWithText(page, en.auth.confirmEmailChange.success)).toBeVisible();
   // The confirming browser keeps its session.
   await expect(page).toHaveURL(/\/en\/home$/);
-  await expect(page.getByText(newEmail, { exact: true })).toBeVisible();
-  await expect(page.getByText(oldEmail, { exact: true })).toHaveCount(0);
+  await expectSignedInAs(page, newEmail);
 
   // Sign-in is usernameless: the same passkey signs back into the account,
   // which now answers to the new address only.
@@ -29,6 +35,5 @@ test('changing the account email requires a step-up passkey confirmation and con
   await expect(page).toHaveURL(/\/en\/sign-in$/);
   await page.getByRole('button', { name: en.auth.signIn.passkeySubmit, exact: true }).click();
   await expect(page).toHaveURL(/\/en\/home$/);
-  await expect(page.getByText(newEmail, { exact: true })).toBeVisible();
-  await expect(page.getByText(oldEmail, { exact: true })).toHaveCount(0);
+  await expectSignedInAs(page, newEmail);
 });

@@ -1,5 +1,12 @@
 import en from '../../src/i18n/locales/en';
-import { alertWithText, confirmDialog, expect, randomClientIp, test } from '../support/fixtures';
+import {
+  alertWithText,
+  confirmDialog,
+  expect,
+  expectSignedInAs,
+  randomClientIp,
+  test,
+} from '../support/fixtures';
 import { addVirtualAuthenticator } from '../support/webauthn';
 
 // A second browser signs in with a copy of the member's passkey, then the
@@ -23,7 +30,7 @@ test('lists another signed-in browser and signs it out', async ({
   await otherPage.goto('/en/sign-in');
   await otherPage.getByRole('button', { name: en.auth.signIn.passkeySubmit, exact: true }).click();
   await expect(otherPage).toHaveURL(/\/en\/home$/);
-  await expect(otherPage.getByText(email, { exact: true })).toBeVisible();
+  await expectSignedInAs(otherPage, email);
   // The API refuses a signature counter that doesn't move forward (a cloned
   // passkey): catch this copy up with the other one, as syncing would.
   for (const credential of await otherAuthenticator.credentials()) {

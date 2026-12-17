@@ -608,4 +608,3 @@ html {
     --tab-bar-height: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 }
-
