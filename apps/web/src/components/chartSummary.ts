@@ -1,5 +1,10 @@
 import { i18n } from '../i18n';
-import type { SynthesisChartSeries } from './SynthesisChart.vue';
+
+// The part of a chart series a summary reads (SynthesisChartSeries fits).
+interface SummarizedSeries {
+  label: string;
+  points: { period: string; value: number }[];
+}
 
 /**
  * A chart's data in words, for its accessible name: per series, where it
@@ -7,7 +12,7 @@ import type { SynthesisChartSeries } from './SynthesisChart.vue';
  * skipped. `format` renders a value of the series named `label`.
  */
 export function summarizeSeries(
-  series: SynthesisChartSeries[],
+  series: SummarizedSeries[],
   format: (value: number, label: string) => string,
   periodLabel: (period: string) => string,
 ): string {

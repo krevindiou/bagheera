@@ -1,5 +1,5 @@
 import { toMinorUnits as m } from '@bagheera/money';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -13,7 +13,9 @@ const [ACCENT_COLOR, SECOND_COLOR] = readChartPalette().series;
 import SynthesisChart from '../../components/SynthesisChart.vue';
 import AccountSparkline from '../../components/AccountSparkline.vue';
 import RankedChart from '../../components/RankedChart.vue';
+import { useSessionStore } from '../../stores/session.store';
 import DashboardPage from './DashboardPage.vue';
+import StatHero from './StatHero.vue';
 import type { DashboardResponse } from './dashboard.types';
 
 const apiClient = asMockedApiClient(realApiClient);
@@ -56,7 +58,7 @@ describe('DashboardPage', () => {
     apiClient.GET.mockReset();
     apiClient.GET.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(DashboardPage, withGlobalPlugins());
-    expect(wrapper.find('h1').text()).toBe('Dashboard');
+    expect(wrapper.find('h1').text()).toBe('Hello');
     expect(wrapper.find('[role="status"]').text()).toBe('Loading…');
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
   });
@@ -115,117 +117,107 @@ describe('DashboardPage', () => {
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
   });
 
-  it('shows the total balance per currency, white when positive and red when negative', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        totalBalances: [
-          {
-            currency: 'USD',
-            amount: m(12345),
-            reconciledAmount: m(12000),
-            includesClosedAccounts: false,
-          },
-          {
-            currency: 'EUR',
-            amount: m(-500),
-            reconciledAmount: m(-400),
-            includesClosedAccounts: false,
-          },
-        ],
-      }),
-    );
-    const balances = wrapper.findAll('[data-testid="total-balance"]');
-    expect(balances[0].text()).toBe('$12,345.00');
-    expect(balances[0].classes()).not.toContain('text-danger');
-    expect(balances[1].text()).toBe('-€500.00');
-    expect(balances[1].classes()).toContain('text-danger');
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('shows the total reconciled balance as a muted footnote in the same card, never colored by sign', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        totalBalances: [
-          {
-            currency: 'USD',
-            amount: m(12345),
-            reconciledAmount: m(12000),
-            includesClosedAccounts: false,
-          },
-          {
-            currency: 'EUR',
-            amount: m(-500),
-            reconciledAmount: m(-400),
-            includesClosedAccounts: false,
-          },
-        ],
-      }),
-    );
-    const balanceCard = wrapper.find('[data-testid="total-balance"]').element.closest('.stat-card');
-    const reconciled = wrapper.findAll('[data-testid="total-reconciled"]');
-    expect(balanceCard?.contains(reconciled[0].element)).toBe(true);
-    expect(reconciled[0].text()).toBe('$12,000.00');
-    expect(reconciled[0].classes()).not.toContain('text-danger');
-    // Unlike the balance, the reconciled footnote stays muted when negative.
-    expect(reconciled[1].text()).toBe('-€400.00');
-    expect(reconciled[1].classes()).not.toContain('text-danger');
-  });
-
-  it('notes on a currency total when it includes closed accounts, and only there', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        totalBalances: [
-          {
-            currency: 'EUR',
-            amount: m(5400),
-            reconciledAmount: m(5400),
-            includesClosedAccounts: true,
-          },
-          {
-            currency: 'USD',
-            amount: m(100),
-            reconciledAmount: m(100),
-            includesClosedAccounts: false,
-          },
-        ],
-      }),
-    );
-    const cards = wrapper
-      .findAll('[data-testid="total-balance"]')
-      .map((value) => value.element.closest('.stat-card')!);
-    const notes = wrapper.findAll('[data-testid="total-includes-closed"]');
-    expect(notes).toHaveLength(1);
-    expect(notes[0].text()).toBe('Includes closed accounts');
-    expect(cards[0].contains(notes[0].element)).toBe(true);
-    expect(cards[1].contains(notes[0].element)).toBe(false);
-  });
-
-  it('shows the empty-balances message when there are no accounts', async () => {
+  it('greets the member with the date in their time zone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T23:30:00Z'));
     const wrapper = await mountWithDashboard(baseDashboard());
-    expect(wrapper.text()).toContain('No accounts yet.');
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      locale: 'en',
+      timeZone: 'Pacific/Auckland',
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('h1').text()).toBe('Hello');
+    expect(wrapper.get('.greeting-date').text()).toBe('Friday, December 18');
   });
 
-  it('shows the biggest income and biggest expense when present', async () => {
+  it('computes the main currency change from its chart series', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
+        totalBalances: [
+          { currency: 'EUR', amount: m(1100), reconciledAmount: 0, includesClosedAccounts: false },
+          { currency: 'USD', amount: m(50), reconciledAmount: 0, includesClosedAccounts: false },
+        ],
+        synthesisChart: {
+          hidden: false,
+          axisBounds: null,
+          series: [
+            {
+              currency: 'USD',
+              points: [
+                { period: '2026-01', value: m(10) },
+                { period: '2026-02', value: m(50) },
+              ],
+            },
+            {
+              currency: 'EUR',
+              points: [
+                { period: '2026-01', value: m(1000) },
+                { period: '2026-02', value: m(1100) },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    const hero = wrapper.getComponent(StatHero);
+    expect(hero.props('mainCurrency')).toBe('EUR');
+    expect(hero.props('change')).toBe(m(100));
+  });
+
+  it('has no change to show while the chart is hidden', async () => {
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        totalBalances: [
+          { currency: 'EUR', amount: m(10), reconciledAmount: 0, includesClosedAccounts: false },
+        ],
+      }),
+    );
+    expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
+  });
+
+  it('shows no reconciled total and no biggest income or expense', async () => {
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        totalBalances: [
+          { currency: 'USD', amount: m(100), reconciledAmount: m(90), includesClosedAccounts: false },
+        ],
         lastBiggestIncome: {
           amount: m(2500),
           currency: 'USD',
           valueDate: '2026-01-15',
           thirdParty: 'Acme Corp',
         },
-        lastBiggestExpense: {
-          amount: m(80),
-          currency: 'USD',
-          valueDate: '2026-01-20',
-          thirdParty: 'Grocery Store',
-        },
+        lastBiggestExpense: null,
       }),
     );
-    expect(wrapper.find('[data-testid="last-biggest-income"]').text()).toContain('$2,500.00');
-    expect(wrapper.find('[data-testid="last-biggest-income"]').text()).toContain('Jan 15, 2026');
-    expect(wrapper.find('[data-testid="last-biggest-income"]').text()).toContain('Acme Corp');
-    expect(wrapper.find('[data-testid="last-biggest-expense"]').text()).toContain('$80.00');
-    expect(wrapper.find('[data-testid="last-biggest-expense"]').text()).toContain('Grocery Store');
+    expect(wrapper.find('[data-testid="total-reconciled"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="last-biggest-income"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Acme Corp');
+  });
+
+  it('never adds two currencies together', async () => {
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        totalBalances: [
+          { currency: 'EUR', amount: m(100), reconciledAmount: 0, includesClosedAccounts: false },
+          { currency: 'USD', amount: m(50), reconciledAmount: 0, includesClosedAccounts: false },
+        ],
+      }),
+    );
+    expect(wrapper.get('[data-testid="total-balance"]').text()).toBe('€100.00');
+    expect(wrapper.get('.hero-others').text()).toContain('$50.00');
+    expect(wrapper.text()).not.toContain('150.00');
+  });
+
+  it('shows the empty-balances message when there are no accounts', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard());
+    expect(wrapper.get('[data-testid="no-balances"]').text()).toContain('No accounts yet.');
+    expect(wrapper.findComponent(StatHero).exists()).toBe(false);
   });
 
   it('shows the synthesis chart with one series per currency, using its axis bounds', async () => {
@@ -288,7 +280,7 @@ describe('DashboardPage', () => {
     expect(wrapper.find('[data-testid="synthesis-chart"]').exists()).toBe(false);
   });
 
-  it('names the synthesis chart for assistive tech with its title and selected range', async () => {
+  it('names the synthesis chart for assistive tech with its title, selected range and data', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         synthesisChart: {
@@ -298,12 +290,14 @@ describe('DashboardPage', () => {
         },
       }),
     );
-    expect(wrapper.findComponent(SynthesisChart).props('label')).toBe('Balance trend, 12 months');
+    expect(wrapper.findComponent(SynthesisChart).props('label')).toBe(
+      'Balance trend, 12 months. USD: $100.00 (Jan 2026) to $100.00 (Jan 2026), low $100.00, high $100.00',
+    );
 
     await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
     await flushPromises();
 
-    expect(wrapper.findComponent(SynthesisChart).props('label')).toBe('Balance trend, 24 months');
+    expect(wrapper.findComponent(SynthesisChart).props('label')).toMatch(/^Balance trend, 24 months\. /);
   });
 
   it('defaults the chart range to 12 months and refetches with the chosen range on change', async () => {
