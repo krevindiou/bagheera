@@ -55,6 +55,18 @@ describe('searchChips', () => {
     expect(searchChips({ dateTo: '2026-02-10' }, ctx)[0].label).toBe('Until Feb 10, 2026');
   });
 
+  it('marks a category no longer known, and reads a single amount condition', () => {
+    expect(
+      searchChips(
+        { categoryIds: ['gone'], amountComparators: [{ operator: 'eq', value: 12 }] },
+        ctx,
+      ),
+    ).toEqual([
+      { key: 'categories', label: '?' },
+      { key: 'amount', label: '= 12' },
+    ]);
+  });
+
   it('ignores empty values the server may send back', () => {
     expect(searchChips({ thirdParty: '', categoryIds: [], tags: [] }, ctx)).toEqual([]);
     expect(isEmptyCriteria({ thirdParty: '', categoryIds: [] })).toBe(true);
