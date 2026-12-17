@@ -113,6 +113,25 @@ export function formatMoney(minorUnits: number, currency: string): string {
   return formatDisplayMoney(toDisplayAmount(minorUnits, currency), currency);
 }
 
+// An API minor-units amount with its sign shown: "+" when positive, a true
+// minus (U+2212) when negative, none on zero.
+export function formatSignedMoney(minorUnits: number, currency: string): string {
+  const value = toDisplayAmount(minorUnits, currency);
+  try {
+    return new Intl.NumberFormat(currentLocale(), {
+      style: 'currency',
+      currency,
+      signDisplay: 'exceptZero',
+    })
+      .format(value)
+      .replace('-', '\u2212');
+  } catch {
+    // Unknown currency code.
+    const sign = value > 0 ? '+' : value < 0 ? '\u2212' : '';
+    return `${sign}${Math.abs(value).toFixed(2)} ${currency}`;
+  }
+}
+
 // The decimal separator of a locale ("." for en, "," for fr).
 function decimalSeparator(locale: string): string {
   return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')!.value;

@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDisplayMoney,
   formatMoney,
+  formatSignedMoney,
   formatTimestampDate,
   formatTimestampDateTime,
   onAmountPaste,
@@ -255,3 +256,13 @@ describe('onAmountPaste', () => {
     expect(onInput).not.toHaveBeenCalled();
   });
 });
+
+describe('formatSignedMoney', () => {
+  it('signs an amount: plus, true minus, nothing on zero', async () => {
+    await setLocale('en');
+    expect(formatSignedMoney(12_049_000, 'EUR')).toBe('+€1,204.90');
+    expect(formatSignedMoney(-1_200_000, 'EUR')).toBe('\u2212€120.00');
+    expect(formatSignedMoney(0, 'EUR')).toBe('€0.00');
+  });
+});
+

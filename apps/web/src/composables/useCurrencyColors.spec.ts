@@ -8,7 +8,7 @@ import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 vi.mock('../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../api/client';
-import { useCurrencyColors } from './useCurrencyColors';
+import { useCurrencyColors, useMainCurrency } from './useCurrencyColors';
 
 const apiClient = asMockedApiClient(realApiClient);
 
@@ -79,3 +79,36 @@ describe('useCurrencyColors', () => {
     expect(await colorsFor(['GBP'], ['EUR', 'USD'])).toEqual([third]);
   });
 });
+
+async function mainCurrencyFor(held: string[]) {
+  apiClient.GET.mockResolvedValue({
+    data: held.map((currency, i) => ({ id: `a${i}`, currency })),
+    error: undefined,
+    response: new Response(),
+  });
+  let main!: ReturnType<typeof useMainCurrency>;
+  mount(
+    defineComponent({
+      setup() {
+        main = useMainCurrency();
+        return () => h('div');
+      },
+    }),
+    withGlobalPlugins(),
+  );
+  await flushPromises();
+  return main.value;
+}
+
+describe('useMainCurrency', () => {
+  beforeEach(() => {
+    apiClient.GET.mockReset();
+  });
+
+  it('gives the main currency: most accounts, then alphabetical', async () => {
+    expect(await mainCurrencyFor(['EUR', 'EUR', 'USD'])).toBe('EUR');
+    expect(await mainCurrencyFor(['USD', 'EUR'])).toBe('EUR');
+    expect(await mainCurrencyFor([])).toBeUndefined();
+  });
+});
+

@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, type ComputedRef } from 'vue';
 import { useChartPalette } from '../components/chartColors';
 import { useAccountsQuery } from './useReferenceQueries';
 
@@ -12,9 +12,10 @@ import { useAccountsQuery } from './useReferenceQueries';
  * accounts load, or with none, every currency takes the first color, so
  * nothing flashes; a currency no account holds takes the third.
  */
-export function useCurrencyColors(): (currency: string) => string {
+// The member's held currencies, main first (the one on the most accounts,
+// the first alphabetically on a tie), then the others alphabetically.
+function useRankedCurrencies() {
   const { accountsQuery, accounts } = useAccountsQuery();
-  const palette = useChartPalette();
   const ranked = computed(() => {
     const counts = new Map<string, number>();
     for (const { currency } of accounts.value) {
@@ -30,6 +31,12 @@ export function useCurrencyColors(): (currency: string) => string {
       .sort();
     return main === undefined ? [] : [main, ...others];
   });
+  return { accountsQuery, ranked };
+}
+
+export function useCurrencyColors(): (currency: string) => string {
+  const { accountsQuery, ranked } = useRankedCurrencies();
+  const palette = useChartPalette();
   return (currency) => {
     const [first, second, third] = palette.value.series;
     if (accountsQuery.isPending.value || ranked.value.length === 0) return first;
@@ -37,4 +44,10 @@ export function useCurrencyColors(): (currency: string) => string {
     if (index === -1) return third;
     return [first, second, third][Math.min(index, 2)];
   };
+}
+
+/** The main currency, as useCurrencyColors ranks it; undefined while loading or with no account. */
+export function useMainCurrency(): ComputedRef<string | undefined> {
+  const { ranked } = useRankedCurrencies();
+  return computed(() => ranked.value[0]);
 }
