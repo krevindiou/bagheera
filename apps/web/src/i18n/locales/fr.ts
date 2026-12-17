@@ -190,7 +190,6 @@ export default {
     balance: 'Solde',
     unreconciled: 'Non rapproché',
     showUnreconciled: 'Afficher les {amount} à rapprocher',
-    editRow: 'Modifier {name}, {amount}, {date}',
     dayTotal: 'Total du jour',
     badge: { reconciled: 'Rapprochée', scheduled: 'Planifiée' },
     accountTabs: 'Comptes',

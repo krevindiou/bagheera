@@ -77,10 +77,13 @@ describe('OperationRow', () => {
     expect(wrapper.get('.op-avatar').text()).toBe('');
   });
 
-  it('opens the edit from anywhere on the row, named for the screen reader', async () => {
-    const wrapper = mountRow();
+  it('opens the edit from anywhere on the row, its whole content naming it', async () => {
+    const wrapper = mountRow({ operation: operation({ reconciled: true }) });
     const open = wrapper.get('button.op-main');
-    expect(open.attributes('aria-label')).toBe('Edit Landlord, −$50.00, Jan 15, 2026');
+    expect(open.attributes('aria-label')).toBeUndefined();
+    expect(open.get('.visually-hidden').text()).toBe('Edit');
+    expect(open.text()).toContain('Home > Rent · Check');
+    expect(open.text()).toContain('Reconciled');
     await open.trigger('click');
     expect(wrapper.emitted('edit')).toHaveLength(1);
   });

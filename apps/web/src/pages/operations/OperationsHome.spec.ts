@@ -20,9 +20,12 @@ const account = (id: string, name: string, bankId = 'b1', closed = false) => ({
   deleted: false,
 });
 
-async function land(accounts: ReturnType<typeof account>[]) {
+async function land(accounts: ReturnType<typeof account>[] | 'error') {
   apiClient.GET.mockReset();
-  apiClient.GET.mockImplementation(async (url: string) => ({
+  apiClient.GET.mockImplementation(async (url: string) =>
+    accounts === 'error' && url === '/accounts'
+      ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+      : {
     data:
       url === '/accounts'
         ? accounts
@@ -34,7 +37,7 @@ async function land(accounts: ReturnType<typeof account>[]) {
           : [],
     error: undefined,
     response: new Response(),
-  }));
+  });
   const stub = { template: '<div />' };
   const router = createRouter({
     history: createMemoryHistory(),
@@ -72,6 +75,12 @@ describe('OperationsHome', () => {
       account('a1', 'Checking'),
     ]);
     expect(router.currentRoute.value.params.accountId).toBe('a1');
+  });
+
+  it('says it could not load instead of loading forever', async () => {
+    const { wrapper, router } = await land('error');
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="operations-home-error"]').exists()).toBe(true), { timeout: 5000 });
+    expect(router.currentRoute.value.name).toBe('operations-home');
   });
 
   it('goes to Accounts without an active account', async () => {

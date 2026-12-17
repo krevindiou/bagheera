@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
 import { useLastAccount } from '../../composables/useLastAccount';
+import ListState from '../../components/ListState.vue';
 import { fullyActiveAccounts } from '../../domain/accounts';
 
 // "Operations" in the bar: the account last looked at, else the first one
@@ -12,6 +13,7 @@ const { accounts, accountsQuery } = useAccountsQuery();
 const { banks, banksQuery } = useBanksQuery();
 const { lastAccountId } = useLastAccount();
 
+const failed = computed(() => accountsQuery.isError.value || banksQuery.isError.value);
 const loaded = computed(() => accountsQuery.isSuccess.value && banksQuery.isSuccess.value);
 
 watch(
@@ -29,5 +31,11 @@ watch(
 </script>
 
 <template>
-  <p role="status" class="text-muted">{{ $t('common.loading') }}</p>
+  <ListState
+    :error="failed"
+    :loading="true"
+    :empty="false"
+    empty-text=""
+    error-testid="operations-home-error"
+  />
 </template>

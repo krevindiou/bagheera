@@ -202,6 +202,54 @@ describe('useOperationSearch', () => {
     expect(search.isActive.value).toBe(false);
   });
 
+  it('keeps a search that lands after a switch to another account off that account', async () => {
+    apiClient.GET.mockResolvedValue(ok(page()));
+    let land!: (value: unknown) => void;
+    apiClient.POST.mockImplementationOnce(() => new Promise((resolve) => (land = resolve)));
+    const { search, accountId, queryClient } = await run();
+    await flushPromises();
+
+    search.run({ thirdParty: 'Landlord' });
+    await flushPromises();
+    accountId.value = 'acc-2';
+    await flushPromises();
+    land(ok(page({ total: 7 })));
+    await flushPromises();
+
+    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
+      params: { query: { page: 1, pageSize: 20 } },
+      body: { accountId: 'acc-1', thirdParty: 'Landlord' },
+    });
+    expect(search.isActive.value).toBe(false);
+    expect(search.appliedCriteria.value).toBeUndefined();
+    expect(search.list.value.total).toBe(0);
+    // Cached where it belongs: the first account's first page.
+    expect(
+      queryClient.getQueryData(queryKeys.operations.page('acc-1', 1, 20)),
+    ).toMatchObject({ total: 7, active: true });
+  });
+
+  it('shows the criteria being searched while the search runs, and none while clearing', async () => {
+    apiClient.GET.mockResolvedValue(ok(ACTIVE));
+    let land!: (value: unknown) => void;
+    apiClient.POST.mockImplementationOnce(() => new Promise((resolve) => (land = resolve)));
+    const { search } = await run();
+    await flushPromises();
+    expect(search.appliedCriteria.value).toEqual({ thirdParty: 'Foo' });
+
+    search.run({ thirdParty: 'Foo', reconciled: false });
+    await flushPromises();
+    expect(search.appliedCriteria.value).toEqual({ thirdParty: 'Foo', reconciled: false });
+    land(ok(page()));
+    await flushPromises();
+    expect(search.appliedCriteria.value).toEqual({ thirdParty: 'Foo', reconciled: false });
+
+    apiClient.DELETE.mockImplementationOnce(() => new Promise(() => {}));
+    search.clear();
+    await flushPromises();
+    expect(search.appliedCriteria.value).toBeUndefined();
+  });
+
   it('steps back to the last page with rows when the page it is on comes back empty', async () => {
     apiClient.GET.mockImplementation(
       async (_path: string, { params }: { params: { query: { page: number } } }) =>

@@ -41,12 +41,18 @@ export function useOperationSearch(accountId: Ref<string>) {
   // The search this tab shows, tied to its account so a stale one is never
   // sent for another. Null while the tab only follows the server's.
   const applied = ref<{ accountId: string; criteria: SearchCriteria } | null>(null);
+  // The search being sent (null criteria: being cleared), so changes made
+  // in a row build on each other rather than on the last one answered.
+  const pending = ref<{ accountId: string; criteria: SearchCriteria | null } | null>(null);
+  // Only the last search or clear sent may settle the tab's state.
+  let sent = 0;
 
   watch(accountId, () => {
     page.value = 1;
     panelOpen.value = false;
     criteria.value = undefined;
     applied.value = null;
+    pending.value = null;
   });
 
   const query = useQuery({
@@ -90,6 +96,12 @@ export function useOperationSearch(accountId: Ref<string>) {
   const isError = computed(() => query.isError.value);
   const isPending = computed(() => query.isPending.value);
   const isActive = computed(() => query.data.value?.active ?? false);
+  // The search the list stands for, or is about to: what quick filters
+  // build on.
+  const appliedCriteria = computed<SearchCriteria | undefined>(() => {
+    if (pending.value?.accountId === accountId.value) return pending.value.criteria ?? undefined;
+    return isActive.value ? criteria.value : undefined;
+  });
 
   watch(
     () => query.data.value,
@@ -104,49 +116,71 @@ export function useOperationSearch(accountId: Ref<string>) {
     { immediate: true },
   );
 
+  // Each request carries the account it was sent for: the member may have
+  // moved to another account by the time it answers.
+  type Sent = { accountId: string; pageSize: number; seq: number };
+  const isLatest = (vars: Sent) => vars.seq === sent && vars.accountId === accountId.value;
+  function settle(vars: Sent) {
+    if (vars.seq === sent) pending.value = null;
+  }
+
   const searchMutation = useMutation({
-    mutationFn: async (submitted: SearchCriteria) =>
+    mutationFn: async (vars: Sent & { criteria: SearchCriteria }) =>
       unwrap(
         await apiClient.POST('/operations/search', {
-          params: { query: { page: 1, pageSize: pageSize.value } },
-          body: { accountId: accountId.value, ...submitted },
+          params: { query: { page: 1, pageSize: vars.pageSize } },
+          body: { accountId: vars.accountId, ...vars.criteria },
         }),
       ),
-    onSuccess(data, submitted) {
-      restoredFor.value = accountId.value;
-      criteria.value = submitted;
-      applied.value = { accountId: accountId.value, criteria: submitted };
-      page.value = 1;
+    onSuccess(data, vars) {
+      if (vars.seq !== sent) return;
       // The search's first page, cached as the active search it now is.
-      queryClient.setQueryData(queryKeys.operations.page(accountId.value, 1, pageSize.value), {
+      queryClient.setQueryData(queryKeys.operations.page(vars.accountId, 1, vars.pageSize), {
         ...data,
         active: true,
-        criteria: submitted,
+        criteria: vars.criteria,
       });
+      if (!isLatest(vars)) return;
+      restoredFor.value = vars.accountId;
+      criteria.value = vars.criteria;
+      applied.value = { accountId: vars.accountId, criteria: vars.criteria };
+      page.value = 1;
       panelOpen.value = false;
     },
     onError() {
       toast(t('common.loadError'), 'error');
     },
+    onSettled: (_data, _error, vars) => settle(vars),
   });
 
   const clearMutation = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (vars: Sent) =>
       unwrap(
         await apiClient.DELETE('/operations/search', {
-          params: { query: { accountId: accountId.value } },
+          params: { query: { accountId: vars.accountId } },
         }),
       ),
-    async onSuccess() {
-      applied.value = null;
-      page.value = 1;
-      panelOpen.value = false;
-      await queryClient.invalidateQueries({ queryKey: queryKeys.operations.all(accountId.value) });
+    async onSuccess(_data, vars) {
+      if (isLatest(vars)) {
+        applied.value = null;
+        criteria.value = undefined;
+        page.value = 1;
+        panelOpen.value = false;
+      }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
     },
     onError() {
       toast(t('common.loadError'), 'error');
     },
+    onSettled: (_data, _error, vars) => settle(vars),
   });
+
+  function send(next: SearchCriteria | null) {
+    const vars = { accountId: accountId.value, pageSize: pageSize.value, seq: ++sent };
+    pending.value = { accountId: vars.accountId, criteria: next };
+    if (next) searchMutation.mutate({ ...vars, criteria: next });
+    else clearMutation.mutate(vars);
+  }
 
   return {
     page,
@@ -157,13 +191,14 @@ export function useOperationSearch(accountId: Ref<string>) {
     isActive,
     panelOpen,
     criteria,
+    appliedCriteria,
     openPanel: () => {
       panelOpen.value = true;
     },
     closePanel: () => {
       panelOpen.value = false;
     },
-    run: (submitted: SearchCriteria) => searchMutation.mutate(submitted),
-    clear: () => clearMutation.mutate(),
+    run: (submitted: SearchCriteria) => send(submitted),
+    clear: () => send(null),
   };
 }

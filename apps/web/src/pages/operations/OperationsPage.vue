@@ -59,6 +59,7 @@ const {
   isActive: hasActiveSearch,
   panelOpen: showSearch,
   criteria: recalledCriteria,
+  appliedCriteria,
   openPanel: openSearch,
   closePanel: closeSearch,
   run: runSearch,
@@ -91,7 +92,7 @@ watch(
 // The amount left to reconcile lists those operations, on top of any
 // filter already applied.
 function showUnreconciled() {
-  runSearch({ ...(hasActiveSearch.value ? recalledCriteria.value : {}), reconciled: false });
+  runSearch({ ...appliedCriteria.value, reconciled: false });
 }
 
 const { t } = useI18n();
@@ -145,6 +146,13 @@ async function refreshAccountData() {
 }
 
 const days = computed(() => groupByDay(list.value.items));
+// A day at either end of a page may go on over the next one: its total
+// here would be only part of it, so it is left out.
+function hasWholeDay(index: number): boolean {
+  const { page: current, pageSize: size, total } = list.value;
+  if (index === 0 && current > 1) return false;
+  return !(index === days.value.length - 1 && current * size < total);
+}
 
 // A day's total: "+" or the true minus, never a bare zero sign.
 function signedMinor(minor: number): string {
@@ -277,8 +285,11 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         @done="refreshAccountData"
       />
 
+      <!-- Keyed by account: text typed on one never searches the next. -->
       <OperationFilterBar
-        :criteria="hasActiveSearch ? recalledCriteria : undefined"
+        :key="accountId"
+        :criteria="appliedCriteria"
+        :disabled="operationsPending"
         :categories="categories"
         :payment-methods="paymentMethods"
         @apply="runSearch"
@@ -318,7 +329,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
             </label>
             <h2 class="day-head">
               <span class="day-date">{{ formatDate(day.date) }}</span>
-              <span class="day-total" :title="$t('operations.dayTotal')">{{
+              <span v-if="hasWholeDay(index)" class="day-total" :title="$t('operations.dayTotal')">{{
                 signedMinor(day.total)
               }}</span>
             </h2>

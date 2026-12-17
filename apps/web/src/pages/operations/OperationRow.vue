@@ -61,9 +61,10 @@ const date = computed(() => formatDate(props.operation.valueDate));
       :is="editable ? 'button' : 'div'"
       :type="editable ? 'button' : undefined"
       class="op-main"
-      :aria-label="editable ? t('operations.editRow', { name: title, amount, date }) : undefined"
       @click="editable && emit('edit')"
     >
+      <!-- The button's name is its content: what, how, its status, how much. -->
+      <span v-if="editable" class="visually-hidden">{{ t('operations.edit') }}</span>
       <span class="op-avatar" aria-hidden="true">
         <template v-if="categoryName">{{ categoryName.charAt(0).toUpperCase() }}</template>
         <PaymentMethodIcon v-else :id="operation.paymentMethodId" :payment-methods="[]" />

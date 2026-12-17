@@ -186,7 +186,6 @@ export default {
     balance: 'Balance',
     unreconciled: 'Not reconciled',
     showUnreconciled: 'Show the {amount} to reconcile',
-    editRow: 'Edit {name}, {amount}, {date}',
     dayTotal: 'Total for the day',
     badge: { reconciled: 'Reconciled', scheduled: 'Scheduled' },
     accountTabs: 'Accounts',
