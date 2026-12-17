@@ -392,7 +392,7 @@ describe('OperationsPage', () => {
     expect(rows[0].get('[data-testid="operation-tags"]').text()).toBe('Summer 2026');
     expect(rows[1].find('[data-testid="operation-tags"]').exists()).toBe(false);
 
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
     expect(wrapper.find('#search-tags-Home').exists()).toBe(true);
   });
 
@@ -723,7 +723,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
     expect(wrapper.find('[data-testid="search-form"]').exists()).toBe(true);
 
     await wrapper.find('#search-third-party').setValue('Landlord');
@@ -738,14 +738,14 @@ describe('OperationsPage', () => {
     // banner at once, and all three survive the `list` refetch the
     // mutation's own cache write triggers.
     expect(wrapper.find('[data-testid="search-form"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="search-active-dot"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="search-active-banner"]').text()).toContain(
-      'Showing filtered operations',
-    );
+    expect(wrapper.findAll('[data-testid="filter-chip"]').map((c) => c.text())).toEqual([
+      '“Landlord”',
+    ]);
+    expect((wrapper.get('#filter-text').element as HTMLInputElement).value).toBe('Landlord');
 
     // Reopening shows the criteria the search was submitted with, not a
     // blank form.
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
     expect((wrapper.find('#search-third-party').element as HTMLInputElement).value).toBe(
       'Landlord',
     );
@@ -760,7 +760,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
     await wrapper.find('#search-third-party').setValue('Landlord');
     await wrapper.find('[data-testid="search-form"]').trigger('submit');
     await flushPromises();
@@ -769,16 +769,43 @@ describe('OperationsPage', () => {
     expect(wrapper.find('[data-testid="search-form"]').exists()).toBe(true);
   });
 
-  it('shows the active-search banner only once a search is active, not just from opening the panel', async () => {
+  it('shows filter chips only once a search is active, not just from opening the panel', async () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('[data-testid="search-active-banner"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="filter-chip"]').exists()).toBe(false);
 
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
-    expect(wrapper.find('[data-testid="search-active-banner"]').exists()).toBe(false);
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
+    expect(wrapper.find('[data-testid="filter-chip"]').exists()).toBe(false);
   });
 
-  it("clears the search via the banner's Clear search button", async () => {
+  it('runs a quick filter from the bar, merged with the applied search', async () => {
+    mockGet({
+      operations: {
+        items: [operation()],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+        active: true,
+        criteria: { thirdParty: 'Landlord' },
+      },
+    });
+    apiClient.POST.mockResolvedValueOnce({
+      data: { items: [], total: 0, page: 1, pageSize: 20 },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await wrapper.get('#filter-reconciled').setValue('false');
+    await flushPromises();
+    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
+      params: { query: { page: 1, pageSize: 20 } },
+      body: { accountId: ACCOUNT_ID, thirdParty: 'Landlord', reconciled: false },
+    });
+  });
+
+  it('clears the search by removing its last chip', async () => {
     mockGet({
       operations: {
         items: [operation()],
@@ -797,7 +824,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('[data-testid="search-active-clear"]').trigger('click');
+    await wrapper.find('[data-testid="filter-chip"]').trigger('click');
     await flushPromises();
 
     expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/search', {
@@ -813,7 +840,7 @@ describe('OperationsPage', () => {
     });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
 
     await wrapper.find('[data-testid="search-form"] button.btn-outline-secondary').trigger('click');
     await flushPromises();
@@ -823,7 +850,7 @@ describe('OperationsPage', () => {
     });
   });
 
-  it('restores a recalled search hydrated but closed, leaving the list visible with the active banner', async () => {
+  it('restores a recalled search hydrated but closed, leaving the list visible with its chips', async () => {
     mockGet({
       operations: {
         items: [],
@@ -838,9 +865,12 @@ describe('OperationsPage', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="search-form"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="search-active-banner"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="filter-chip"]').map((c) => c.text())).toEqual([
+      '“Foo”',
+      'Income',
+    ]);
 
-    await wrapper.find('[data-testid="toggle-search"]').trigger('click');
+    await wrapper.find('[data-testid="more-filters"]').trigger('click');
     expect((wrapper.find('#search-third-party').element as HTMLInputElement).value).toBe('Foo');
   });
 
@@ -858,7 +888,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="search-active-banner"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="filter-chip"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('No operations match this search.');
     expect(wrapper.text()).not.toContain('No operations yet.');
     expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);

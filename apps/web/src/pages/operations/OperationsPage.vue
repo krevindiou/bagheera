@@ -32,6 +32,7 @@ import type { Operation } from '../../domain/referenceData';
 import OperationForm from './OperationForm.vue';
 import BatchActions from './batch.vue';
 import SearchPanel from './search.vue';
+import OperationFilterBar from './OperationFilterBar.vue';
 import IconButton from '../../components/IconButton.vue';
 import PagerNav from '../../components/PagerNav.vue';
 import ListState from '../../components/ListState.vue';
@@ -240,25 +241,6 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
           <AppIcon name="plus" :size="16" />
           {{ $t('operations.addOperation') }}
         </button>
-        <button
-          type="button"
-          class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-          data-testid="toggle-search"
-          :title="hasActiveSearch ? $t('operations.search.activeHint') : undefined"
-          @click="openSearch"
-        >
-          <AppIcon name="search" :size="16" />
-          {{ $t('operations.search.show') }}
-          <span v-if="hasActiveSearch" class="visually-hidden">
-            {{ $t('operations.search.filterActiveSuffix') }}
-          </span>
-          <span
-            v-if="hasActiveSearch"
-            class="dot dot-active"
-            aria-hidden="true"
-            data-testid="search-active-dot"
-          ></span>
-        </button>
         <router-link
           v-if="isFullyActive"
           :to="{ name: 'operations-import', params: { accountId } }"
@@ -325,21 +307,14 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         @done="refreshAccountData"
       />
 
-      <div
-        v-if="hasActiveSearch"
-        class="alert alert-secondary d-flex justify-content-between align-items-center py-2 mb-3"
-        data-testid="search-active-banner"
-      >
-        <span>{{ $t('operations.search.filteredNotice') }}</span>
-        <button
-          type="button"
-          class="btn btn-sm btn-outline-secondary"
-          data-testid="search-active-clear"
-          @click="clearSearch"
-        >
-          {{ $t('operations.search.clear') }}
-        </button>
-      </div>
+      <OperationFilterBar
+        :criteria="hasActiveSearch ? recalledCriteria : undefined"
+        :categories="categories"
+        :payment-methods="paymentMethods"
+        @apply="runSearch"
+        @clear="clearSearch"
+        @more="openSearch"
+      />
 
       <ListState
         :error="operationsError"
