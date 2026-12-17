@@ -12,6 +12,11 @@ const path = (d: string): IconShape => ({ tag: 'path', attrs: { d } });
 // (chevron, check, logout) on a 16-unit one with their own stroke widths.
 // Every icon is stroked in `currentColor`, round caps and joins.
 export const ICONS = {
+  home: {
+    viewBox: '0 0 24 24',
+    strokeWidth: 1.75,
+    shapes: [path('M4 10.5 12 4l8 6.5V20H4v-9.5Z'), path('M10 20v-5h4v5')],
+  },
   plus: { viewBox: '0 0 24 24', strokeWidth: 1.75, shapes: [path('M12 5v14'), path('M5 12h14')] },
   edit: {
     viewBox: '0 0 24 24',

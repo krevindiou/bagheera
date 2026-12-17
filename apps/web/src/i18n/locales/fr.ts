@@ -89,7 +89,8 @@ export default {
     },
   },
   nav: {
-    home: 'Tableau de bord',
+    label: 'Navigation principale',
+    home: 'Accueil',
     accounts: 'Comptes',
     reports: 'Rapports',
     settings: 'Paramètres',

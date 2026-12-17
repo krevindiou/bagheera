@@ -86,7 +86,8 @@ export default {
     },
   },
   nav: {
-    home: 'Dashboard',
+    label: 'Main navigation',
+    home: 'Home',
     accounts: 'Accounts',
     reports: 'Reports',
     settings: 'Settings',
