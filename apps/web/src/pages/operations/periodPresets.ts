@@ -26,7 +26,11 @@ export function periodPresets(today: string): PeriodPreset[] {
   return [
     { key: 'thisMonth', dateFrom: isoDay(year, month, 1), dateTo: isoDay(year, month + 1, 0) },
     { key: 'lastMonth', dateFrom: isoDay(year, month - 1, 1), dateTo: isoDay(year, month, 0) },
-    { key: 'last3Months', dateFrom: isoDay(year, month - 2, 1), dateTo: isoDay(year, month + 1, 0) },
+    {
+      key: 'last3Months',
+      dateFrom: isoDay(year, month - 2, 1),
+      dateTo: isoDay(year, month + 1, 0),
+    },
     { key: 'thisYear', dateFrom: isoDay(year, 1, 1), dateTo: isoDay(year, 12, 31) },
   ];
 }

@@ -329,9 +329,12 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
             </label>
             <h2 class="day-head">
               <span class="day-date">{{ formatDate(day.date) }}</span>
-              <span v-if="hasWholeDay(index)" class="day-total" :title="$t('operations.dayTotal')">{{
-                signedMinor(day.total)
-              }}</span>
+              <span
+                v-if="hasWholeDay(index)"
+                class="day-total"
+                :title="$t('operations.dayTotal')"
+                >{{ signedMinor(day.total) }}</span
+              >
             </h2>
             <ul class="day-rows">
               <OperationRow

@@ -224,9 +224,10 @@ describe('useOperationSearch', () => {
     expect(search.appliedCriteria.value).toBeUndefined();
     expect(search.list.value.total).toBe(0);
     // Cached where it belongs: the first account's first page.
-    expect(
-      queryClient.getQueryData(queryKeys.operations.page('acc-1', 1, 20)),
-    ).toMatchObject({ total: 7, active: true });
+    expect(queryClient.getQueryData(queryKeys.operations.page('acc-1', 1, 20))).toMatchObject({
+      total: 7,
+      active: true,
+    });
   });
 
   it('shows the criteria being searched while the search runs, and none while clearing', async () => {

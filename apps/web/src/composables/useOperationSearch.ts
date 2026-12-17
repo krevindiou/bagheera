@@ -118,7 +118,7 @@ export function useOperationSearch(accountId: Ref<string>) {
 
   // Each request carries the account it was sent for: the member may have
   // moved to another account by the time it answers.
-  type Sent = { accountId: string; pageSize: number; seq: number };
+  type Sent = { accountId: string; pageSize: typeof pageSize.value; seq: number };
   const isLatest = (vars: Sent) => vars.seq === sent && vars.accountId === accountId.value;
   function settle(vars: Sent) {
     if (vars.seq === sent) pending.value = null;
