@@ -12,7 +12,9 @@ vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 import { apiClient as realApiClient } from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import SynthesisChart from '../../components/SynthesisChart.vue';
-import { ACCENT_COLOR, colorForCurrency } from '../../components/chartColors';
+import { readChartPalette } from '../../components/chartColors';
+
+const [ACCENT_COLOR, SECOND_COLOR] = readChartPalette().series;
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
@@ -1003,7 +1005,7 @@ describe('OperationsPage', () => {
     // One account each: the tie goes to EUR alphabetically.
     const chart = wrapper.findComponent(SynthesisChart);
     expect(chart.props('series')[0].color).toBe(ACCENT_COLOR);
-    expect(chart.props('series')[0].color).not.toBe(colorForCurrency('USD'));
+    expect(chart.props('series')[0].color).not.toBe(SECOND_COLOR);
   });
 
   it('hides the chart panel (and its range selector) when the account has no chart data', async () => {

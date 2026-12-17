@@ -7,7 +7,9 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
-import { colorForCurrency, ACCENT_COLOR } from '../../components/chartColors';
+import { readChartPalette } from '../../components/chartColors';
+
+const [ACCENT_COLOR, SECOND_COLOR] = readChartPalette().series;
 import SynthesisChart from '../../components/SynthesisChart.vue';
 import AccountSparkline from '../../components/AccountSparkline.vue';
 import RankedChart from '../../components/RankedChart.vue';
@@ -29,11 +31,14 @@ function baseDashboard(overrides: Partial<DashboardResponse> = {}): DashboardRes
   };
 }
 
-// `accounts` is the member's account list, which decides whether the charts
-// take the accent (one currency) or the per-currency palette.
+// `accounts` is the member's account list, which decides each currency's
+// chart color: by default EUR (main, first color) and USD (second).
 async function mountWithDashboard(
   dashboard: DashboardResponse,
-  accounts: { id: string; currency: string }[] = [],
+  accounts: { id: string; currency: string }[] = [
+    { id: 'a1', currency: 'EUR' },
+    { id: 'a2', currency: 'USD' },
+  ],
 ) {
   apiClient.GET.mockReset();
   apiClient.GET.mockImplementation(async (path: string) => ({
@@ -232,7 +237,7 @@ describe('DashboardPage', () => {
     expect(wrapper.find('[data-testid="synthesis-chart"]').exists()).toBe(true);
     const chart = wrapper.findComponent(SynthesisChart);
     expect(chart.props('series')).toEqual([
-      { label: 'USD', color: colorForCurrency('USD'), points: [{ period: '2026-01', value: 100 }] },
+      { label: 'USD', color: SECOND_COLOR, points: [{ period: '2026-01', value: 100 }] },
     ]);
     expect(chart.props('axisBounds')).toEqual({ min: 0, max: 1000 });
   });
@@ -488,9 +493,9 @@ describe('DashboardPage', () => {
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(
       colorsByCurrency.get('USD'),
     );
-    // Pinned values so a change to the hash/palette doesn't silently pass.
-    expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(colorForCurrency('EUR'));
-    expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(colorForCurrency('USD'));
+    // Pinned values so a change to the palette doesn't silently pass.
+    expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(ACCENT_COLOR);
+    expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(SECOND_COLOR);
   });
 
   it('subtotals a bank per currency unless that only repeats its tiles, and hides a bank with no tile', async () => {
@@ -557,7 +562,7 @@ describe('DashboardPage', () => {
     const chart = wrapper.findComponent(SynthesisChart);
     // Named for assistive tech with the report's own title.
     expect(chart.props('label')).toBe('Monthly spend (USD)');
-    const usdColor = colorForCurrency('USD');
+    const usdColor = SECOND_COLOR;
     expect(chart.props('series')).toEqual([
       {
         label: 'USD Debit',
@@ -593,7 +598,7 @@ describe('DashboardPage', () => {
     expect(chart.props('series')).toEqual([
       {
         label: 'USD Debit',
-        color: colorForCurrency('USD'),
+        color: SECOND_COLOR,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],
       },

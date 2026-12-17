@@ -1,7 +1,7 @@
 import { defineComponent, h } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { colorForCurrency, ACCENT_COLOR } from '../components/chartColors';
+import { readChartPalette } from '../components/chartColors';
 import { asMockedApiClient, mockApiClient } from '../test-support/mockApiClient';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 
@@ -37,50 +37,45 @@ async function colorsFor(currencies: string[], held: string[]) {
   return currencies.map((currency) => colorFor(currency));
 }
 
+const [first, second, third] = readChartPalette().series;
+
 describe('useCurrencyColors', () => {
   beforeEach(() => {
     apiClient.GET.mockReset();
   });
 
-  it('draws a single-currency member entirely in the accent', async () => {
-    expect(await colorsFor(['EUR'], ['EUR', 'EUR'])).toEqual([ACCENT_COLOR]);
+  it('draws a single-currency member entirely in the first series color', async () => {
+    expect(await colorsFor(['EUR'], ['EUR', 'EUR'])).toEqual([first]);
   });
 
-  it('gives the accent to the currency on the most accounts, the palette to the others', async () => {
-    expect(await colorsFor(['EUR', 'USD'], ['USD', 'EUR', 'EUR'])).toEqual([
-      ACCENT_COLOR,
-      colorForCurrency('USD'),
+  it('gives the first color to the currency on the most accounts, the next ones alphabetically', async () => {
+    expect(await colorsFor(['EUR', 'USD', 'CHF'], ['EUR', 'EUR', 'USD', 'CHF'])).toEqual([
+      first,
+      third,
+      second,
     ]);
-    expect(await colorsFor(['EUR', 'USD'], ['USD', 'USD', 'EUR'])).toEqual([
-      colorForCurrency('EUR'),
-      ACCENT_COLOR,
-    ]);
+    expect(await colorsFor(['EUR', 'USD'], ['USD', 'USD', 'EUR'])).toEqual([second, first]);
   });
 
   it('breaks a tie alphabetically, so the choice is stable', async () => {
-    expect(await colorsFor(['EUR', 'USD'], ['USD', 'EUR'])).toEqual([
-      ACCENT_COLOR,
-      colorForCurrency('USD'),
-    ]);
+    expect(await colorsFor(['EUR', 'USD'], ['USD', 'EUR'])).toEqual([first, second]);
   });
 
-  it('falls back to the palette with no accounts', async () => {
-    expect(await colorsFor(['EUR'], [])).toEqual([colorForCurrency('EUR')]);
+  it('shares the third color past three currencies', async () => {
+    expect(await colorsFor(['JPY'], ['EUR', 'EUR', 'USD', 'CHF', 'JPY'])).toEqual([third]);
   });
 
-  it('draws in the accent while the accounts are loading, so no palette color flashes', async () => {
+  it('draws in the first color with no accounts', async () => {
+    expect(await colorsFor(['EUR'], [])).toEqual([first]);
+  });
+
+  it('draws in the first color while the accounts are loading, so no other color flashes', async () => {
     apiClient.GET.mockReturnValue(new Promise(() => {}));
     const colorFor = await mountColorFor();
-    expect(colorFor('EUR')).toBe(ACCENT_COLOR);
+    expect(colorFor('EUR')).toBe(first);
   });
 
-  it('falls back to the palette when the accounts fail to load', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: undefined,
-      error: { message: 'boom' },
-      response: new Response(null, { status: 500 }),
-    });
-    const colorFor = await mountColorFor();
-    expect(colorFor('EUR')).toBe(colorForCurrency('EUR'));
+  it('draws a currency no account holds in the third color', async () => {
+    expect(await colorsFor(['GBP'], ['EUR', 'USD'])).toEqual([third]);
   });
 });

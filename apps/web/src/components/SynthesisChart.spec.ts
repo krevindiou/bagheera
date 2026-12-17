@@ -175,6 +175,26 @@ describe('SynthesisChart', () => {
     });
   });
 
+  it('draws its gridlines and ticks in the theme tokens', () => {
+    document.documentElement.style.setProperty('--border', '#36302a');
+    document.documentElement.style.setProperty('--text-faint', '#9c9286');
+    const wrapper = mount(SynthesisChart, {
+      ...withGlobalPlugins(),
+      props: {
+        label: 'Balance chart',
+        series: [{ label: 'Balance', color: '#000', points: [{ period: '2026-01', value: 1 }] }],
+      },
+    });
+    document.documentElement.removeAttribute('style');
+    expect(wrapper.findComponent(Line).props('options')).toMatchObject({
+      scales: {
+        x: { grid: { color: '#36302a' }, ticks: { color: '#9c9286' } },
+        y: { grid: { color: '#36302a' }, ticks: { color: '#9c9286' } },
+      },
+      plugins: { legend: { labels: { color: '#9c9286' } } },
+    });
+  });
+
   it('takes its labels from the first non-empty series', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),

@@ -1,10 +1,12 @@
 import { toMinorUnits as m } from '@bagheera/money';
 import { describe, expect, it } from 'vitest';
-import { colorForCurrency } from '../../components/chartColors';
 import { toChartSeries } from './chartSeries';
 import type { ReportSeries } from './reports.types';
 
 const t = (key: string) => key;
+
+// Any color function: toChartSeries only passes each currency through it.
+const colorForCurrency = (currency: string) => (currency === 'USD' ? '#a00001' : '#a00002');
 
 describe('toChartSeries', () => {
   it('returns a debit and a credit series for a currency with both, same color, debit dashed', () => {

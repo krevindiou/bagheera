@@ -1,32 +1,37 @@
 import { computed } from 'vue';
-import { ACCENT_COLOR, colorForCurrency } from '../components/chartColors';
+import { useChartPalette } from '../components/chartColors';
 import { useAccountsQuery } from './useReferenceQueries';
 
 /**
- * Picks a currency's chart color: the theme's accent for the member's main
- * currency (the one on the most accounts, the first alphabetically on a
- * tie), the per-currency palette color for the others. Decided from the
- * member's accounts, not from one chart's series, so a currency keeps its
- * color from page to page. While the accounts load, every currency gets the
- * accent: the main currency is unknown, and a palette color drawn first would
- * flash before flipping to the accent (shortcut: a member holding several
- * currencies still sees the others flip from the accent to their palette
- * color).
+ * Picks a currency's chart color, decided from the member's accounts rather
+ * than from one chart's series, so a currency keeps its color from page to
+ * page: the main currency (the one on the most accounts, the first
+ * alphabetically on a tie) takes the first series color, the other held
+ * currencies the next ones in alphabetical order (shortcut: a fourth
+ * currency shares the third color, until charts fold the rest). While the
+ * accounts load, or with none, every currency takes the first color, so
+ * nothing flashes; a currency no account holds takes the third.
  */
 export function useCurrencyColors(): (currency: string) => string {
   const { accountsQuery, accounts } = useAccountsQuery();
-  const mainCurrency = computed(() => {
+  const palette = useChartPalette();
+  const ranked = computed(() => {
     const counts = new Map<string, number>();
     for (const { currency } of accounts.value) {
       counts.set(currency, (counts.get(currency) ?? 0) + 1);
     }
-    const ranked = [...counts].sort(
+    const byCount = [...counts].sort(
       ([a, countA], [b, countB]) => countB - countA || a.localeCompare(b),
     );
-    return ranked[0]?.[0];
+    const main = byCount[0]?.[0];
+    const others = byCount.map(([currency]) => currency).filter((c) => c !== main).sort();
+    return main === undefined ? [] : [main, ...others];
   });
-  return (currency) =>
-    accountsQuery.isPending.value || currency === mainCurrency.value
-      ? ACCENT_COLOR
-      : colorForCurrency(currency);
+  return (currency) => {
+    const [first, second, third] = palette.value.series;
+    if (accountsQuery.isPending.value || ranked.value.length === 0) return first;
+    const index = ranked.value.indexOf(currency);
+    if (index === -1) return third;
+    return [first, second, third][Math.min(index, 2)];
+  };
 }

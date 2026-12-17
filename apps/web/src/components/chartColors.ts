@@ -1,58 +1,60 @@
+import { computed, type ComputedRef } from 'vue';
 import type { ScriptableContext } from 'chart.js';
+import { useTheme } from '../composables/useTheme';
 
-// The theme's --accent (Chart.js can't read CSS variables). It leads the
-// charts: the member's main currency is drawn in it (see useCurrencyColors),
-// and a distribution chart gives it to its first, biggest label.
-export const ACCENT_COLOR = '#c2410c';
-
-// The other currencies' color is a hash of their code, so it reads the same
-// on every page, whatever else shares it. Labels within one chart are
-// instead dealt LABEL_COLORS in order (see assignLabelColors), so none
-// collide.
-//
-// Violet, cyan, teal, blue, magenta: validated against the white chart
-// surface for 3:1 contrast (3.7:1 minimum) and CIEDE2000 separation — every
-// pair ≥17.6 under normal vision, adjacent pairs ≥12.0 under
-// protan/deutan/tritan simulation. The accent clears the same bars (5.2:1
-// on white; ≥38 ΔE from each of them under normal vision, ≥12.0 under
-// simulation, the tightest being magenta under tritan). Not gold: under
-// deutan simulation it is only 3.8 ΔE from the accent, far below 12.0.
-// Re-check contrast on #ffffff and pair ΔE before changing a value or the
-// order. No green or red: --success and --danger already mean credit and
-// danger.
-export const SYNTHESIS_COLORS = ['#7c3aed', '#0891b2', '#0f766e', '#1d6fe0', '#b8329e'];
-
-// What a chart dealing colors to its labels draws from, accent first.
-export const LABEL_COLORS = [ACCENT_COLOR, ...SYNTHESIS_COLORS];
-
-// FNV-1a, 32-bit: stable, not cryptographic.
-function hashCode(value: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
+export interface ChartPalette {
+  series: [string, string, string];
+  grid: string;
+  text: string;
 }
 
-export function colorForCurrency(currency: string): string {
-  return colorForLabel(currency);
+// The light theme's values (styles/theme.css), used when the tokens are not
+// loaded (unit tests) so a chart still draws in the app's colors.
+const LIGHT_FALLBACK: ChartPalette = {
+  series: ['#c2410c', '#2563c9', '#0e8a7a'],
+  grid: '#e2ddd6',
+  text: '#6b645d',
+};
+
+/**
+ * The chart colors from the design tokens. Chart.js can't read CSS
+ * variables, so they are read off <html> as values: --chart-1..3 for the
+ * series (validated for color-vision deficiencies and 3:1 on --surface in
+ * both themes), --border for gridlines, --text-faint for ticks and legends.
+ */
+export function readChartPalette(): ChartPalette {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  return {
+    series: [
+      read('--chart-1', LIGHT_FALLBACK.series[0]),
+      read('--chart-2', LIGHT_FALLBACK.series[1]),
+      read('--chart-3', LIGHT_FALLBACK.series[2]),
+    ],
+    grid: read('--border', LIGHT_FALLBACK.grid),
+    text: read('--text-faint', LIGHT_FALLBACK.text),
+  };
 }
 
-export function colorForLabel(label: string): string {
-  return SYNTHESIS_COLORS[hashCode(label) % SYNTHESIS_COLORS.length];
+/** The chart palette, read again whenever the theme changes. */
+export function useChartPalette(): ComputedRef<ChartPalette> {
+  const { resolved } = useTheme();
+  return computed(() => {
+    void resolved.value;
+    return readChartPalette();
+  });
 }
 
-// Distinct labels take LABEL_COLORS in order, so no two share a color until
-// they run out; the rest fall back to the label hash.
-export function assignLabelColors(labels: string[]): Map<string, string> {
+// Distinct labels take the series colors in order (shortcut: past three
+// they start over, so two labels can share a color, until reports fold
+// the rest into "Other").
+export function assignLabelColors(
+  labels: string[],
+  series: readonly string[],
+): Map<string, string> {
   const colors = new Map<string, string>();
   for (const label of labels) {
-    if (colors.has(label)) continue;
-    colors.set(
-      label,
-      colors.size < LABEL_COLORS.length ? LABEL_COLORS[colors.size] : colorForLabel(label),
-    );
+    if (!colors.has(label)) colors.set(label, series[colors.size % series.length]);
   }
   return colors;
 }

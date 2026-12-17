@@ -95,6 +95,18 @@ describe('RankedChart', () => {
       expect(wrapper.find('[data-testid="ranked-stacked-chart"]').exists()).toBe(false);
     });
 
+    it('draws its gridlines in the theme tokens, the zero line in the tick color', () => {
+      document.documentElement.style.setProperty('--border', '#36302a');
+      document.documentElement.style.setProperty('--text-faint', '#9c9286');
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
+      document.documentElement.removeAttribute('style');
+      const options = wrapper.findComponent(Bar).props('options');
+      const grid = options?.scales?.x?.grid as { color: (ctx: { tick: { value: number } }) => string };
+      expect(grid.color({ tick: { value: 5 } })).toBe('#36302a');
+      expect(grid.color({ tick: { value: 0 } })).toBe('#9c9286');
+      expect(options?.scales?.y?.ticks).toMatchObject({ color: '#9c9286' });
+    });
+
     it('emphasizes the zero gridline on the value (x) axis, separating credit from debit', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       const options = wrapper.findComponent(Bar).props('options');

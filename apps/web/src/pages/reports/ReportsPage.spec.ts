@@ -10,7 +10,9 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
-import { ACCENT_COLOR } from '../../components/chartColors';
+import { readChartPalette } from '../../components/chartColors';
+
+const [ACCENT_COLOR] = readChartPalette().series;
 import RankedChart from '../../components/RankedChart.vue';
 import SynthesisChart from '../../components/SynthesisChart.vue';
 import { useConfirm } from '../../composables/useConfirm';
