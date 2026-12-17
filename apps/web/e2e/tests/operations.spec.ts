@@ -14,7 +14,10 @@ test.describe('operations CRUD', () => {
     accountWithBank,
   }) => {
     const { page } = accountWithBank;
-    await page.getByRole('main').getByRole('button', { name: en.operations.addOperation, exact: true }).click();
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: en.operations.addOperation, exact: true })
+      .click();
 
     const paymentMethodSelect = page.getByLabel(en.operations.paymentMethod, { exact: true });
     // Debit is the form's default type.
@@ -38,7 +41,10 @@ test.describe('operations CRUD', () => {
   test('create, edit, then batch-delete a manual operation', async ({ accountWithBank }) => {
     const { page, currency } = accountWithBank;
 
-    await page.getByRole('main').getByRole('button', { name: en.operations.addOperation, exact: true }).click();
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: en.operations.addOperation, exact: true })
+      .click();
     await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Grocery Store');
     await page.getByLabel(en.operations.amount, { exact: true }).fill('42.50');
     await page
@@ -75,7 +81,9 @@ test('records an operation from the home page with the global action', async ({
   await page.goto('/fr/home');
   const card = page.getByTestId('overview-account');
   const money = (value: number) =>
-    new Intl.NumberFormat('fr', { style: 'currency', currency }).format(value).replace('-', '\u2212');
+    new Intl.NumberFormat('fr', { style: 'currency', currency })
+      .format(value)
+      .replace('-', '\u2212');
   await expect(card).toContainText(money(1000));
 
   await page.getByTestId('new-operation').click();
@@ -92,4 +100,3 @@ test('records an operation from the home page with the global action', async ({
   await expect(dialog).toHaveCount(0);
   await expect(card).toContainText(money(987.5));
 });
-

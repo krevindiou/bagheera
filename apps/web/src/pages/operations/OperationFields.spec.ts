@@ -114,7 +114,14 @@ describe('OperationFields', () => {
 
   it("lays out the fields in the spec's order", () => {
     const { wrapper } = mountFields();
-    const order = ['x-type-debit', 'x-amount', 'x-third-party', 'x-value-date', 'x-category', 'x-payment-method'];
+    const order = [
+      'x-type-debit',
+      'x-amount',
+      'x-third-party',
+      'x-value-date',
+      'x-category',
+      'x-payment-method',
+    ];
     const ids = [...wrapper.element.ownerDocument.querySelectorAll('input, select')]
       .map((el) => el.id)
       .filter((id) => order.includes(id));

@@ -58,9 +58,7 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-const accountChoices = computed(() =>
-  props.operation ? undefined : props.selectableAccounts,
-);
+const accountChoices = computed(() => (props.operation ? undefined : props.selectableAccounts));
 const chosenAccountId = ref(
   accountChoices.value?.some((a) => a.id === props.accountId)
     ? props.accountId!

@@ -21,18 +21,18 @@ const type = defineModel<EntryType | undefined>({ required: true });
       {{ legend ?? $t('operations.search.type') }}
     </legend>
     <div class="segmented">
-    <template v-if="anyLabel">
-      <input
-        :id="`${idPrefix}-any`"
-        v-model="type"
-        v-autofocus="type === undefined"
-        :name="idPrefix"
-        class="segmented-input"
-        type="radio"
-        :value="undefined"
-      />
-      <label :for="`${idPrefix}-any`">{{ anyLabel }}</label>
-    </template>
+      <template v-if="anyLabel">
+        <input
+          :id="`${idPrefix}-any`"
+          v-model="type"
+          v-autofocus="type === undefined"
+          :name="idPrefix"
+          class="segmented-input"
+          type="radio"
+          :value="undefined"
+        />
+        <label :for="`${idPrefix}-any`">{{ anyLabel }}</label>
+      </template>
       <input
         :id="`${idPrefix}-debit`"
         v-model="type"
