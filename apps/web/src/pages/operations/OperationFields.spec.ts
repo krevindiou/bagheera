@@ -2,7 +2,7 @@ import { AMOUNT_CEILING } from '@bagheera/money';
 import { defineComponent, h } from 'vue';
 import { useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -12,6 +12,7 @@ vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 import { apiClient as realApiClient } from '../../api/client';
 import type { Account, Bank } from '../accounts/accounts.types';
 import { entryFormValues } from './entryForm';
+import { useSessionStore } from '../../stores/session.store';
 import OperationFields from './OperationFields.vue';
 import { operationSchema, type OperationForm } from './operations.schemas';
 import { PAYMENT_METHOD_ID, type Category, type PaymentMethod } from '../../domain/referenceData';
@@ -105,6 +106,61 @@ describe('OperationFields', () => {
   beforeEach(() => {
     apiClient.GET.mockReset();
     apiClient.GET.mockResolvedValue({ data: [], error: undefined, response: new Response() });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lays out the fields in the spec's order", () => {
+    const { wrapper } = mountFields();
+    const order = ['x-type-debit', 'x-amount', 'x-third-party', 'x-value-date', 'x-category', 'x-payment-method'];
+    const ids = [...wrapper.element.ownerDocument.querySelectorAll('input, select')]
+      .map((el) => el.id)
+      .filter((id) => order.includes(id));
+    expect(ids).toEqual(order);
+    wrapper.unmount();
+  });
+
+  it("sets the date to today or yesterday in the member's time zone", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T23:30:00Z'));
+    const { wrapper, form } = mountFields({ valueDate: '2026-01-01' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      locale: 'en',
+      timeZone: 'Pacific/Auckland',
+    });
+    const button = (label: string) =>
+      wrapper.findAll('.date-shortcut').find((b) => b.text() === label)!;
+
+    await button('Today').trigger('click');
+    expect(form().values.valueDate).toBe('2026-12-18');
+    await button('Yesterday').trigger('click');
+    expect(form().values.valueDate).toBe('2026-12-17');
+    wrapper.unmount();
+  });
+
+  it('keeps notes, reconciled and tags behind "Add a note, tags", open when one is set', async () => {
+    const { wrapper } = mountFields();
+    expect(wrapper.get('#x-notes').isVisible()).toBe(false);
+    expect(wrapper.get('#x-reconciled').isVisible()).toBe(false);
+    expect(wrapper.get('#the-end').isVisible()).toBe(false);
+
+    const more = wrapper.get('[data-testid="more-fields"]');
+    expect(more.text()).toContain('Add a note, tags');
+    expect(more.attributes('aria-expanded')).toBe('false');
+    await more.trigger('click');
+    expect(wrapper.get('#x-notes').isVisible()).toBe(true);
+    expect(wrapper.get('#the-end').isVisible()).toBe(true);
+    expect(wrapper.find('[data-testid="more-fields"]').exists()).toBe(false);
+    wrapper.unmount();
+
+    for (const initial of [{ notes: 'rent' }, { reconciled: true }]) {
+      const { wrapper: filled } = mountFields(initial);
+      expect(filled.get('#x-notes').isVisible()).toBe(true);
+      filled.unmount();
+    }
   });
 
   it('builds every input id from the prefix', () => {
@@ -275,9 +331,10 @@ describe('OperationFields', () => {
     await flushPromises();
 
     const errors = wrapper.findAll('.invalid-feedback').map((e) => e.text());
+    // In the fields' order: amount, third party, payment method.
     expect(errors).toEqual([
-      'This field is required.',
       'Enter an amount greater than zero.',
+      'This field is required.',
       'This field is required.',
     ]);
     expect(wrapper.get('#x-third-party').classes()).toContain('is-invalid');

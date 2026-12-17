@@ -73,8 +73,14 @@ const operation: Operation = {
   tags: ['Home'],
 };
 
-function mountForm(overrides: { operation?: Operation | null; attachTo?: Element } = {}) {
-  const { attachTo, operation: operationOverride } = overrides;
+function mountForm(
+  overrides: {
+    operation?: Operation | null;
+    attachTo?: Element;
+    selectableAccounts?: Account[];
+  } = {},
+) {
+  const { attachTo, operation: operationOverride, selectableAccounts } = overrides;
   return mount(OperationForm, {
     ...withGlobalPlugins(),
     ...(attachTo ? { attachTo } : {}),
@@ -85,6 +91,7 @@ function mountForm(overrides: { operation?: Operation | null; attachTo?: Element
       accounts,
       banks,
       operation: operationOverride,
+      selectableAccounts,
     },
   });
 }
@@ -181,7 +188,7 @@ describe('OperationForm', () => {
     wrapper.unmount();
   });
 
-  it("'Save & add another' refocuses the third-party field instead of leaving focus on body", async () => {
+  it("'Save & add another' refocuses the amount field instead of leaving focus on body", async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mountForm({ attachTo: document.body });
     await wrapper.find('#operation-third-party').setValue('Landlord');
@@ -195,7 +202,7 @@ describe('OperationForm', () => {
       await nextTick();
     }
 
-    expect(document.activeElement).toBe(wrapper.find('#operation-third-party').element);
+    expect(document.activeElement).toBe(wrapper.find('#operation-amount').element);
     wrapper.unmount();
   });
 
@@ -422,7 +429,7 @@ describe('OperationForm', () => {
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 
-  it('focuses the amount field once a third-party autocomplete suggestion is picked', async () => {
+  it('focuses the date field once a third-party autocomplete suggestion is picked', async () => {
     vi.useFakeTimers();
     apiClient.GET.mockResolvedValue(
       jsonResult(200, [{ thirdParty: 'Landlord', categoryId: CATEGORY_FOOD }]),
@@ -438,8 +445,45 @@ describe('OperationForm', () => {
     await flushPromises();
     await nextTick();
 
-    expect(document.activeElement).toBe(wrapper.find('#operation-amount').element);
+    expect(document.activeElement).toBe(wrapper.find('#operation-value-date').element);
     wrapper.unmount();
+  });
+
+  it('opens in a dialog and asks before discarding a change', async () => {
+    const wrapper = mountForm();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.find('#operation-third-party').setValue('Landlord');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    expect(wrapper.emitted('cancel')).toBeUndefined();
+    settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
+
+  it('creates on the account chosen in the form', async () => {
+    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    const wrapper = mountForm({ selectableAccounts: accounts });
+    const select = wrapper.get('#operation-account');
+    expect((select.element as HTMLSelectElement).value).toBe(ACCOUNT_CHECKING);
+    await select.setValue(ACCOUNT_SAVINGS);
+    await wrapper.find('#operation-third-party').setValue('Landlord');
+    await wrapper.find('#operation-amount').setValue('50');
+    await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.POST).toHaveBeenCalledWith(
+      '/operations',
+      expect.objectContaining({ body: expect.objectContaining({ accountId: ACCOUNT_SAVINGS }) }),
+    );
+    expect(wrapper.emitted('saved')?.[0]).toEqual([ACCOUNT_SAVINGS]);
+  });
+
+  it('offers no account choice when editing', () => {
+    const wrapper = mountForm({ operation, selectableAccounts: accounts });
+    expect(wrapper.find('#operation-account').exists()).toBe(false);
   });
 
   describe('delete', () => {

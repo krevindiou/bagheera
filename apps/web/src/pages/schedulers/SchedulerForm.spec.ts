@@ -485,7 +485,7 @@ describe('SchedulerForm', () => {
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 
-  it('focuses the amount field once a third-party autocomplete suggestion is picked', async () => {
+  it('focuses the date field once a third-party autocomplete suggestion is picked', async () => {
     vi.useFakeTimers();
     apiClient.GET.mockResolvedValue(
       jsonResult(200, [{ thirdParty: 'Landlord', categoryId: CATEGORY_FOOD }]),
@@ -501,7 +501,8 @@ describe('SchedulerForm', () => {
     await flushPromises();
     await nextTick();
 
-    expect(document.activeElement).toBe(wrapper.find('#scheduler-amount').element);
+    // The shared fields put the amount first: a picked suggestion moves on to the date.
+    expect(document.activeElement).toBe(wrapper.find('#scheduler-value-date').element);
     wrapper.unmount();
   });
 
