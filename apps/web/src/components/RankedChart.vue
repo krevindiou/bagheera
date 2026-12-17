@@ -32,6 +32,11 @@ const props = defineProps<{ facets: RankedChartFacet[]; reportTitle?: string }>(
 const { locale } = useI18n();
 const palette = useChartPalette();
 
+// Value-axis ticks as whole numbers in the app's locale ("120 000" in French).
+function formatTick(value: number | string): string {
+  return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format(Number(value));
+}
+
 // Credit and debit diverge from zero, so its gridline reads as an axis, in
 // the tick color; the others in the gridline token.
 function emphasizeZero(ctx: { tick: { value: number } }): string {
@@ -78,7 +83,7 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
       x: {
         beginAtZero: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text },
+        ticks: { color: palette.value.text, callback: formatTick },
       },
       // Highest-ranked on top.
       y: { reverse: true, grid: { color: palette.value.grid }, ticks: { color: palette.value.text } },
@@ -128,7 +133,7 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
       y: {
         stacked: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text },
+        ticks: { color: palette.value.text, callback: formatTick },
       },
     },
     plugins: {
