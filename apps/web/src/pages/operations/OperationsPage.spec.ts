@@ -206,6 +206,32 @@ describe('OperationsPage', () => {
     });
   });
 
+  it('keeps the applied search when filtering on what is left to reconcile', async () => {
+    mockGet({
+      operations: {
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        active: true,
+        criteria: { thirdParty: 'Landlord' },
+      },
+    });
+    apiClient.POST.mockResolvedValueOnce({
+      data: { items: [], total: 0, page: 1, pageSize: 20 },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await wrapper.get('[data-testid="account-unreconciled"]').trigger('click');
+    await flushPromises();
+    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
+      params: { query: { page: 1, pageSize: 20 } },
+      body: { accountId: ACCOUNT_ID, thirdParty: 'Landlord', reconciled: false },
+    });
+  });
+
   it('shows the unreconciled amount as plain text once everything is reconciled', async () => {
     mockGet({ accounts: [{ ...account, reconciledBalance: m(1000) }] });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));

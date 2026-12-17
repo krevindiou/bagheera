@@ -93,6 +93,43 @@ describe('OperationFilterBar', () => {
     expect(wrapper.emitted('clear')).toHaveLength(2);
   });
 
+  it('resets each field to Any, clearing once nothing is left', async () => {
+    const all: SearchCriteria = {
+      thirdParty: 'rent',
+      dateFrom: '2026-03-01',
+      dateTo: '2026-03-31',
+      categoryIds: ['c1'],
+      reconciled: true,
+    };
+    const wrapper = mountBar(all);
+    await wrapper.get('#filter-period').setValue('');
+    await wrapper.get('#filter-category').setValue('');
+    await wrapper.get('#filter-reconciled').setValue('');
+    await wrapper.get('#filter-text').setValue('');
+    await wrapper.get('#filter-text').trigger('keydown', { key: 'Enter' });
+    const without = (...fields: (keyof SearchCriteria)[]) =>
+      Object.fromEntries(Object.entries(all).filter(([k]) => !fields.includes(k as keyof SearchCriteria)));
+    expect(wrapper.emitted('apply')).toEqual([
+      [without('dateFrom', 'dateTo')],
+      [without('categoryIds')],
+      [without('reconciled')],
+      [without('thirdParty')],
+    ]);
+
+    await wrapper.setProps({ criteria: { reconciled: false } });
+    await wrapper.get('#filter-reconciled').setValue('');
+    expect(wrapper.emitted('clear')).toHaveLength(1);
+  });
+
+  it('shows dates from the full search as chosen dates, and leaves unchanged text alone', async () => {
+    const wrapper = mountBar({ thirdParty: 'rent', dateFrom: '2026-02-03' });
+    const period = wrapper.get('#filter-period');
+    expect((period.element as HTMLSelectElement).value).toBe('custom');
+    expect(period.find('option[value="custom"]').text()).toBe('Chosen dates');
+    await wrapper.get('#filter-text').trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('apply')).toBeUndefined();
+  });
+
   it('opens the full search from "More filters"', async () => {
     const wrapper = mountBar();
     await wrapper.get('[data-testid="more-filters"]').trigger('click');
