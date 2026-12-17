@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { formatAmountInput, onAmountPaste, parseAmountInput } from '../domain/money';
+import { formatAmountInput, parseAmountInput, readPastedAmount } from '../domain/money';
 
 // A decimal amount input behind a currency-symbol add-on. A text input, so
 // it takes the locale's decimal comma: the field shows what the member
@@ -28,6 +28,16 @@ function onInput(event: Event) {
   amount.value = emitted;
 }
 
+// Read once, in the locale: re-reading the cleaned text ("2,500" → "2.500")
+// as typed input would take its "." for a French thousands separator.
+function onPaste(event: ClipboardEvent) {
+  const pasted = readPastedAmount(event);
+  if (pasted === undefined) return;
+  emitted = pasted;
+  text.value = formatAmountInput(emitted);
+  amount.value = emitted;
+}
+
 const input = ref<HTMLInputElement | null>(null);
 defineExpose({ focus: () => input.value?.focus() });
 </script>
@@ -45,7 +55,7 @@ defineExpose({ focus: () => input.value?.focus() });
       class="form-control"
       :class="{ 'is-invalid': invalid }"
       @input="onInput"
-      @paste="onAmountPaste"
+      @paste="onPaste"
     />
   </div>
 </template>
