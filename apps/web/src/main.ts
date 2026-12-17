@@ -1,8 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css';
 // Self-hosted fonts: no request to a remote font host.
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
+import '@fontsource-variable/host-grotesk';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { VueQueryPlugin } from '@tanstack/vue-query';
