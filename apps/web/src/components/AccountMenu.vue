@@ -11,7 +11,7 @@ import AppIcon from './AppIcon.vue';
 import LocaleOptions from './LocaleOptions.vue';
 import MenuPopover from './MenuPopover.vue';
 
-// The sidebar footer's account button: avatar and email open the menu.
+// The top bar's account button: the initials avatar opens the menu.
 const session = useSessionStore();
 const router = useRouter();
 const { t } = useI18n();
@@ -58,13 +58,15 @@ async function signOut(): Promise<void> {
         @click="toggle"
       >
         <span class="account-avatar">{{ initials }}</span>
-        <span class="account-email" :title="session.member?.email">
-          {{ session.member?.email }}
-        </span>
-        <AppIcon name="chevron" class="account-chevron" :size="12" />
       </button>
     </template>
 
+    <div class="account-email" :title="session.member?.email">{{ session.member?.email }}</div>
+    <router-link :to="{ name: 'settings-profile' }" class="account-settings" @click="open = false">
+      {{ t('nav.settings') }}
+    </router-link>
+
+    <div class="account-divider"></div>
     <div class="account-section-label">{{ t('language.label') }}</div>
     <LocaleOptions :current="current" @pick="pickLocale" />
 
@@ -83,15 +85,16 @@ async function signOut(): Promise<void> {
 .account-trigger {
   display: flex;
   align-items: center;
-  gap: 9px;
-  width: 100%;
+  justify-content: center;
+  /* Touch target; the avatar inside stays 32px. */
+  min-width: 44px;
+  min-height: 44px;
   background: none;
   border: 1px solid transparent;
-  border-radius: 7px;
-  padding: 6px;
+  border-radius: var(--radius-pill);
+  padding: 0;
   cursor: pointer;
   color: inherit;
-  text-align: left;
 }
 .account-trigger:hover,
 .account-trigger[aria-expanded='true'] {
@@ -99,8 +102,8 @@ async function signOut(): Promise<void> {
   border-color: var(--border-strong);
 }
 .account-avatar {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--surface-sunk);
   border: 1px solid var(--border-strong);
@@ -113,22 +116,24 @@ async function signOut(): Promise<void> {
   text-transform: uppercase;
 }
 .account-email {
-  flex: 1;
-  min-width: 0;
+  padding: 8px 9px 6px;
   font-size: 12.5px;
-  font-weight: 600;
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-chevron {
-  flex: none;
-  color: var(--text-faint);
-  transition: transform 0.15s ease;
-}
-.account-trigger[aria-expanded='true'] .account-chevron {
-  transform: rotate(180deg);
+.account-settings {
+  display: block;
+  padding: 9px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text);
+  text-decoration: none;
+}
+.account-settings:hover {
+  background: var(--bg);
 }
 .account-section-label {
   padding: 8px 9px 4px;

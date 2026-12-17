@@ -70,7 +70,6 @@ describe('BaseLayout', () => {
     expect(wrapper.find('.side-brand').text()).toContain('Bagheera');
     const labels = wrapper.findAll('.side-nav-item').map((el) => el.text());
     expect(labels).toEqual(['Home', 'Accounts', 'Reports']);
-    expect(wrapper.find('.account-email').text()).toBe('member@example.com');
   });
 
   it('gives a page built around a wide table more room than the default column', async () => {

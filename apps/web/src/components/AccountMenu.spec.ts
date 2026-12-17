@@ -38,14 +38,39 @@ describe('AccountMenu', () => {
     await router.push({ name: 'sign-in', params: { locale: 'en' } });
   });
 
-  it('shows the email-initials avatar and email on the trigger, starting closed', async () => {
+  it('shows the email-initials avatar on the trigger, starting closed', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     // After mount(): withGlobalPlugins() activates its own Pinia.
     useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.get('.account-avatar').text()).toBe('JO');
-    expect(wrapper.get('.account-email').text()).toBe('john@example.net');
+    const trigger = wrapper.get('.account-trigger');
+    expect(trigger.text()).toBe('JO');
+    expect(trigger.attributes('aria-label')).toBe('Account menu');
+    expect(wrapper.find('.account-panel').exists()).toBe(false);
+  });
+
+  it('shows the email at the top of the open panel', async () => {
+    const wrapper = mount(AccountMenu, withGlobalPlugins());
+    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    await wrapper.get('.account-trigger').trigger('click');
+
+    const email = wrapper.get('.account-panel .account-email');
+    expect(email.text()).toBe('john@example.net');
+    expect(email.attributes('title')).toBe('john@example.net');
+  });
+
+  it('links to Settings and closes on the way', async () => {
+    const wrapper = mount(AccountMenu, withGlobalPlugins());
+    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    await wrapper.get('.account-trigger').trigger('click');
+
+    // Where it leads, not the navigation itself: the auth guard would need a
+    // signed-in session from the API.
+    const link = wrapper.get('.account-settings');
+    expect(link.text()).toContain('Settings');
+    expect(link.attributes('href')).toBe('/en/settings/profile');
+    await link.trigger('click');
     expect(wrapper.find('.account-panel').exists()).toBe(false);
   });
 

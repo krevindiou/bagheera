@@ -40,12 +40,11 @@ useDismissable(open, root);
   z-index: 5;
 }
 
-/* Opens upward: the account menu's trigger sits at the very bottom of the
-   sidebar, so a downward menu would run off-screen. */
+/* Hangs below the avatar at the top bar's right edge. */
 .account-panel {
-  bottom: calc(100% + 8px);
-  left: 0;
+  top: calc(100% + 6px);
   right: 0;
+  width: 240px;
 }
 .lang-list {
   top: calc(100% + 6px);
@@ -59,13 +58,4 @@ useDismissable(open, root);
   right: 0;
 }
 
-/* The sidebar becomes a top bar below this width (mirrors BaseLayout.vue's
-   own 820px breakpoint, where the sidebar switches from a side column to a
-   top strip) — the account panel has room below it now, not above. */
-@media (max-width: 820px) {
-  .account-panel {
-    top: calc(100% + 8px);
-    bottom: auto;
-  }
-}
 </style>
