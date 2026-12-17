@@ -62,6 +62,33 @@ describe('MoneyInput', () => {
     wrapper.unmount();
   });
 
+  it('reads a pasted French amount once, keeping its decimal comma', async () => {
+    await setLocale('fr');
+    const wrapper = mountInput({ modelValue: undefined });
+    const event = new Event('paste', { cancelable: true, bubbles: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '2,500 €' } });
+
+    wrapper.get('input').element.dispatchEvent(event);
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[2.5]]);
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('2,5');
+    wrapper.unmount();
+  });
+
+  it('ignores a paste that holds no amount', () => {
+    const wrapper = mountInput();
+    const event = new Event('paste', { cancelable: true, bubbles: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => 'hello' } });
+
+    wrapper.get('input').element.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('12.5');
+    wrapper.unmount();
+  });
+
   it('forwards listeners such as blur to the input', async () => {
     let blurred = 0;
     const wrapper = mountInput({}, { onBlur: () => (blurred += 1) });

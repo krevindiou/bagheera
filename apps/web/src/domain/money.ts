@@ -151,6 +151,14 @@ export function parseAmountInput(text: string): number | string {
   return cleaned === undefined ? text : Number(cleaned);
 }
 
+// A pasted amount ("1 234,56 €") read once in the app's locale, the paste
+// itself cancelled; undefined when it holds no amount.
+export function readPastedAmount(event: ClipboardEvent): number | undefined {
+  event.preventDefault();
+  const cleaned = sanitizeAmount(event.clipboardData?.getData('text') ?? '', currentLocale());
+  return cleaned === undefined ? undefined : Number(cleaned);
+}
+
 // A form value back as the amount field's text, in the locale's decimal
 // separator (12.5 → "12,5" in French).
 export function formatAmountInput(value: number | string | undefined): string {

@@ -6,7 +6,7 @@ import {
   type EntryType,
 } from '@bagheera/reference-data';
 import { AMOUNT_CEILING } from '@bagheera/money';
-import { computed, nextTick, ref, type Ref } from 'vue';
+import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { useField } from 'vee-validate';
 import { useI18n } from 'vue-i18n';
 import CategorySelect from '../../components/CategorySelect.vue';
@@ -65,7 +65,8 @@ const {
   errorMessage: paymentMethodError,
   setValue: setPaymentMethodId,
 } = useField<string | undefined>('paymentMethodId');
-const { value: transferAccountId } = useField<string | undefined>('transferAccountId');
+const { value: transferAccountId, setValue: setTransferAccountId } =
+  useField<string | undefined>('transferAccountId');
 // An unset id is undefined in the form (the schema parses '' into it, even
 // in initial values), which matches no option and leaves a select blank:
 // bind it as '' so the empty-valued placeholder option shows instead.
@@ -96,6 +97,15 @@ const { sourceCurrency, transferTargets, amountCurrencySymbol } = useTransferTar
   () => props.banks,
   () => props.storedTransferAccountId,
 );
+// A change of account (the global dialog's select) can rule the chosen
+// target out — itself, or another currency: drop it rather than submit a
+// value the select no longer shows.
+watch(transferTargets, (targets) => {
+  const id = transferAccountId.value;
+  if (id !== undefined && !targets.some((a) => a.id === id)) {
+    setTransferAccountId(undefined, false);
+  }
+});
 const transferGroups = computed(() =>
   groupAccountsByBank(transferTargets.value, props.banks).map(({ bank, accounts }) => ({
     label: bank,

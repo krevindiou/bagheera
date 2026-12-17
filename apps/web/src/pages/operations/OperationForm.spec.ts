@@ -481,6 +481,29 @@ describe('OperationForm', () => {
     expect(wrapper.emitted('saved')?.[0]).toEqual([ACCOUNT_SAVINGS]);
   });
 
+  it('drops a transfer target that the newly chosen account rules out', async () => {
+    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    const wrapper = mountForm({ selectableAccounts: accounts });
+    await wrapper.find('#operation-third-party').setValue('Move');
+    await wrapper.find('#operation-amount').setValue('50');
+    await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.TRANSFER_DEBIT);
+    await wrapper.get('#operation-transfer-account').setValue(ACCOUNT_SAVINGS);
+
+    // Saving on Savings itself: a transfer to Savings would be a self-transfer.
+    await wrapper.get('#operation-account').setValue(ACCOUNT_SAVINGS);
+    await flushPromises();
+    expect((wrapper.get('#operation-transfer-account').element as HTMLSelectElement).value).toBe(
+      '',
+    );
+    await submitAndSettle(wrapper);
+    expect(apiClient.POST).toHaveBeenCalledWith(
+      '/operations',
+      expect.objectContaining({
+        body: expect.objectContaining({ accountId: ACCOUNT_SAVINGS, transferAccountId: undefined }),
+      }),
+    );
+  });
+
   it("defaults the account choice to the first one when the page's is not among them", () => {
     const wrapper = mount(OperationForm, {
       ...withGlobalPlugins(),
