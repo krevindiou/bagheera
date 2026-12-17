@@ -65,8 +65,9 @@ const {
   errorMessage: paymentMethodError,
   setValue: setPaymentMethodId,
 } = useField<string | undefined>('paymentMethodId');
-const { value: transferAccountId, setValue: setTransferAccountId } =
-  useField<string | undefined>('transferAccountId');
+const { value: transferAccountId, setValue: setTransferAccountId } = useField<string | undefined>(
+  'transferAccountId',
+);
 // An unset id is undefined in the form (the schema parses '' into it, even
 // in initial values), which matches no option and leaves a select blank:
 // bind it as '' so the empty-valued placeholder option shows instead.
