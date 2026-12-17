@@ -22,7 +22,13 @@ export function useNavItems(): ComputedRef<NavItem[]> {
   return computed(() => {
     const name = String(route.name);
     return [
-      { key: 'home', label: t('nav.home'), to: { name: 'home' }, icon: 'home', active: name === 'home' },
+      {
+        key: 'home',
+        label: t('nav.home'),
+        to: { name: 'home' },
+        icon: 'home',
+        active: name === 'home',
+      },
       {
         key: 'accounts',
         label: t('nav.accounts'),

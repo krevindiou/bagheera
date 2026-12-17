@@ -147,4 +147,3 @@ describe('useCurrentPageTitle', () => {
     host.unmount();
   });
 });
-

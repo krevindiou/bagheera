@@ -2,6 +2,7 @@ import en from '../../src/i18n/locales/en';
 import {
   alertWithText,
   expect,
+  expectSignedInAs,
   randomEmail,
   REGISTER_COUNTRY,
   registerAndCompletePasskeySignup,
@@ -29,7 +30,7 @@ test.describe('registration, passkey signup ceremony, sign-in, sign-out', () => 
     await page.goto(activationLink);
     await page.getByRole('button', { name: en.auth.activate.submit, exact: true }).click();
     await expect(page).toHaveURL(/\/en\/home$/);
-    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    await expectSignedInAs(page, email);
 
     await signOut(page);
     await expect(page).toHaveURL(/\/en\/sign-in$/);
@@ -37,7 +38,7 @@ test.describe('registration, passkey signup ceremony, sign-in, sign-out', () => 
     // Usernameless: no email to type — the passkey alone says who's back.
     await page.getByRole('button', { name: en.auth.signIn.passkeySubmit, exact: true }).click();
     await expect(page).toHaveURL(/\/en\/home$/);
-    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    await expectSignedInAs(page, email);
   });
 
   test('a second completion attempt on an already-used link fails without revealing why', async ({

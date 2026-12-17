@@ -18,6 +18,13 @@ export function confirmDialog(page: Page): Locator {
   return page.locator('.modal');
 }
 
+/** Checks who is signed in: the email heading the account menu. */
+export async function expectSignedInAs(page: Page, email: string): Promise<void> {
+  await page.getByRole('button', { name: en.home.accountMenu }).click();
+  await expect(page.locator('.account-panel .account-email')).toHaveText(email);
+  await page.keyboard.press('Escape');
+}
+
 /** Signs out through the account menu. */
 export async function signOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: en.home.accountMenu }).click();

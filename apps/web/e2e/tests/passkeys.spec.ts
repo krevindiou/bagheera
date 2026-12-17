@@ -1,5 +1,12 @@
 import en from '../../src/i18n/locales/en';
-import { alertWithText, confirmDialog, expect, signOut, test } from '../support/fixtures';
+import {
+  alertWithText,
+  confirmDialog,
+  expect,
+  expectSignedInAs,
+  signOut,
+  test,
+} from '../support/fixtures';
 import { addVirtualAuthenticator } from '../support/webauthn';
 
 // The second passkey comes from a second virtual authenticator (a second
@@ -30,7 +37,7 @@ test('register a second passkey, sign in with it, then remove it', async ({ sign
 
   await page.getByRole('button', { name: en.auth.signIn.passkeySubmit, exact: true }).click();
   await expect(page).toHaveURL(/\/en\/home$/);
-  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  await expectSignedInAs(page, email);
 
   await page.goto('/en/settings/passkeys');
   // The row's Remove button now carries a contextual accessible name (e.g.

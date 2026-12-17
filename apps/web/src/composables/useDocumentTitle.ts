@@ -74,4 +74,3 @@ export function useCurrentPageTitle(): ComputedRef<string | null> {
     return titleKey ? i18n.global.t(titleKey) : null;
   });
 }
-
