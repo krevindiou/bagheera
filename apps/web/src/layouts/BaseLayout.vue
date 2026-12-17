@@ -6,6 +6,8 @@ import ToastContainer from '../components/ToastContainer.vue';
 import { useSessionStore } from '../stores/session.store';
 import AppTabBar from './AppTabBar.vue';
 import AppTopBar from './AppTopBar.vue';
+import NewOperationDialog from './NewOperationDialog.vue';
+import { newOperationOpen } from './useNewOperation';
 
 const session = useSessionStore();
 const route = useRoute();
@@ -38,6 +40,7 @@ function focusMainContent(event: MouseEvent): void {
     </main>
 
     <AppTabBar />
+    <NewOperationDialog v-if="newOperationOpen" />
   </div>
 
   <router-view v-else />

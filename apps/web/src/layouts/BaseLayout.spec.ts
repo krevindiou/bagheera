@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { asMockedApiClient, mockApiClient } from '../test-support/mockApiClient';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
@@ -10,6 +10,8 @@ import { apiClient as realApiClient } from '../api/client';
 import { useToast } from '../composables/useToast';
 import { useSessionStore } from '../stores/session.store';
 import BaseLayout from './BaseLayout.vue';
+import NewOperationDialog from './NewOperationDialog.vue';
+import { newOperationOpen } from './useNewOperation';
 
 const apiClient = asMockedApiClient(realApiClient);
 
@@ -67,6 +69,45 @@ describe('BaseLayout', () => {
     await mounted.vm.$nextTick();
     return mounted;
   }
+
+  function mockAccounts(closed: boolean) {
+    apiClient.GET.mockImplementation(async (path: string) => ({
+      data:
+        path === '/accounts'
+          ? [{ id: 'a1', bankId: 'b1', name: 'Checking', currency: 'EUR', closed, deleted: false }]
+          : path === '/banks'
+            ? [{ id: 'b1', name: 'Chase', closed: false, deleted: false }]
+            : [],
+      error: undefined,
+      response: new Response(),
+    }));
+  }
+
+  it('offers "New operation" in the top bar and the tab bar, opening the form', async () => {
+    mockAccounts(false);
+    wrapper = await mountSignedIn();
+    await flushPromises();
+    const top = wrapper.get('[data-testid="new-operation"]');
+    expect(top.text()).toContain('New operation');
+    const tab = wrapper.get('[data-testid="tab-new-operation"]');
+    expect(tab.attributes('aria-label')).toBe('New operation');
+    // The "+" sits between the destinations.
+    const tabItems = wrapper.findAll('.tab-bar > *').map((el) => el.attributes('data-testid') ?? el.text());
+    expect(tabItems).toEqual(['Home', 'Accounts', 'tab-new-operation', 'Reports']);
+
+    expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(false);
+    await top.trigger('click');
+    expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(true);
+    newOperationOpen.value = false;
+  });
+
+  it('hides "New operation" without an active account', async () => {
+    mockAccounts(true);
+    wrapper = await mountSignedIn();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="new-operation"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="tab-new-operation"]').exists()).toBe(false);
+  });
 
   it('shows the top bar once authenticated, with the brand, three destinations and the avatar menu', async () => {
     wrapper = await mountSignedIn();

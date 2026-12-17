@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import AccountMenu from '../components/AccountMenu.vue';
+import AppIcon from '../components/AppIcon.vue';
 import { useCurrentPageTitle } from '../composables/useDocumentTitle';
 import { useNavItems } from './useNavItems';
+import { useNewOperation } from './useNewOperation';
 
 // Desktop: brand, destinations, avatar. Below 720px the destinations move to
 // AppTabBar and the page title takes their place.
 const { t } = useI18n();
 const items = useNavItems();
 const title = useCurrentPageTitle();
+const { open: newOperationOpen, activeAccounts } = useNewOperation();
 </script>
 
 <template>
@@ -45,6 +48,18 @@ const title = useCurrentPageTitle();
       <!-- The page's own h1 names it for assistive tech; this repeats it for
            the eye on a phone. -->
       <span class="top-bar-title" aria-hidden="true">{{ title }}</span>
+
+      <button
+        v-if="activeAccounts.length > 0"
+        type="button"
+        class="btn btn-primary new-operation"
+        :aria-label="t('nav.newOperation')"
+        data-testid="new-operation"
+        @click="newOperationOpen = true"
+      >
+        <AppIcon name="plus" :size="18" />
+        <span class="new-operation-label">{{ t('nav.newOperation') }}</span>
+      </button>
 
       <AccountMenu class="top-bar-account" />
     </div>
@@ -128,6 +143,28 @@ const title = useCurrentPageTitle();
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+/* Before the avatar; the tab bar's "+" takes over on a phone. */
+.new-operation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.new-operation + .top-bar-account {
+  margin-left: 0;
+}
+@media (max-width: 899.98px) {
+  .new-operation-label {
+    display: none;
+  }
+}
+@media (max-width: 719.98px) {
+  .new-operation {
+    display: none;
   }
 }
 </style>

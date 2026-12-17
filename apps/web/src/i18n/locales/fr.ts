@@ -100,6 +100,7 @@ export default {
   nav: {
     label: 'Navigation principale',
     home: 'Accueil',
+    newOperation: 'Nouvelle opération',
     accounts: 'Comptes',
     reports: 'Rapports',
     settings: 'Paramètres',
