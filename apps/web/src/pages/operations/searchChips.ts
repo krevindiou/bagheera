@@ -54,9 +54,7 @@ function isSet(value: unknown): boolean {
 
 /** The criteria without its unset fields. */
 export function compactCriteria(criteria: SearchCriteria): SearchCriteria {
-  return Object.fromEntries(
-    Object.entries(criteria).filter(([, value]) => isSet(value)),
-  );
+  return Object.fromEntries(Object.entries(criteria).filter(([, value]) => isSet(value)));
 }
 
 export function isEmptyCriteria(criteria: SearchCriteria): boolean {
@@ -85,7 +83,10 @@ export function searchChips(
   const c = compactCriteria(criteria);
   const chips: SearchChip[] = [];
   if (c.thirdParty) {
-    chips.push({ key: 'thirdParty', label: t('operations.filters.chip.text', { text: c.thirdParty }) });
+    chips.push({
+      key: 'thirdParty',
+      label: t('operations.filters.chip.text', { text: c.thirdParty }),
+    });
   }
   if (c.dateFrom || c.dateTo) {
     const preset = presetFor(c, ctx.today);
@@ -96,12 +97,16 @@ export function searchChips(
         from: formatDate(c.dateFrom),
         to: formatDate(c.dateTo),
       });
-    } else if (c.dateFrom) label = t('operations.filters.chip.from', { date: formatDate(c.dateFrom) });
+    } else if (c.dateFrom)
+      label = t('operations.filters.chip.from', { date: formatDate(c.dateFrom) });
     else label = t('operations.filters.chip.until', { date: formatDate(c.dateTo!) });
     chips.push({ key: 'period', label });
   }
   if (c.type) {
-    chips.push({ key: 'type', label: t(c.type === 'debit' ? 'operations.expense' : 'operations.income') });
+    chips.push({
+      key: 'type',
+      label: t(c.type === 'debit' ? 'operations.expense' : 'operations.income'),
+    });
   }
   if (c.categoryIds) {
     const labels = c.categoryIds.map((id) => {
@@ -125,11 +130,14 @@ export function searchChips(
       label: second ? t('operations.filters.chip.and', { a: first, b: second }) : first,
     });
   }
-  if (c.notes) chips.push({ key: 'notes', label: t('operations.filters.chip.notes', { text: c.notes }) });
+  if (c.notes)
+    chips.push({ key: 'notes', label: t('operations.filters.chip.notes', { text: c.notes }) });
   if (c.reconciled !== undefined) {
     chips.push({
       key: 'reconciled',
-      label: t(c.reconciled ? 'operations.filters.reconciledTrue' : 'operations.filters.reconciledFalse'),
+      label: t(
+        c.reconciled ? 'operations.filters.reconciledTrue' : 'operations.filters.reconciledFalse',
+      ),
     });
   }
   if (c.tags) chips.push({ key: 'tags', label: c.tags.map((tag) => `#${tag}`).join(' ') });

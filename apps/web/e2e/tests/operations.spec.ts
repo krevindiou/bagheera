@@ -14,8 +14,7 @@ test.describe('operations CRUD', () => {
     accountWithBank,
   }) => {
     const { page } = accountWithBank;
-    await page.getByTestId('new-operation')
-      .click();
+    await page.getByTestId('new-operation').click();
 
     const paymentMethodSelect = page.getByLabel(en.operations.paymentMethod, { exact: true });
     // Debit is the form's default type.
@@ -39,8 +38,7 @@ test.describe('operations CRUD', () => {
   test('create, edit, then batch-delete a manual operation', async ({ accountWithBank }) => {
     const { page, currency } = accountWithBank;
 
-    await page.getByTestId('new-operation')
-      .click();
+    await page.getByTestId('new-operation').click();
     await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Grocery Store');
     await page.getByLabel(en.operations.amount, { exact: true }).fill('42.50');
     await page
