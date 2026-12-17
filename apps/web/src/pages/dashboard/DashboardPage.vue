@@ -13,16 +13,35 @@ import {
   SYNTHESIS_CHART_RANGE_LABEL_KEYS,
   type SynthesisChartRange,
 } from '../../components/synthesisChartRange';
-import { useCurrencyColors } from '../../composables/useCurrencyColors';
-import { formatDate, formatMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
+import { useCurrencyColors, useMainCurrency } from '../../composables/useCurrencyColors';
+import {
+  formatDisplayMoney,
+  formatMoney,
+  toDisplayBounds,
+  toDisplayPoints,
+} from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
 import StatCard from '../../components/StatCard.vue';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import ReportChart from '../reports/ReportChart.vue';
+import StatHero from './StatHero.vue';
 import type { DashboardSynthesisChart } from './dashboard.types';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const colorFor = useCurrencyColors();
+const mainCurrency = useMainCurrency();
+const session = useSessionStore();
+
+// Today, long form, in the member's time zone ("Friday, December 18").
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat(locale.value, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: session.member?.timeZone,
+  }).format(new Date()),
+);
 
 const chartRange = ref<SynthesisChartRange>(DEFAULT_SYNTHESIS_CHART_RANGE);
 
@@ -60,6 +79,26 @@ const dashboard = computed(() => data.value ?? lastLoaded.value);
 // Only the range that was just asked for is missing: the rest still shows.
 const chartFailed = computed(() => isError.value && data.value === undefined);
 
+// The headline currency: the main one when it has a total, else the first.
+const heroCurrency = computed(() => {
+  const totals = dashboard.value?.totalBalances ?? [];
+  return totals.some((t) => t.currency === mainCurrency.value)
+    ? mainCurrency.value!
+    : totals[0]?.currency;
+});
+
+// The headline's change over the chart's range: the last minus the first
+// point of its currency's series, in minor units; null while unknown.
+const heroChange = computed(() => {
+  const chart = dashboard.value?.synthesisChart;
+  if (!chart || chart.hidden || chartFailed.value) return null;
+  const points = chart.series.find((s) => s.currency === heroCurrency.value)?.points ?? [];
+  return points.length < 2 ? null : points[points.length - 1].value - points[0].value;
+});
+
+// A chart value (decimal, the series being named by its currency) as money.
+const formatChartValue = (value: number, currency: string) => formatDisplayMoney(value, currency);
+
 // One line per currency, colored like every other per-currency chart.
 function toSynthesisSeries(chart: DashboardSynthesisChart): SynthesisChartSeries[] {
   return chart.series.map((s) => ({
@@ -96,10 +135,8 @@ const bankBlocks = computed(() =>
 <template>
   <LoadError v-if="chartFailed && !dashboard" data-testid="dashboard-error" />
   <div v-else>
-    <h1 class="mb-1" style="font-size: 28px">{{ $t('dashboard.title') }}</h1>
-    <p class="mb-4" style="color: var(--text-muted); font-size: 15px">
-      {{ $t('dashboard.subtitle') }}
-    </p>
+    <h1 class="mb-1" style="font-size: 28px">{{ $t('dashboard.greeting') }}</h1>
+    <p class="greeting-date mb-4">{{ todayLabel }}</p>
 
     <p v-if="!dashboard" role="status" class="text-muted">{{ $t('common.loading') }}</p>
 
@@ -132,75 +169,37 @@ const bankBlocks = computed(() =>
       </EmptyState>
 
       <template v-if="!dashboard.onboarding">
-        <section class="mb-4">
-          <p v-if="dashboard.totalBalances.length === 0" class="text-muted">
-            {{ $t('dashboard.noBalances') }}
-          </p>
-          <div class="stat-grid">
-            <StatCard
-              v-for="balance in dashboard.totalBalances"
-              :key="balance.currency"
-              :label="`${$t('dashboard.totalBalances')} (${balance.currency})`"
-              :amount="balance.amount"
-              :currency="balance.currency"
-              :reconciled="balance.reconciledAmount"
-              value-testid="total-balance"
-              reconciled-testid="total-reconciled"
-            >
-              <!-- Closed accounts have no tile below, so say why the tiles don't add up. -->
-              <div
-                v-if="balance.includesClosedAccounts"
-                class="stat-footnote"
-                data-testid="total-includes-closed"
-              >
-                <span class="stat-footnote-label">{{ $t('dashboard.totalIncludesClosed') }}</span>
-              </div>
-            </StatCard>
-            <StatCard
-              v-if="dashboard.lastBiggestIncome"
-              :label="$t('dashboard.lastBiggestIncome')"
-              :amount="dashboard.lastBiggestIncome.amount"
-              :currency="dashboard.lastBiggestIncome.currency"
-              trend="up"
-              data-testid="last-biggest-income"
-            >
-              <template #footnote>
-                <span class="stat-footnote-label"
-                  >{{ dashboard.lastBiggestIncome.thirdParty }} ·
-                  {{ formatDate(dashboard.lastBiggestIncome.valueDate) }}</span
-                >
-              </template>
-            </StatCard>
-            <StatCard
-              v-if="dashboard.lastBiggestExpense"
-              :label="$t('dashboard.lastBiggestExpense')"
-              :amount="dashboard.lastBiggestExpense.amount"
-              :currency="dashboard.lastBiggestExpense.currency"
-              trend="down"
-              data-testid="last-biggest-expense"
-            >
-              <template #footnote>
-                <span class="stat-footnote-label"
-                  >{{ dashboard.lastBiggestExpense.thirdParty }} ·
-                  {{ formatDate(dashboard.lastBiggestExpense.valueDate) }}</span
-                >
-              </template>
-            </StatCard>
-          </div>
-        </section>
-
-        <SynthesisChartPanel
-          v-if="!dashboard.synthesisChart.hidden"
-          v-model:range="chartRange"
-          :failed="chartFailed"
+        <EmptyState
+          v-if="!heroCurrency"
           class="mb-4"
-          :title="$t('dashboard.synthesisChart')"
-          :label="synthesisChartAriaLabel"
-          :series="toSynthesisSeries(dashboard.synthesisChart)"
-          :axis-bounds="toDisplayBounds(dashboard.synthesisChart.axisBounds)"
-          range-testid="synthesis-chart-range"
-          data-testid="synthesis-chart"
+          :title="$t('dashboard.noBalances')"
+          data-testid="no-balances"
         />
+        <div
+          v-if="heroCurrency || !dashboard.synthesisChart.hidden"
+          class="hero-row mb-4"
+          :class="{ 'hero-row--solo': !heroCurrency || dashboard.synthesisChart.hidden }"
+        >
+          <StatHero
+            v-if="heroCurrency"
+            :totals="dashboard.totalBalances"
+            :main-currency="heroCurrency"
+            :change="heroChange"
+            :range="chartRange"
+          />
+          <SynthesisChartPanel
+            v-if="!dashboard.synthesisChart.hidden"
+            v-model:range="chartRange"
+            :failed="chartFailed"
+            :title="$t('dashboard.synthesisChart')"
+            :label="synthesisChartAriaLabel"
+            :series="toSynthesisSeries(dashboard.synthesisChart)"
+            :axis-bounds="toDisplayBounds(dashboard.synthesisChart.axisBounds)"
+            :format-value="formatChartValue"
+            range-testid="synthesis-chart-range"
+            data-testid="synthesis-chart"
+          />
+        </div>
 
         <section class="mb-4">
           <h2 class="h6 mb-3">{{ $t('dashboard.accountsOverview') }}</h2>
@@ -273,16 +272,23 @@ const bankBlocks = computed(() =>
 </template>
 
 <style scoped>
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
+.greeting-date {
+  color: var(--text-muted);
+  font-size: 15px;
 }
-/* Two lines reserved for the label, so the figures line up across the row
-   whether a label wraps (the income/expense ones do on a narrow card) or not. */
-.stat-grid :deep(.stat-label) {
-  line-height: 1.3;
-  min-height: 2.6em;
+.hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: stretch;
+}
+.hero-row--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 899.98px) {
+  .hero-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* Bank blocks flow on one column grid, each as wide as its tiles (wrapping
    inside past the row's width). A tile is inset --pad in its column, and

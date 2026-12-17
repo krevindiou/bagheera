@@ -87,13 +87,14 @@ async function mainCurrencyFor(held: string[]) {
     response: new Response(),
   });
   let main!: ReturnType<typeof useMainCurrency>;
+  // A plain options object: a second defineComponent trips one-component-per-file.
   mount(
-    defineComponent({
+    {
       setup() {
         main = useMainCurrency();
         return () => h('div');
       },
-    }),
+    },
     withGlobalPlugins(),
   );
   await flushPromises();
