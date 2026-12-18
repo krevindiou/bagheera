@@ -140,7 +140,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     },
   },
   plugins: {
-    legend: { display: !props.hideLegend && drawn.value.length > 1, labels: { color: palette.value.text } },
+    legend: {
+      display: !props.hideLegend && drawn.value.length > 1,
+      labels: { color: palette.value.text },
+    },
     tooltip: {
       callbacks: {
         label: (item: TooltipItem<'line'>) => `${item.formattedValue} (${item.label})`,

@@ -6,7 +6,7 @@ export default {
   },
   notFound: {
     title: 'Page introuvable',
-    text: "Cette adresse ne mène à aucune page.",
+    text: 'Cette adresse ne mène à aucune page.',
     home: "Retour à l'accueil",
   },
   common: {

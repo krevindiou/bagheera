@@ -40,7 +40,12 @@ useFocusTrap(dialog);
         <!-- Cancel left, the action right, as in every AppDialog. -->
         <div class="modal-footer">
           <!-- Cancel is the safe default focus target for a destructive action. -->
-          <button v-autofocus type="button" class="btn btn-outline-secondary" @click="emit('cancel')">
+          <button
+            v-autofocus
+            type="button"
+            class="btn btn-outline-secondary"
+            @click="emit('cancel')"
+          >
             {{ $t('common.cancel') }}
           </button>
           <button

@@ -115,7 +115,11 @@ const paymentMethodItems = computed(() => {
   return ENTRY_TYPES.flatMap((entryType) =>
     items
       .filter((item) => item.type === entryType)
-      .map(({ id, label }) => ({ id, label, group: t(entryType === 'debit' ? 'operations.expense' : 'operations.income') })),
+      .map(({ id, label }) => ({
+        id,
+        label,
+        group: t(entryType === 'debit' ? 'operations.expense' : 'operations.income'),
+      })),
   );
 });
 
