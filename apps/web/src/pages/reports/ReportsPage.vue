@@ -203,7 +203,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
           class="new-report-option"
           @click="startCreate(type)"
         >
-          {{ $t(`reports.${type}`) }}
+          <span class="new-report-name">{{ $t(`reports.${type}`) }}</span>
+          <span class="new-report-question">{{ $t(`reports.typeHint.${type}`) }}</span>
         </button>
       </MenuPopover>
     </div>
@@ -336,13 +337,21 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
   width: 100%;
   background: none;
   border: none;
-  padding: 7px 9px;
-  border-radius: 5px;
-  font-size: 13px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;
   text-align: left;
+}
+.new-report-name {
+  display: block;
+  color: var(--text);
+}
+.new-report-question {
+  display: block;
+  font-weight: 400;
 }
 .new-report-option:hover {
   background: var(--surface-sunk);

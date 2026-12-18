@@ -509,11 +509,11 @@ export default {
     createTitle: 'New report',
     editTitle: 'Edit report',
     type: 'Type',
+    // Each type, as the question it answers.
     typeHint: {
-      sum: 'Adds up credits and debits for each period.',
-      average: 'Averages credits and debits for each period.',
-      distribution:
-        'Ranks operations by category, third party, or payment method — over the whole range, or broken down over time.',
+      sum: 'How much did I spend and earn in each period?',
+      average: 'How much did I spend and earn on average in each period?',
+      distribution: 'Where does my money go, and where does it come from?',
     },
     reportTitle: 'Title',
     reconciledOnly: 'Reconciled only',

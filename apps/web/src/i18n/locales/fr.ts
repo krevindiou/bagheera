@@ -523,11 +523,11 @@ export default {
     createTitle: 'Nouveau rapport',
     editTitle: 'Modifier le rapport',
     type: 'Type',
+    // Each type, as the question it answers.
     typeHint: {
-      sum: 'Additionne les crédits et débits pour chaque période.',
-      average: 'Fait la moyenne des crédits et débits pour chaque période.',
-      distribution:
-        'Classe les opérations par catégorie, tiers ou moyen de paiement — sur toute la période, ou réparties dans le temps.',
+      sum: 'Combien ai-je dépensé et gagné sur chaque période ?',
+      average: 'Combien ai-je dépensé et gagné en moyenne sur chaque période ?',
+      distribution: "Où part mon argent, et d'où vient-il ?",
     },
     reportTitle: 'Titre',
     reconciledOnly: 'Rapprochées uniquement',
