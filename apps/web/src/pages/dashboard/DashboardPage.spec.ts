@@ -214,7 +214,7 @@ describe('DashboardPage', () => {
     expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
   });
 
-  it('shows no reconciled total and no biggest income or expense', async () => {
+  it('shows last month\'s biggest income, and no reconciled total', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         totalBalances: [
@@ -235,8 +235,8 @@ describe('DashboardPage', () => {
       }),
     );
     expect(wrapper.find('[data-testid="total-reconciled"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="last-biggest-income"]').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain('Acme Corp');
+    expect(wrapper.get('[data-testid="last-biggest-income"]').text()).toContain('Acme Corp');
+    expect(wrapper.find('[data-testid="last-biggest-expense"]').exists()).toBe(false);
   });
 
   it('never adds two currencies together', async () => {

@@ -60,4 +60,30 @@ describe('StatHero', () => {
     expect(other.findAll('[data-testid="total-includes-closed"]')).toHaveLength(1);
     expect(other.get('.hero-others').text()).toContain('Includes closed accounts');
   });
+
+  it('lists last month\'s biggest income and expense, each only when there was one', () => {
+    const entry = (amount: number, thirdParty: string) => ({
+      amount: m(amount),
+      currency: 'EUR',
+      valueDate: '2026-11-03',
+      thirdParty,
+    });
+    const both = mountHero({ income: entry(2500, 'Acme'), expense: entry(800, 'Landlord') });
+    expect(both.get('[data-testid="last-biggest-income"]').text()).toContain('+€2,500.00');
+    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('−€800.00');
+    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('Landlord');
+
+    const none = mountHero({ income: null, expense: entry(1, 'x') });
+    expect(none.find('[data-testid="last-biggest-income"]').exists()).toBe(false);
+    expect(mountHero().find('.hero-indicators').exists()).toBe(false);
+  });
+
+  it('names the headline currency only when other currencies are held', () => {
+    expect(mountHero().get('[data-testid="total-label"]').text()).toBe('Total balance (EUR)');
+    expect(
+      mountHero({ totals: [total('EUR', 10)] })
+        .get('[data-testid="total-label"]')
+        .text(),
+    ).toBe('Total balance');
+  });
 });

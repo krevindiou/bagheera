@@ -639,6 +639,11 @@ export default {
     onboardingNoAccountCta: 'Ajouter un compte',
     totalBalances: 'Solde total',
     totalReconciled: 'Rapproché',
+    totalBalancesIn: 'Solde total ({currency})',
+    totalIn: 'Comptes en {currency}',
+    notInTotal: 'Non inclus dans le total ci-dessus',
+    biggestIncome: 'Plus gros revenu du mois dernier',
+    biggestExpense: 'Plus grosse dépense du mois dernier',
     totalIncludesClosed: 'Inclut des comptes clôturés',
     changeOver: {
       months12: '{amount} sur 12 mois',
