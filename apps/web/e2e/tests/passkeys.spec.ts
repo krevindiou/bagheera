@@ -40,12 +40,14 @@ test('register a second passkey, sign in with it, then remove it', async ({ sign
   await expectSignedInAs(page, email);
 
   await page.goto('/en/settings/passkeys');
-  // The row's Remove button now carries a contextual accessible name (e.g.
-  // "Remove E2E test device"), so match on the action, not the full name.
+  // Rename and Remove sit behind the row's "⋯" menu, named after the passkey.
   await page
-    .getByRole('row', { name: 'E2E test device' })
-    .getByRole('button', { name: en.settings.passkeys.remove, exact: false })
+    .getByRole('button', {
+      name: en.common.actionsFor.replace('{name}', 'E2E test device'),
+      exact: true,
+    })
     .click();
+  await page.locator('.row-action').getByText(en.settings.passkeys.remove, { exact: true }).click();
   await confirmDialog(page)
     .getByRole('button', { name: en.settings.passkeys.remove, exact: true })
     .click();
@@ -59,11 +61,14 @@ test('blocks removing the last remaining passkey', async ({ signedInMember }) =>
   const { page } = signedInMember;
 
   await page.goto('/en/settings/passkeys');
-  // Contextual accessible name (e.g. "Remove Unnamed passkey"); match on the
-  // action, not the full name.
-  const remove = page.getByRole('button', { name: en.settings.passkeys.remove, exact: false });
-  await expect(remove).toHaveCount(1);
-  await expect(remove).toBeDisabled();
+  // The last passkey's menu offers no removal; the hint says why.
+  await page
+    .getByRole('button', {
+      name: en.common.actionsFor.replace('{name}', en.settings.passkeys.unnamed),
+      exact: true,
+    })
+    .click();
+  await expect(page.locator('.row-action')).toHaveText([en.settings.passkeys.rename]);
   await expect(page.getByText(en.settings.passkeys.onlyPasskeyHint)).toBeVisible();
 });
 
@@ -72,9 +77,12 @@ test('rename the unnamed passkey', async ({ signedInMember }) => {
 
   await page.goto('/en/settings/passkeys');
   await page
-    .getByRole('row', { name: en.settings.passkeys.unnamed })
-    .getByRole('button', { name: en.settings.passkeys.rename, exact: false })
+    .getByRole('button', {
+      name: en.common.actionsFor.replace('{name}', en.settings.passkeys.unnamed),
+      exact: true,
+    })
     .click();
+  await page.locator('.row-action').getByText(en.settings.passkeys.rename, { exact: true }).click();
   await page.getByRole('textbox', { name: en.settings.passkeys.deviceNameLabel }).fill('Bitwarden');
   await page.getByRole('button', { name: en.settings.passkeys.save, exact: false }).click();
   await expect(alertWithText(page, en.settings.passkeys.renamed)).toBeVisible();

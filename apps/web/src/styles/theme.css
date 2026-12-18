@@ -410,7 +410,7 @@ button:focus-visible,
   margin-top: 10px;
 }
 
-/* ---------- Pills (Closed/Deleted/Homepage tags, operation tags) ---------- */
+/* ---------- Settings ---------- */
 /* Settings sections stacked on one page (each may sit in its own form). */
 .settings-stack > * + * {
   margin-top: var(--space-5);
@@ -422,6 +422,7 @@ button:focus-visible,
   font-size: 14px;
 }
 
+/* ---------- Pills (Closed/Deleted/Homepage tags, operation tags) ---------- */
 .pill {
   display: inline-block;
   font-size: 12px;

@@ -18,7 +18,7 @@ test('changing the account email requires a step-up passkey confirmation and con
   const newEmail = randomEmail();
 
   await page.goto('/en/settings/profile');
-  await page.getByLabel(en.settings.profile.email, { exact: true }).fill(newEmail);
+  await page.getByRole('textbox', { name: en.settings.profile.email, exact: true }).fill(newEmail);
   await page.getByRole('button', { name: en.settings.profile.submit, exact: true }).click();
   await expect(alertWithText(page, en.settings.profile.success)).toBeVisible();
 
