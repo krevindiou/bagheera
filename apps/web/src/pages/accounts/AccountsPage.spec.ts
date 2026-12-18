@@ -10,6 +10,7 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from './accounts.types';
@@ -71,14 +72,14 @@ async function openMenu(wrapper: VueWrapper, name: string) {
 }
 async function menuOf(wrapper: VueWrapper, name: string): Promise<string[]> {
   await openMenu(wrapper, name);
-  const items = wrapper.findAll('[role="menuitem"]').map((i) => i.text());
+  const items = wrapper.findAll('button.row-action').map((i) => i.text());
   await openMenu(wrapper, name);
   return items;
 }
 async function act(wrapper: VueWrapper, name: string, action: string) {
   await openMenu(wrapper, name);
   await wrapper
-    .findAll('[role="menuitem"]')
+    .findAll('button.row-action')
     .find((i) => i.text() === action)!
     .trigger('click');
 }
@@ -381,7 +382,7 @@ describe('AccountsPage', () => {
 
     await act(wrapper, 'Chase', 'Close bank');
     expect(useConfirm().state.options).toEqual({
-      body: "Close bank “Chase”? Its accounts stay available when you expand it, but their operations can no longer be added, edited or reconciled, and their scheduled operations stop. This can't be undone.",
+      body: "Close bank “Chase”? Its accounts move to Closed, where they stay available, but their operations can no longer be added, edited or reconciled, and their scheduled operations stop. This can't be undone.",
       confirmLabel: 'Close bank',
     });
     useConfirm().settle(true);
@@ -606,7 +607,7 @@ describe('AccountsPage', () => {
 
     await act(wrapper, 'Checking', 'Close account');
     expect(useConfirm().state.options).toEqual({
-      body: "Close account “Checking”? It stays visible, but its operations can no longer be added, edited or reconciled, and its scheduled operations stop. This can't be undone.",
+      body: "Close account “Checking”? It moves to Closed, where it stays available, but its operations can no longer be added, edited or reconciled, and its scheduled operations stop. This can't be undone.",
       confirmLabel: 'Close account',
     });
     useConfirm().settle(true);
@@ -761,5 +762,16 @@ describe('AccountsPage', () => {
     const balances = wrapper.findAll('[data-testid="account-balance"]').map((b) => b.text());
     expect(balances).toEqual(['$0.00', '$0.00']);
     expect(wrapper.find('[data-testid="account-to-reconcile"]').exists()).toBe(false);
+  });
+
+  it('opens account creation from the deep link even when banks are already loaded', async () => {
+    mockData([bank('b1', 'Chase')], [account('a1', 'b1', 'Checking')]);
+    const plugins = withGlobalPlugins(router);
+    plugins.queryClient.setQueryData(queryKeys.banks, [bank('b1', 'Chase')]);
+    plugins.queryClient.setQueryData(queryKeys.accounts, [account('a1', 'b1', 'Checking')]);
+    await router.push({ name: 'accounts', query: { start: 'new-account' } });
+    const wrapper = mount(AccountsPage, plugins);
+    await flushPromises();
+    expect(wrapper.find('#account-name').exists()).toBe(true);
   });
 });

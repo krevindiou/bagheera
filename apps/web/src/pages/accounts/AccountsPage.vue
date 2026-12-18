@@ -64,6 +64,10 @@ function cancelCreateAccount() {
   chosenBankId.value = null;
 }
 
+// Declared before the deep-link watch below, which runs at once when the
+// banks are already cached.
+const activeBanks = computed(() => banks.value.filter((bank) => !bank.closed && !bank.deleted));
+
 // The dashboard's onboarding tips deep-link here via a `start` query
 // param so they land directly in the relevant flow instead of the plain
 // accounts list. Runs once, as soon as banks first load.
@@ -90,7 +94,6 @@ watch(
   { immediate: true },
 );
 
-const activeBanks = computed(() => banks.value.filter((bank) => !bank.closed && !bank.deleted));
 
 const isOpenAccount = (account: Account) => !account.closed && !account.deleted;
 function openAccountsOf(bankId: string) {

@@ -151,11 +151,11 @@ export default {
     accountClosed: 'Account closed',
     accountDeleted: 'Account deleted',
     confirmCloseBank:
-      "Close bank “{name}”? Its accounts stay available when you expand it, but their operations can no longer be added, edited or reconciled, and their scheduled operations stop. This can't be undone.",
+      "Close bank “{name}”? Its accounts move to Closed, where they stay available, but their operations can no longer be added, edited or reconciled, and their scheduled operations stop. This can't be undone.",
     confirmDeleteBank:
       "Delete bank “{name}” and all its accounts? Their operations and scheduled operations will be deleted too, and transfers with them in your other accounts will show as external. This can't be undone.",
     confirmCloseAccount:
-      "Close account “{name}”? It stays visible, but its operations can no longer be added, edited or reconciled, and its scheduled operations stop. This can't be undone.",
+      "Close account “{name}”? It moves to Closed, where it stays available, but its operations can no longer be added, edited or reconciled, and its scheduled operations stop. This can't be undone.",
     confirmDeleteAccount:
       "Delete account “{name}”? Its operations and scheduled operations will be deleted too, and transfers with it in your other accounts will show as external. This can't be undone.",
     genericError: 'Something went wrong. Please try again.',
