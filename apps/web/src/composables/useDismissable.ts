@@ -30,7 +30,7 @@ export function useDismissable(open: Ref<boolean>, root: Ref<HTMLElement | null>
   }
 
   // Capture phase: an element that stops a click's propagation (a table's
-  // action cell, a drawer) still dismisses.
+  // action cell, a dialog) still dismisses.
   onMounted(() => {
     document.addEventListener('click', onDocumentClick, true);
     root.value?.addEventListener('focusout', onFocusOut);

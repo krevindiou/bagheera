@@ -30,10 +30,10 @@ test('filtering operations by third-party text narrows the list, and clearing re
   ).toBeVisible();
 
   await page.getByTestId('more-filters').click();
-  const searchDrawer = page.getByTestId('search-form');
+  const searchDialog = page.getByTestId('search-form');
   await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Coffee');
   // Scoped to the dialog: its submit shares the toggle button's label.
-  await searchDrawer
+  await searchDialog
     .getByRole('button', { name: en.operations.search.submit, exact: true })
     .click();
 
@@ -43,7 +43,7 @@ test('filtering operations by third-party text narrows the list, and clearing re
   ).toHaveCount(0);
 
   await page.getByTestId('more-filters').click();
-  await searchDrawer.getByRole('button', { name: en.operations.search.clear, exact: true }).click();
+  await searchDialog.getByRole('button', { name: en.operations.search.clear, exact: true }).click();
   await expect(
     page.getByTestId('operation-row').filter({ hasText: 'Electronics Store' }),
   ).toBeVisible();

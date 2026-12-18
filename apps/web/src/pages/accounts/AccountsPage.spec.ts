@@ -353,7 +353,7 @@ describe('AccountsPage', () => {
     await flushPromises();
 
     await act(wrapper, 'Chase', 'Edit');
-    // The edit form is a page-level drawer, not inside the row.
+    // The edit form is a page-level dialog, not inside the row.
     await wrapper.findComponent(EditBankForm).find('input').setValue('Chase Bank');
     await submitAndSettle(wrapper);
 
@@ -581,7 +581,7 @@ describe('AccountsPage', () => {
     await act(wrapper, 'Checking', 'Edit');
     expect(wrapper.find('#account-name').exists()).toBe(true);
 
-    // The edit form is a page-level drawer, not inside the row.
+    // The edit form is a page-level dialog, not inside the row.
     await wrapper
       .findComponent(CreateAccountForm)
       .find('button.btn-outline-secondary')

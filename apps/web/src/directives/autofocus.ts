@@ -1,6 +1,6 @@
 import type { Directive } from 'vue';
 
-// Native `autofocus` without the scroll: inside a fixed drawer, native
+// Native `autofocus` without the scroll: inside a fixed dialog, native
 // autofocus nudges the page behind the backdrop.
 export const vAutofocus: Directive<HTMLElement, boolean | undefined> = {
   mounted(el, binding) {
