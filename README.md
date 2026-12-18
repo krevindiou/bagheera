@@ -13,7 +13,7 @@ Bagheera is a manual-entry personal finance manager. Users track banks, accounts
 | Layer | Choice                                                                                                              |
 | ----- | ------------------------------------------------------------------------------------------------------------------- |
 | API   | NestJS (TypeScript) · PostgreSQL via Drizzle · Valkey (sessions, rate limiting, BullMQ queue) · BullMQ (email jobs) |
-| Web   | Vue 3 + Pinia · TanStack Query · VeeValidate + Zod · own CSS (tokens, light/dark) · Chart.js                                           |
+| Web   | Vue 3 + Pinia · TanStack Query · VeeValidate + Zod · own CSS (tokens, light/dark) · Chart.js                        |
 | Auth  | Passkeys (WebAuthn), cookie-based server-side revocable sessions                                                    |
 | Infra | Docker Compose · Caddy (static SPA) · GitHub Container Registry (images) · Uncloud (deploy, TLS, routing)           |
 

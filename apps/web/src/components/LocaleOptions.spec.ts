@@ -12,10 +12,7 @@ describe('LocaleOptions', () => {
     const wrapper = mountOptions();
 
     expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe('Language');
-    expect(wrapper.findAll('button').map((o) => o.text().trim())).toEqual([
-      'English',
-      'Français',
-    ]);
+    expect(wrapper.findAll('button').map((o) => o.text().trim())).toEqual(['English', 'Français']);
   });
 
   it('marks only the current locale as pressed and checked', () => {
