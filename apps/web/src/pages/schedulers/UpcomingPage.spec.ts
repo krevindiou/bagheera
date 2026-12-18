@@ -207,7 +207,9 @@ describe('UpcomingPage', () => {
   });
 
   it('says a transfer to an account no longer in use is on hold', async () => {
-    serve({ a1: [scheduler('Saving', 'a1', { nextOccurrence: '2026-10-01', transferAccountId: 'a9' })] });
+    serve({
+      a1: [scheduler('Saving', 'a1', { nextOccurrence: '2026-10-01', transferAccountId: 'a9' })],
+    });
     const page = await mountPage();
     expect(page.findAll('section h2').map((e) => e.text())).toEqual(['Paused or ended']);
     expect(page.get('.upcoming-when').text()).toBe('On hold');
