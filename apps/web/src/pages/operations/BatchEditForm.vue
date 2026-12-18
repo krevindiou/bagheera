@@ -5,7 +5,7 @@ import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import FormField from '../../components/FormField.vue';
 import TagsInput from '../../components/TagsInput.vue';
 import { useConfirm } from '../../composables/useConfirm';
@@ -93,8 +93,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
     :title="$t('operations.batch.editTitle', operations.length)"
+    :dirty="hasChanges"
     novalidate
     data-testid="batch-edit-form"
     @submit="onSubmit"
@@ -144,5 +145,5 @@ async function onSubmit() {
         {{ $t('operations.batch.submit') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>

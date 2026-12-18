@@ -13,7 +13,7 @@ import EntryTypeRadio from '../../components/EntryTypeRadio.vue';
 import FormField from '../../components/FormField.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
 import { onAmountPaste } from '../../domain/money';
@@ -198,7 +198,7 @@ function onClear() {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
     :title="$t('operations.search.title')"
     data-testid="search-form"
     @submit="onSubmit"
@@ -353,9 +353,14 @@ function onClear() {
 
     <template #actions>
       <button type="submit" class="btn btn-primary">{{ $t('operations.search.submit') }}</button>
-      <button type="button" class="btn btn-outline-secondary" @click="onClear">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        data-testid="search-clear"
+        @click="onClear"
+      >
         {{ $t('operations.search.clear') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>

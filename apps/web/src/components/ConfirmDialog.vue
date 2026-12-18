@@ -5,7 +5,7 @@ import { useFocusTrap } from '../composables/useFocusTrap';
 
 // Mounted only while a confirmation is pending (see ConfirmModal.vue), so
 // useFocusTrap's mount/unmount lifecycle — capture, trap, restore — applies
-// the same way it does for FormDrawer.
+// the same way it does for AppDialog.
 defineProps<{
   title?: string;
   body: string;

@@ -30,6 +30,10 @@ function mountPanel(initialCriteria?: SearchCriteria, tags: string[] = []) {
 describe('SearchPanel', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('opens as a centred dialog', () => {
+    expect(mountPanel().find('.dialog-panel[role="dialog"]').exists()).toBe(true);
+  });
+
   it('suggests known third parties', async () => {
     vi.useFakeTimers();
     apiClient.GET.mockResolvedValue({
@@ -314,7 +318,7 @@ describe('SearchPanel', () => {
 
   it('resets every field and emits clear when Clear is clicked', async () => {
     const wrapper = mountPanel({ type: 'credit', thirdParty: 'Foo', notes: 'bar' });
-    await wrapper.find('button.btn-outline-secondary').trigger('click');
+    await wrapper.find('[data-testid="search-clear"]').trigger('click');
 
     expect((wrapper.find('#search-type-any').element as HTMLInputElement).checked).toBe(true);
     expect((wrapper.find('#search-third-party').element as HTMLInputElement).value).toBe('');
