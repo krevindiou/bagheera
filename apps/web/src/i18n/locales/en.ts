@@ -20,6 +20,7 @@ export default {
     selectRow: 'Select {name}',
     selectAllOnPage: 'Select all on this page',
     selectedCount: '{count} selected | {count} selected',
+    actionsFor: 'Actions for {name}',
     actionOn: '{action} {name}',
     dateRangeInvalid: 'End date must be on or after the start date.',
     pager: {
@@ -116,6 +117,9 @@ export default {
   },
   accounts: {
     title: 'Accounts',
+    toReconcile: '{amount} to reconcile',
+    closedSection: 'Closed ({count})',
+    bankKind: 'Bank',
     empty: "You don't have any bank yet.",
     addAccount: 'New account',
     editTitle: 'Edit account',

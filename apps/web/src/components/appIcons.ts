@@ -151,6 +151,15 @@ export const ICONS = {
     strokeWidth: 1.75,
     shapes: [path('M19 12H5'), path('M11 6l-6 6 6 6')],
   },
+  more: {
+    viewBox: '0 0 24 24',
+    strokeWidth: 1.75,
+    shapes: [
+      { tag: 'circle', attrs: { cx: 5, cy: 12, r: 1 } },
+      { tag: 'circle', attrs: { cx: 12, cy: 12, r: 1 } },
+      { tag: 'circle', attrs: { cx: 19, cy: 12, r: 1 } },
+    ],
+  },
   chevron: { viewBox: '0 0 16 16', strokeWidth: 1.7, shapes: [path('M4 6l4 4 4-4')] },
   check: { viewBox: '0 0 16 16', strokeWidth: 1.8, shapes: [path('M3 8.5l3.2 3.2L13 4.5')] },
   logout: {

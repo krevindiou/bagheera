@@ -9,12 +9,12 @@ import { queryKeys } from '../../api/queryKeys';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
 import { useToast } from '../../composables/useToast';
 import { useConfirm, type ConfirmOptions } from '../../composables/useConfirm';
-import { formatMoney } from '../../domain/money';
+import { formatMoney, formatSignedMoney } from '../../domain/money';
 import type { Bank, Account } from './accounts.types';
 import BankChoiceForm from './BankChoiceForm.vue';
 import CreateAccountForm from './CreateAccountForm.vue';
 import EditBankForm from './EditBankForm.vue';
-import IconButton from '../../components/IconButton.vue';
+import RowActions from './RowActions.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import ListState from '../../components/ListState.vue';
 
@@ -90,37 +90,70 @@ watch(
   { immediate: true },
 );
 
-function accountsForBank(bankId: string) {
-  return accounts.value.filter((account) => account.bankId === bankId);
-}
-
 const activeBanks = computed(() => banks.value.filter((bank) => !bank.closed && !bank.deleted));
 
-// Closed banks go last; the sort is stable, so each group keeps the API's
-// order.
-const listedBanks = computed(() =>
-  [...banks.value].sort((a, b) => Number(a.closed) - Number(b.closed)),
-);
-
-// Closed banks start collapsed on every visit: nothing remembers which ones
-// were opened.
-const expandedBankIds = ref(new Set<string>());
-
-function isCollapsible(bank: Bank): boolean {
-  return bank.closed && accountsForBank(bank.id).length > 0;
+const isOpenAccount = (account: Account) => !account.closed && !account.deleted;
+function openAccountsOf(bankId: string) {
+  return accounts.value.filter((account) => account.bankId === bankId && isOpenAccount(account));
 }
 
-function toggleBank(bank: Bank) {
-  if (!expandedBankIds.value.delete(bank.id)) expandedBankIds.value.add(bank.id);
-}
+// What the balance still holds that the bank has not confirmed yet.
+const toReconcile = (account: Account) =>
+  (account.balance ?? 0) - (account.reconciledBalance ?? 0);
 
-// Names each row action button for its own bank/account, so a screen reader
-// doesn't hear a run of identical "Edit"/"Close"/"Delete" buttons.
-function bankActionLabel(action: string, bank: Bank): string {
-  return t('common.actionOn', { action, name: bank.name });
+// Closed and deleted ones, kept apart: first the closed accounts of open
+// banks, then each closed bank followed by its accounts, in the API's order.
+type ClosedRow =
+  | { kind: 'account'; item: Account; bank: Bank | undefined; removable: boolean }
+  | { kind: 'bank'; item: Bank; removable: boolean };
+const closedRows = computed<ClosedRow[]>(() => {
+  const bankOf = (account: Account) => banks.value.find((b) => b.id === account.bankId);
+  const accountRow = (account: Account): ClosedRow => ({
+    kind: 'account',
+    item: account,
+    bank: bankOf(account),
+    removable: !account.deleted && !bankOf(account)?.deleted,
+  });
+  return [
+    ...activeBanks.value.flatMap((bank) =>
+      accounts.value
+        .filter((account) => account.bankId === bank.id && !isOpenAccount(account))
+        .map(accountRow),
+    ),
+    ...banks.value
+      .filter((bank) => bank.closed || bank.deleted)
+      .flatMap((bank): ClosedRow[] => [
+        { kind: 'bank', item: bank, removable: !bank.deleted },
+        ...accounts.value.filter((account) => account.bankId === bank.id).map(accountRow),
+      ]),
+  ];
+});
+
+const bankActions = computed(() => [
+  { key: 'edit', label: t('accounts.edit') },
+  { key: 'close', label: t('accounts.closeBank') },
+  { key: 'delete', label: t('accounts.delete'), danger: true },
+]);
+const accountActions = computed(() => [
+  { key: 'edit', label: t('accounts.edit') },
+  { key: 'close', label: t('accounts.closeAccount') },
+  { key: 'delete', label: t('accounts.delete'), danger: true },
+]);
+const deleteOnly = computed(() => [{ key: 'delete', label: t('accounts.delete'), danger: true }]);
+
+function onBankAction(bank: Bank, key: string) {
+  if (key === 'edit') startEditBank(bank);
+  else if (key === 'close') void closeBank(bank);
+  else void deleteBank(bank);
 }
-function accountActionLabel(action: string, account: Account): string {
-  return t('common.actionOn', { action, name: account.name });
+function onAccountAction(account: Account, key: string) {
+  if (key === 'edit') startEditAccount(account);
+  else if (key === 'close') void closeAccount(account);
+  else void deleteAccount(account);
+}
+function onClosedAction(row: ClosedRow) {
+  if (row.kind === 'bank') void deleteBank(row.item);
+  else void deleteAccount(row.item);
 }
 
 // -- Edit bank name --
@@ -212,12 +245,6 @@ async function deleteAccount(account: Account) {
   );
 }
 
-// Clicking anywhere in a row (outside its checkbox/controls) opens the
-// row's primary destination — here, the account's operations.
-function goToAccount(account: Account) {
-  void router.push({ name: 'operations', params: { accountId: account.id } });
-}
-
 function onAccountCreated(accountId: string) {
   creationStep.value = 'closed';
   chosenBankId.value = null;
@@ -247,155 +274,116 @@ function onAccountCreated(accountId: string) {
       :empty-text="$t('accounts.empty')"
       error-testid="accounts-error"
     >
-      <section v-for="bank in listedBanks" :key="bank.id" class="mb-4" data-testid="bank-row">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <h2 class="h6 mb-0" style="font-size: 15px">
-            <component
-              :is="isCollapsible(bank) ? 'button' : 'span'"
-              v-bind="
-                isCollapsible(bank)
-                  ? { type: 'button', 'aria-expanded': expandedBankIds.has(bank.id) }
-                  : {}
-              "
-              class="bank-heading d-inline-flex align-items-center gap-2"
-              @click="isCollapsible(bank) && toggleBank(bank)"
+      <div class="bank-cards">
+        <section
+          v-for="bank in activeBanks"
+          :key="bank.id"
+          class="bank-card"
+          :aria-labelledby="`bank-${bank.id}`"
+          data-testid="bank-row"
+        >
+          <header class="bank-card-head">
+            <h2 :id="`bank-${bank.id}`" class="bank-card-title">{{ bank.name }}</h2>
+            <RowActions
+              :label="bank.name"
+              :actions="bankActions"
+              @select="onBankAction(bank, $event)"
+            />
+          </header>
+          <p v-if="openAccountsOf(bank.id).length === 0" class="bank-card-empty">
+            {{ $t('accounts.noAccountsForBank') }}
+          </p>
+          <ul v-else class="account-list">
+            <li
+              v-for="account in openAccountsOf(bank.id)"
+              :key="account.id"
+              class="account-row"
+              data-testid="account-row"
             >
-              <!-- Kept, unseen, when there is nothing to expand, so closed badges line up. -->
-              <AppIcon
-                v-if="bank.closed"
-                name="chevron"
-                :size="16"
-                class="bank-chevron"
-                :class="{ invisible: !isCollapsible(bank) }"
-              />
-              <span v-if="bank.closed" class="pill pill-closed">
-                <AppIcon name="archive" :size="12" />
-                {{ $t('accounts.closed') }}
-              </span>
-              <span :class="{ 'text-muted': bank.closed }">{{ bank.name }}</span>
-            </component>
-          </h2>
-          <span v-if="bank.deleted" class="pill pill-danger">{{ $t('accounts.deleted') }}</span>
-          <div class="ms-auto d-flex gap-2">
-            <IconButton
-              v-if="!bank.closed && !bank.deleted"
-              icon="edit"
-              :label="$t('accounts.edit')"
-              :aria-label="bankActionLabel($t('accounts.edit'), bank)"
-              @click="startEditBank(bank)"
-            />
-            <IconButton
-              v-if="!bank.closed && !bank.deleted"
-              icon="archive"
-              :label="$t('accounts.closeBank')"
-              :aria-label="bankActionLabel($t('accounts.closeBank'), bank)"
-              @click="closeBank(bank)"
-            />
-            <IconButton
-              v-if="!bank.deleted"
-              icon="trash"
-              danger
-              :label="$t('accounts.delete')"
-              :aria-label="bankActionLabel($t('accounts.delete'), bank)"
-              @click="deleteBank(bank)"
-            />
-          </div>
-        </div>
-
-        <p
-          v-if="!bank.closed && accountsForBank(bank.id).length === 0"
-          class="text-muted ms-1 mb-0"
-        >
-          {{ $t('accounts.noAccountsForBank') }}
-        </p>
-        <div
-          v-else-if="
-            accountsForBank(bank.id).length > 0 && (!bank.closed || expandedBankIds.has(bank.id))
-          "
-          class="table-responsive"
-        >
-          <table class="table">
-            <thead>
-              <tr>
-                <th>{{ $t('accounts.account') }}</th>
-                <th class="text-end">{{ $t('accounts.balance') }}</th>
-                <th class="text-end">{{ $t('dashboard.totalReconciled') }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="account in accountsForBank(bank.id)"
-                :key="account.id"
-                style="cursor: pointer"
-                data-testid="account-row"
-                @click="goToAccount(account)"
+              <router-link
+                :to="{ name: 'operations', params: { accountId: account.id } }"
+                class="account-link"
               >
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span v-if="account.closed && !bank.closed" class="pill pill-closed">
-                      <AppIcon name="archive" :size="12" />
-                      {{ $t('accounts.closed') }}
-                    </span>
-                    <router-link
-                      :to="{ name: 'operations', params: { accountId: account.id } }"
-                      @click.stop
-                    >
-                      {{ account.name }} ({{ account.currency }})
-                    </router-link>
-                    <span v-if="account.deleted" class="pill pill-danger">{{
-                      $t('accounts.deleted')
-                    }}</span>
-                  </div>
-                </td>
-                <td class="text-end">
+                <span class="account-main">
+                  <span class="account-name">{{ account.name }}</span>
+                  <span class="account-meta">{{ account.currency }}</span>
+                </span>
+                <span class="account-figures">
                   <span
-                    class="amount"
+                    class="amount account-balance"
                     :class="{ 'text-danger': (account.balance ?? 0) < 0 }"
                     data-testid="account-balance"
                     >{{ formatMoney(account.balance ?? 0, account.currency) }}</span
                   >
-                </td>
-                <td class="text-end">
                   <span
-                    class="amount"
-                    :class="{ 'text-danger': (account.reconciledBalance ?? 0) < 0 }"
-                    data-testid="account-reconciled-balance"
+                    v-if="toReconcile(account) !== 0"
+                    class="account-meta"
+                    data-testid="account-to-reconcile"
                   >
-                    {{ formatMoney(account.reconciledBalance ?? 0, account.currency) }}
+                    {{
+                      $t('accounts.toReconcile', {
+                        amount: formatSignedMoney(toReconcile(account), account.currency),
+                      })
+                    }}
                   </span>
-                </td>
-                <td @click.stop>
-                  <div class="d-flex justify-content-end gap-2">
-                    <IconButton
-                      v-if="!bank.closed && !account.closed && !account.deleted"
-                      icon="edit"
-                      :label="$t('accounts.edit')"
-                      :aria-label="accountActionLabel($t('accounts.edit'), account)"
-                      @click="startEditAccount(account)"
-                    />
-                    <IconButton
-                      v-if="!bank.closed && !account.closed && !account.deleted"
-                      icon="archive"
-                      :label="$t('accounts.closeAccount')"
-                      :aria-label="accountActionLabel($t('accounts.closeAccount'), account)"
-                      @click="closeAccount(account)"
-                    />
-                    <IconButton
-                      v-if="!account.deleted"
-                      icon="trash"
-                      danger
-                      :label="$t('accounts.delete')"
-                      :aria-label="accountActionLabel($t('accounts.delete'), account)"
-                      @click="deleteAccount(account)"
-                    />
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+                </span>
+              </router-link>
+              <RowActions
+                :label="account.name"
+                :actions="accountActions"
+                @select="onAccountAction(account, $event)"
+              />
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <details v-if="closedRows.length > 0" class="closed-section" data-testid="accounts-closed">
+        <summary class="closed-summary">
+          <AppIcon name="chevron" :size="16" class="closed-chevron" />
+          {{ $t('accounts.closedSection', { count: closedRows.length }) }}
+        </summary>
+        <ul class="account-list">
+          <li
+            v-for="row in closedRows"
+            :key="`${row.kind}-${row.item.id}`"
+            class="account-row"
+            data-testid="closed-row"
+          >
+            <span class="account-main account-link">
+              <router-link
+                v-if="row.kind === 'account'"
+                :to="{ name: 'operations', params: { accountId: row.item.id } }"
+                class="account-name closed-name"
+                >{{ row.item.name }}</router-link
+              >
+              <span v-else class="account-name closed-name">{{ row.item.name }}</span>
+              <span class="account-meta">
+                {{
+                  row.kind === 'account'
+                    ? `${row.bank?.name ?? ''} · ${row.item.currency}`
+                    : $t('accounts.bankKind')
+                }}
+              </span>
+            </span>
+            <span v-if="row.item.deleted" class="pill pill-danger">{{
+              $t('accounts.deleted')
+            }}</span>
+            <span
+              v-else-if="row.kind === 'account'"
+              class="amount account-balance"
+              data-testid="account-balance"
+              >{{ formatMoney(row.item.balance ?? 0, row.item.currency) }}</span
+            >
+            <RowActions
+              v-if="row.removable"
+              :label="row.item.name"
+              :actions="deleteOnly"
+              @select="onClosedAction(row)"
+            />
+          </li>
+        </ul>
+      </details>
     </ListState>
 
     <BankChoiceForm
@@ -431,26 +419,111 @@ function onAccountCreated(accountId: string) {
 </template>
 
 <style scoped>
-.bank-heading {
+.bank-cards {
+  display: grid;
+  gap: var(--space-4);
+}
+.bank-card {
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.bank-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.bank-card-title {
+  margin: 0;
+  font-size: 17px;
+}
+.bank-card-empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+.account-list {
+  margin: 0;
   padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
+  list-style: none;
 }
-.bank-chevron {
-  transform: rotate(-90deg);
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding: var(--space-1) 0;
 }
-[aria-expanded='true'] .bank-chevron {
-  transform: none;
+.account-row:first-child {
+  border-top: 0;
 }
-/* Solid, unlike the other pills: "closed" has to stand out at a glance. */
-.pill-closed {
+.account-link {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+a.account-link:hover {
+  background: var(--surface-sunk);
+}
+.account-main,
+.account-figures {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.account-figures {
+  align-items: flex-end;
+  text-align: right;
+}
+.account-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.account-meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.account-balance {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.closed-section {
+  margin-top: var(--space-6);
+}
+.closed-summary {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: var(--text-muted);
-  color: var(--surface);
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.closed-summary::-webkit-details-marker {
+  display: none;
+}
+.closed-chevron {
+  transform: rotate(-90deg);
+}
+.closed-section[open] .closed-chevron {
+  transform: none;
+}
+.closed-section .account-list {
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 </style>

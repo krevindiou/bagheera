@@ -19,6 +19,7 @@ export default {
     selectRow: 'Sélectionner {name}',
     selectAllOnPage: 'Sélectionner tout sur cette page',
     selectedCount: '{count} sélectionné | {count} sélectionnés',
+    actionsFor: 'Actions pour {name}',
     actionOn: '{action} {name}',
     dateRangeInvalid: 'La date de fin doit être égale ou postérieure à la date de début.',
     pager: {
@@ -120,6 +121,9 @@ export default {
   },
   accounts: {
     title: 'Comptes',
+    toReconcile: '{amount} à pointer',
+    closedSection: 'Fermés ({count})',
+    bankKind: 'Banque',
     empty: "Vous n'avez encore aucune banque.",
     addAccount: 'Nouveau compte',
     editTitle: 'Modifier le compte',
