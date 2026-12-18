@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import FormField from '../../components/FormField.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useToast } from '../../composables/useToast';
 import { bankChoiceSchema, type BankChoiceForm } from './accounts.schemas';
@@ -20,7 +20,7 @@ const emit = defineEmits<{ chosen: [bankId: string]; cancel: [] }>();
 const { push: toast } = useToast();
 const { t } = useI18n();
 
-const { defineField, handleSubmit, errors, isSubmitting } = useForm<BankChoiceForm>({
+const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<BankChoiceForm>({
   validationSchema: toTypedSchema(bankChoiceSchema),
   initialValues: { bankId: '', bankName: '' },
 });
@@ -55,7 +55,8 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
+    :dirty="meta.dirty"
     :title="$t('accounts.addAccount')"
     novalidate
     @submit="onSubmit"
@@ -111,5 +112,5 @@ const onSubmit = handleSubmit(async (values) => {
         {{ $t('accounts.next') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>

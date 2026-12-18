@@ -9,7 +9,7 @@ import { errorMessage } from '../../api/errorMessage';
 import type { components } from '../../api/schema';
 import FormField from '../../components/FormField.vue';
 import MoneyInput from '../../components/MoneyInput.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useToast } from '../../composables/useToast';
 import { getCurrencyOptions, getGuessedCurrency } from '../../composables/useCurrencyOptions';
@@ -47,7 +47,7 @@ const selectedCurrencyLabel = computed(() => {
   return option ? `${option.code} — ${option.name}` : (code ?? '');
 });
 
-const { defineField, handleSubmit, errors, isSubmitting } = useForm<CreateAccountForm>({
+const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<CreateAccountForm>({
   validationSchema: toTypedSchema(schema.value),
   initialValues: {
     bankId: props.account?.bankId ?? props.bankId ?? '',
@@ -101,7 +101,8 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
+    :dirty="meta.dirty"
     :title="isEdit ? $t('accounts.editTitle') : $t('accounts.addAccount')"
     novalidate
     @submit="onSubmit"
@@ -190,5 +191,5 @@ const onSubmit = handleSubmit(async (values) => {
         {{ $t('accounts.submit') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>

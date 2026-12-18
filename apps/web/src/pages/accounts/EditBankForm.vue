@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import FormField from '../../components/FormField.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useToast } from '../../composables/useToast';
 import { editBankSchema, type EditBankForm } from './accounts.schemas';
@@ -18,7 +18,7 @@ const emit = defineEmits<{ saved: []; cancel: [] }>();
 const { push: toast } = useToast();
 const { t } = useI18n();
 
-const { defineField, handleSubmit, errors, isSubmitting } = useForm<EditBankForm>({
+const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<EditBankForm>({
   validationSchema: toTypedSchema(editBankSchema),
   initialValues: { name: props.bank.name },
 });
@@ -39,7 +39,8 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
+    :dirty="meta.dirty"
     :title="$t('accounts.editBankTitle')"
     novalidate
     @submit="onSubmit"
@@ -71,5 +72,5 @@ const onSubmit = handleSubmit(async (values) => {
         {{ $t('accounts.submit') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>

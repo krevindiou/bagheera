@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -8,12 +9,16 @@ import type { Bank } from './accounts.types';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import EditBankForm from './EditBankForm.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
 
 const bank: Bank = { id: 'b1', name: 'Chase', closed: false, deleted: false };
+
+// Escape listens on `window`: a dialog left mounted would answer it too.
+enableAutoUnmount(afterEach);
 
 describe('EditBankForm', () => {
   beforeEach(() => {
@@ -99,19 +104,35 @@ describe('EditBankForm', () => {
 
   it('emits cancel when the backdrop is clicked', async () => {
     const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
-    await wrapper.find('.drawer-backdrop').trigger('click');
+    await wrapper.find('.dialog-backdrop').trigger('click');
+    await flushPromises();
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 
-  it('emits cancel when the drawer close button is clicked', async () => {
+  it('emits cancel when the dialog close button is clicked', async () => {
     const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
-    await wrapper.find('.drawer-close').trigger('click');
+    await wrapper.find('.dialog-close').trigger('click');
+    await flushPromises();
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 
-  it('emits cancel when Escape is pressed', () => {
+  it('emits cancel when Escape is pressed', async () => {
     const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
+
+  it('opens in a dialog that asks before discarding a change', async () => {
+    const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.get('#bank-name').setValue('Chase Bank draft');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    settle(true);
+    await flushPromises();
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 });
