@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
+import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
+import { PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Account, Bank } from '../accounts/accounts.types';
 import type { Scheduler } from './schedulers.types';
 import UpcomingPage from './UpcomingPage.vue';
@@ -34,7 +37,7 @@ function scheduler(id: string, accountId: string, over: Partial<Scheduler> = {})
     frequencyValue: 1,
     transferAccountId: null,
     categoryId: null,
-    paymentMethodId: 'pm',
+    paymentMethodId: PAYMENT_METHOD_ID.CHECK_DEBIT,
     thirdParty: id,
     debit: 1000_0000,
     credit: null,
@@ -53,6 +56,9 @@ function serve(byAccount: Record<string, Scheduler[]>, failSchedulers = false) {
     async (path: string, init?: { params?: { query?: Record<string, unknown> } }) => {
       if (path === '/accounts') return ok([checking, savings]);
       if (path === '/banks') return ok([bank]);
+      if (path === '/reference-data/payment-methods') {
+        return ok([{ id: PAYMENT_METHOD_ID.CHECK_DEBIT, name: 'Check', type: 'debit' }]);
+      }
       if (path === '/schedulers') {
         if (failSchedulers) {
           return { data: undefined, error: {}, response: new Response(null, { status: 500 }) };
@@ -142,6 +148,19 @@ describe('UpcomingPage', () => {
     expect(refund).toContain('+$5.00');
   });
 
+  it('gives the year of a date outside this one', async () => {
+    serve({
+      a1: [
+        scheduler('Rent', 'a1', { nextOccurrence: '2026-12-18' }),
+        scheduler('Insurance', 'a1', { nextOccurrence: '2027-12-18' }),
+      ],
+    });
+    const page = await mountPage();
+    const dates = page.findAll('.upcoming-when').map((e) => e.text());
+    expect(dates[0]).not.toContain('2026');
+    expect(dates[1]).toContain('2027');
+  });
+
   it('opens the scheduled operation in its dialog', async () => {
     serve({ a1: [scheduler('Rent', 'a1', { nextOccurrence: '2026-12-18' })] });
     const page = await mountPage();
@@ -150,6 +169,62 @@ describe('UpcomingPage', () => {
     await flushPromises();
     expect(page.get('[role="dialog"]').text()).toContain('Edit scheduled operation');
     expect(page.get<HTMLInputElement>('#scheduler-third-party').element.value).toBe('Rent');
+  });
+
+  it('refreshes the list once the scheduled operation is saved, and closes on cancel', async () => {
+    serve({ a1: [scheduler('Rent', 'a1', { nextOccurrence: '2026-12-18' })] });
+    apiClient.PATCH.mockResolvedValue(ok({}));
+    const page = await mountPage();
+    const reads = () => apiClient.GET.mock.calls.filter(([path]) => path === '/schedulers').length;
+
+    await page.get('[data-testid="upcoming-row"]').trigger('click');
+    await flushPromises();
+    await page.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    expect(page.find('[role="dialog"]').exists()).toBe(false);
+
+    const before = reads();
+    await page.get('[data-testid="upcoming-row"]').trigger('click');
+    await flushPromises();
+    await submitAndSettle(page);
+    expect(page.find('[role="dialog"]').exists()).toBe(false);
+    expect(reads()).toBeGreaterThan(before);
+  });
+
+  it('closes and refreshes once the scheduled operation is deleted', async () => {
+    serve({ a1: [scheduler('Rent', 'a1', { nextOccurrence: '2026-12-18' })] });
+    apiClient.DELETE.mockResolvedValue(ok({}));
+    const page = await mountPage();
+
+    await page.get('[data-testid="upcoming-row"]').trigger('click');
+    await flushPromises();
+    const remove = page
+      .findAll('[role="dialog"] button')
+      .find((button) => button.text() === 'Delete');
+    await remove!.trigger('click');
+    await flushPromises();
+    useConfirm().settle(true);
+    await flushPromises();
+
+    expect(apiClient.DELETE).toHaveBeenCalled();
+    expect(page.find('[role="dialog"]').exists()).toBe(false);
+  });
+
+  it('tells an ended scheduled operation from a paused one, and orders a same day by name', async () => {
+    serve({
+      a1: [
+        scheduler('Zoo', 'a1', { nextOccurrence: '2026-12-18' }),
+        scheduler('Art', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'gone' }),
+        scheduler('Old', 'a1', { active: true }),
+        scheduler('Gym', 'a1', { active: false }),
+      ],
+    });
+    const page = await mountPage();
+    // The other account of a transfer is gone: the row names its own.
+    expect(text(page, 'upcoming-row')[0]).toContain('ArtChecking ·');
+    expect(text(page, 'upcoming-row')[1]).toContain('Zoo');
+    expect(text(page, 'upcoming-row')[2]).toMatch(/^PausedGym/);
+    expect(text(page, 'upcoming-row')[3]).toMatch(/^EndedOld/);
   });
 
   it('says how to schedule an operation when nothing is scheduled', async () => {

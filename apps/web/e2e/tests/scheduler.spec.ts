@@ -33,3 +33,35 @@ test('create, pause, then batch-delete a recurring scheduler', async ({ accountW
   await expect(alertWithText(page, en.schedulers.batch.deleted)).toBeVisible();
   await expect(page.getByTestId('scheduler-row').filter({ hasText: 'Rent' })).toHaveCount(0);
 });
+
+test('find a scheduled operation under Upcoming and on the home page, then edit it there', async ({
+  accountWithBank,
+}) => {
+  const { page, accountId } = accountWithBank;
+
+  await page.goto(`/en/accounts/${accountId}/schedulers`);
+  await page.getByRole('button', { name: en.schedulers.addScheduler, exact: true }).click();
+  await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('E2E Phone');
+  await page.getByLabel(en.operations.amount, { exact: true }).fill('20');
+  await page
+    .getByLabel(en.operations.paymentMethod, { exact: true })
+    .selectOption(PAYMENT_METHOD_ID.DIRECT_DEBIT);
+  await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
+  await expect(alertWithText(page, en.schedulers.created)).toBeVisible();
+
+  await page.goto('/en/home');
+  await expect(page.getByTestId('home-upcoming')).toContainText('E2E Phone');
+  await page.getByTestId('home-upcoming-all').click();
+  await expect(page).toHaveURL(/\/en\/upcoming$/);
+  await expect(
+    page.locator('.top-bar').getByRole('link', { name: en.nav.upcoming }),
+  ).toHaveAttribute('aria-current', 'page');
+
+  await page.getByTestId('upcoming-row').filter({ hasText: 'E2E Phone' }).click();
+  await page.getByLabel(en.operations.amount, { exact: true }).fill('25');
+  await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
+  await expect(alertWithText(page, en.schedulers.updated)).toBeVisible();
+  await expect(page.getByTestId('upcoming-row').filter({ hasText: 'E2E Phone' })).toContainText(
+    '25.00',
+  );
+});

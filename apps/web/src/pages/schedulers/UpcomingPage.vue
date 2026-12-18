@@ -28,10 +28,8 @@ const queryClient = useQueryClient();
 const editing = ref<UpcomingItem | null>(null);
 
 // A saved or deleted scheduler also queues operations on its accounts.
-async function onSaved() {
-  const item = editing.value;
+async function onSaved(item: UpcomingItem) {
   editing.value = null;
-  if (!item) return;
   const ids = [item.account.id, item.transferAccount?.id].filter((id) => id !== undefined);
   await Promise.all(
     ids.flatMap((id) => [
@@ -97,8 +95,8 @@ async function onSaved() {
       :accounts="accounts"
       :banks="banks"
       :scheduler="editing.scheduler"
-      @saved="onSaved"
-      @deleted="onSaved"
+      @saved="onSaved(editing)"
+      @deleted="onSaved(editing)"
       @cancel="editing = null"
     />
   </div>
