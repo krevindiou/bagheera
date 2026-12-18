@@ -8,6 +8,9 @@ async function createSumReport(page: import('@playwright/test').Page, title: str
   await page.getByLabel(en.reports.reportTitle, { exact: true }).fill(title);
   await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
   await expect(alertWithText(page, en.reports.saved)).toBeVisible();
+  // Shown, and named in the address, once the list holds it.
+  await expect(page.getByTestId('report-detail').getByRole('heading', { name: title })).toBeVisible();
+  await expect(page).toHaveURL(/\?report=/);
 }
 
 test('create a sum report, see it with its figures, rename it, then delete it', async ({
