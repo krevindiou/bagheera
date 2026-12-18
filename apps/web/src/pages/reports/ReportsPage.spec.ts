@@ -431,6 +431,22 @@ describe('ReportsPage', () => {
     expect(router.currentRoute.value.query.report).toBeUndefined();
   });
 
+  it('keeps the address as it is when a report not named there is deleted', async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food' })]);
+    await router.push({ name: 'reports', query: { tab: 'x' } });
+    apiClient.DELETE.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await wrapper.get('[data-testid="report-delete"]').trigger('click');
+    useConfirm().settle(true);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ tab: 'x' });
+  });
+
   it("keeps the report when the deletion isn't confirmed", async () => {
     mockGet([report()]);
     wrapper = mount(ReportsPage, withGlobalPlugins(router));

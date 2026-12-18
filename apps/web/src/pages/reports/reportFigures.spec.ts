@@ -147,4 +147,63 @@ describe('reportFigures', () => {
       ),
     ).toEqual([]);
   });
+
+  const distributionOf = (
+    dataGrouping: 'category' | 'payment_method',
+    debit: { label: string | null; points: { period: string; value: number }[] }[],
+    hidden = false,
+  ) => ({
+    kind: 'distribution' as const,
+    periodGrouping: 'all' as const,
+    data: {
+      kind: 'distribution' as const,
+      distribution: { dataGrouping, hidden, series: [{ currency: 'EUR', debit, credit: [] }] },
+    },
+  });
+
+  it('names the biggest category or payment method in the member\'s language', () => {
+    const [byCategory] = reportFigures(
+      distributionOf('category', [{ label: 'Housing', points: [point('all', 900)] }]),
+      t,
+    );
+    expect(byCategory!.figures[1]!.label).toBe('Biggest expense: Housing');
+    const [byMethod] = reportFigures(
+      distributionOf('payment_method', [{ label: 'Credit card', points: [point('all', 50)] }]),
+      t,
+    );
+    expect(byMethod!.figures[1]!.label).toBe('Biggest expense: Credit card');
+  });
+
+  it('gives only the total when every amount is in "Other"', () => {
+    const [group] = reportFigures(
+      distributionOf('category', [{ label: null, points: [point('all', 30)] }]),
+      t,
+    );
+    expect(group!.figures.map((f) => f.key)).toEqual(['totalExpenses']);
+  });
+
+  it('gives nothing for a hidden distribution', () => {
+    expect(reportFigures(distributionOf('category', [], true), t)).toEqual([]);
+  });
+
+  it('gives an average over all time without a period, and skips a side with no amount', () => {
+    const [group] = reportFigures(
+      {
+        kind: 'average',
+        periodGrouping: 'all',
+        data: {
+          kind: 'series',
+          series: {
+            hidden: false,
+            axisBounds: null,
+            series: [{ currency: 'EUR', debit: [point('all', 12)], credit: [] }],
+          },
+        },
+      },
+      t,
+    );
+    expect(group!.figures).toEqual([
+      { key: 'averageExpense', label: 'Average expense', value: '€12.00' },
+    ]);
+  });
 });
