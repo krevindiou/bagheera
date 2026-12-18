@@ -140,7 +140,10 @@ const amountLabel = computed(() => {
       </div>
     </template>
     <template v-else>
-      <div class="import-cell import-date-cell text-nowrap" :data-label="$t('operations.valueDate')">
+      <div
+        class="import-cell import-date-cell text-nowrap"
+        :data-label="$t('operations.valueDate')"
+      >
         {{ row.valueDate ? formatDate(row.valueDate) : '' }}
       </div>
       <div class="import-cell import-third-party-cell" :data-label="$t('operations.thirdParty')">

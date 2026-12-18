@@ -50,7 +50,9 @@ const gap = computed(() => {
         {{ formatBalance(projected.balance, currency) }}
       </dd>
       <dd class="figure-note" data-testid="import-now-balance">
-        {{ $t('operations.import.account.now', { amount: formatBalance(current.balance, currency) }) }}
+        {{
+          $t('operations.import.account.now', { amount: formatBalance(current.balance, currency) })
+        }}
       </dd>
       <dd class="figure-note" data-testid="import-after-reconciled">
         {{

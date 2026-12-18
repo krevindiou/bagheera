@@ -420,7 +420,8 @@ describe('ImportPage', () => {
   describe('confirmation', () => {
     it('goes through File, Review and Confirm, writing nothing before the import button', async () => {
       const { wrapper } = await mountPage();
-      const current = () => wrapper.get('[data-testid="import-steps"] [aria-current="step"]').text();
+      const current = () =>
+        wrapper.get('[data-testid="import-steps"] [aria-current="step"]').text();
       expect(current()).toContain('File');
 
       await chooseFile(wrapper);
@@ -1497,8 +1498,7 @@ describe('ImportPage', () => {
           ...preview,
           statement: { ...statement, accountCheck: 'different' },
         };
-        const confirmButton = (wrapper: VueWrapper) =>
-          wrapper.find('[data-testid="import-next"]');
+        const confirmButton = (wrapper: VueWrapper) => wrapper.find('[data-testid="import-next"]');
 
         it('keeps the import from being confirmed until the Member accepts it', async () => {
           const wrapper = await startWith(mismatched);
@@ -1570,8 +1570,10 @@ describe('ImportPage', () => {
         await flushPromises();
 
         const category = (line: number) =>
-          (rowOf(wrapper, line).get('[data-testid="import-row-category"]').element as HTMLSelectElement)
-            .value;
+          (
+            rowOf(wrapper, line).get('[data-testid="import-row-category"]')
+              .element as HTMLSelectElement
+          ).value;
         expect(category(1)).toBe('cat-gift');
         expect(category(4)).toBe('');
         expect(rowOf(wrapper, 1).find('[data-testid="import-category-suggested"]').exists()).toBe(
@@ -1594,9 +1596,7 @@ describe('ImportPage', () => {
         expect(offered()).toEqual(['cat-food', 'cat-gift']);
         expect(wrapper.findAll('#import-batch-method optgroup')).toHaveLength(1);
         await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
-        expect(wrapper.get('[data-testid="import-batch-status"]').text()).toBe(
-          'Applied to 1 row.',
-        );
+        expect(wrapper.get('[data-testid="import-batch-status"]').text()).toBe('Applied to 1 row.');
 
         await selectRow(wrapper, 4);
         expect(offered()).toEqual(expect.arrayContaining(['cat-food', 'cat-gift', 'cat-salary']));
@@ -1609,12 +1609,16 @@ describe('ImportPage', () => {
         await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
 
         expect(
-          (rowOf(wrapper, 1).get('[data-testid="import-row-payment-method"]').element as HTMLSelectElement)
-            .value,
+          (
+            rowOf(wrapper, 1).get('[data-testid="import-row-payment-method"]')
+              .element as HTMLSelectElement
+          ).value,
         ).toBe(PAYMENT_METHOD_ID.CHECK_DEBIT);
         expect(
-          (rowOf(wrapper, 4).get('[data-testid="import-row-payment-method"]').element as HTMLSelectElement)
-            .value,
+          (
+            rowOf(wrapper, 4).get('[data-testid="import-row-payment-method"]')
+              .element as HTMLSelectElement
+          ).value,
         ).toBe(PAYMENT_METHOD_ID.DEPOSIT);
       });
 

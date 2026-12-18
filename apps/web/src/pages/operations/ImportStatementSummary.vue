@@ -16,17 +16,14 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:accepted': [accepted: boolean] }>();
 
 const mismatch = computed(
-  () => props.statement.accountCheck === 'different' || props.statement.accountCheck === 'elsewhere',
+  () =>
+    props.statement.accountCheck === 'different' || props.statement.accountCheck === 'elsewhere',
 );
 </script>
 
 <template>
   <section v-if="mismatch" class="mb-4" data-testid="import-statement">
-    <div
-      class="alert alert-warning"
-      role="alert"
-      data-testid="import-account-warning"
-    >
+    <div class="alert alert-warning" role="alert" data-testid="import-account-warning">
       <p class="mb-2">
         <template v-if="statement.accountCheck === 'different'">
           {{ $t('operations.import.statement.different') }}
