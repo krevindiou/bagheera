@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -7,6 +7,7 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
 import type { Category } from '../../domain/referenceData';
@@ -43,6 +44,10 @@ const report: Report = {
   dataGrouping: null,
   significantResultsNumber: null,
 };
+
+function savedResult() {
+  return { data: { message: 'ok', report }, error: undefined, response: new Response() };
+}
 
 function jsonResult(status: number, error?: unknown) {
   return { data: undefined, error, response: new Response(null, { status }) };
@@ -106,7 +111,7 @@ describe('ReportForm', () => {
   });
 
   it('creates a report and emits saved', async () => {
-    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    apiClient.POST.mockResolvedValueOnce(savedResult());
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories, defaultType: 'sum' },
@@ -134,7 +139,7 @@ describe('ReportForm', () => {
   });
 
   it('sends reconciledOnly as undefined rather than false when left unchecked', async () => {
-    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    apiClient.POST.mockResolvedValueOnce(savedResult());
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories },
@@ -191,7 +196,7 @@ describe('ReportForm', () => {
   });
 
   it('updates a report via PATCH', async () => {
-    apiClient.PATCH.mockResolvedValueOnce(jsonResult(200));
+    apiClient.PATCH.mockResolvedValueOnce(savedResult());
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories, report },
@@ -259,7 +264,7 @@ describe('ReportForm', () => {
   });
 
   it('submits every optional field once filled in', async () => {
-    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    apiClient.POST.mockResolvedValueOnce(savedResult());
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories, defaultType: 'sum', tags: ['Kitchen', 'Holidays'] },
@@ -338,7 +343,7 @@ describe('ReportForm', () => {
   });
 
   it('creates a distribution report with its own fields plus periodGrouping', async () => {
-    apiClient.POST.mockResolvedValueOnce(jsonResult(200));
+    apiClient.POST.mockResolvedValueOnce(savedResult());
     const wrapper = mount(ReportForm, {
       ...withGlobalPlugins(),
       props: { accounts, banks, categories, defaultType: 'distribution' },
@@ -434,5 +439,46 @@ describe('ReportForm', () => {
       ['Chase', ['Checking', 'Savings']],
       ['Second Bank', ['Checking']],
     ]);
+  });
+
+  it('opens in a dialog that asks the question of its type, and asks before discarding', async () => {
+    const wrapper = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, defaultType: 'distribution' },
+    });
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      'Where does my money go, and where does it come from?',
+    );
+    await wrapper.find('#report-title').setValue('Spend');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
+
+  it("hands over the saved report's id, the new one's from the answer", async () => {
+    apiClient.PATCH.mockResolvedValueOnce(jsonResult(200));
+    const edited = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, report },
+    });
+    await submitAndSettle(edited);
+    expect(edited.emitted('saved')?.[0]).toEqual(['r1']);
+
+    apiClient.POST.mockResolvedValueOnce({
+      data: { message: 'ok', report: { ...report, id: 'r9' } },
+      error: undefined,
+      response: new Response(),
+    });
+    const created = mount(ReportForm, {
+      ...withGlobalPlugins(),
+      props: { accounts, banks, categories, defaultType: 'sum' },
+    });
+    await created.find('#report-title').setValue('New');
+    await submitAndSettle(created);
+    expect(created.emitted('saved')?.[0]).toEqual(['r9']);
   });
 });

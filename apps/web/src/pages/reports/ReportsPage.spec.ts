@@ -91,7 +91,7 @@ const createOptions = (page: VueWrapper) => page.findAll('.new-report-list butto
 async function startNewReport(page: VueWrapper, label: string) {
   await createTrigger(page).trigger('click');
   await createOptions(page)
-    .find((option) => option.text() === label)!
+    .find((option) => option.get('.new-report-name').text() === label)!
     .trigger('click');
 }
 
@@ -395,7 +395,7 @@ describe('ReportsPage', () => {
     await createTrigger(wrapper).trigger('click');
 
     expect(createTrigger(wrapper).attributes('aria-expanded')).toBe('true');
-    expect(createOptions(wrapper).map((option) => option.text())).toEqual([
+    expect(createOptions(wrapper).map((option) => option.get('.new-report-name').text())).toEqual([
       'Sum',
       'Average',
       'Distribution',
@@ -413,8 +413,19 @@ describe('ReportsPage', () => {
     // The member's tags are offered as a filter.
     expect(wrapper.find('#report-tags-Kitchen').exists()).toBe(true);
 
-    await wrapper.find('.drawer button.btn-outline-secondary').trigger('click');
+    await wrapper.find('[data-testid="dialog-cancel"]').trigger('click');
     expect(wrapper.find('#report-title').exists()).toBe(false);
+  });
+
+  it('describes each type of new report by the question it answers', async () => {
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await createTrigger(wrapper).trigger('click');
+    expect(createOptions(wrapper).map((o) => o.get('.new-report-question').text())).toEqual([
+      'How much did I spend and earn in each period?',
+      'How much did I spend and earn on average in each period?',
+      'Where does my money go, and where does it come from?',
+    ]);
   });
 
   it('hands focus back to the New report button once the form closes', async () => {
@@ -422,14 +433,14 @@ describe('ReportsPage', () => {
     await flushPromises();
 
     await startNewReport(wrapper, 'Sum');
-    await wrapper.find('.drawer button.btn-outline-secondary').trigger('click');
+    await wrapper.find('[data-testid="dialog-cancel"]').trigger('click');
 
     expect(document.activeElement).toBe(createTrigger(wrapper).element);
   });
 
   it("opens a new average report form, submitting with type 'average'", async () => {
     apiClient.POST.mockResolvedValueOnce({
-      data: undefined,
+      data: { message: 'ok', report: report() },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });
@@ -531,7 +542,7 @@ describe('ReportsPage', () => {
 
   it("opens a new distribution report form, submitting with type 'distribution'", async () => {
     apiClient.POST.mockResolvedValueOnce({
-      data: undefined,
+      data: { message: 'ok', report: report() },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });
@@ -593,7 +604,7 @@ describe('ReportsPage', () => {
   it("loads the open chart's series again when its report is saved", async () => {
     mockGet([report({ title: 'Rent', periodGrouping: 'year' })]);
     apiClient.PATCH.mockResolvedValueOnce({
-      data: undefined,
+      data: { message: 'ok', report: report() },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });
@@ -618,7 +629,7 @@ describe('ReportsPage', () => {
   it('opens the edit form for a report and reloads once saved', async () => {
     mockGet([report({ title: 'Rent' })]);
     apiClient.PATCH.mockResolvedValueOnce({
-      data: undefined,
+      data: { message: 'ok', report: report() },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });

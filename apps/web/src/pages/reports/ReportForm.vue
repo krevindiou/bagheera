@@ -14,7 +14,7 @@ import { errorMessage } from '../../api/errorMessage';
 import FormField from '../../components/FormField.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useToast } from '../../composables/useToast';
@@ -55,7 +55,8 @@ const tagItems = computed(() =>
     ).values(),
   ].map((tag) => ({ id: tag, label: tag })),
 );
-const emit = defineEmits<{ saved: []; cancel: [] }>();
+// `saved` carries the report's id: a new one comes back with the answer.
+const emit = defineEmits<{ saved: [reportId: string]; cancel: [] }>();
 
 const { push: toast } = useToast();
 const { t, locale } = useI18n();
@@ -96,7 +97,7 @@ function initialValues(): ReportForm {
   };
 }
 
-const { defineField, handleSubmit, errors, isSubmitting } = useForm<ReportForm>({
+const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<ReportForm>({
   validationSchema: toTypedSchema(reportSchema),
   initialValues: initialValues(),
 });
@@ -135,27 +136,29 @@ const onSubmit = handleSubmit(async (submitted) => {
     significantResultsNumber: submitted.significantResultsNumber,
   };
 
-  const { error, response } = props.report
+  const result = props.report
     ? await apiClient.PATCH('/reports/{id}', {
         params: { path: { id: props.report.id } },
         body,
       })
     : await apiClient.POST('/reports', { body });
+  const savedId = props.report?.id ?? (result.data as { report?: Report } | undefined)?.report?.id;
 
-  if (!response.ok) {
-    toast(errorMessage(error) ?? t('reports.genericError'), 'error');
+  if (!result.response.ok || !savedId) {
+    toast(errorMessage(result.error) ?? t('reports.genericError'), 'error');
     return;
   }
 
   toast(t('reports.saved'), 'success');
-  emit('saved');
+  emit('saved', savedId);
 }, focusFirstInvalid);
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
     :title="$t(props.report ? 'reports.editTitle' : 'reports.createTitle')"
     :subtitle="$t(`reports.typeHint.${reportType}`)"
+    :dirty="meta.dirty"
     novalidate
     @submit="onSubmit"
     @close="emit('cancel')"
@@ -370,5 +373,5 @@ const onSubmit = handleSubmit(async (submitted) => {
         {{ $t('operations.submit') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>
