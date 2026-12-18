@@ -87,7 +87,7 @@ function onKeydown(event: KeyboardEvent) {
   display: inline-flex;
   align-items: center;
 }
-/* Bootstrap's 16px / 1.5 button line would make the pill taller than the
+/* components.css's 16px / 1.5 button line would make the pill taller than the
    list's and push its 12px text 2px low. */
 .tag-chip .btn {
   font-size: inherit;

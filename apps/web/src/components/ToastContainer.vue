@@ -22,7 +22,7 @@ function onFocusOut(id: number, event: FocusEvent) {
 </script>
 
 <template>
-  <!-- Fixed, so it neither pushes content down nor hides behind a drawer's
+  <!-- Fixed, so it neither pushes content down nor hides behind a dialog's
        backdrop. -->
   <div v-if="toasts.length > 0" class="toast-container">
     <div
@@ -64,7 +64,7 @@ function onFocusOut(id: number, event: FocusEvent) {
   max-width: min(360px, calc(100vw - 40px));
 }
 .toast-item {
-  /* Bootstrap's .toast-container sets pointer-events: none, which would
+  /* .toast-container (components.css) sets pointer-events: none, which would
      otherwise make the close button unclickable. */
   pointer-events: auto;
   display: flex;

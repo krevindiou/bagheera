@@ -340,7 +340,7 @@ describe('SchedulersPage', () => {
     expect(wrapper.find('#scheduler-third-party').exists()).toBe(true);
   });
 
-  it('deletes the scheduler being edited, closes the drawer and reloads the list', async () => {
+  it('deletes the scheduler being edited, closes the dialog and reloads the list', async () => {
     mockGet({ schedulers: { items: [scheduler({ id: 's1' })], total: 1, page: 1, pageSize: 20 } });
     apiClient.DELETE.mockResolvedValueOnce({
       data: undefined,

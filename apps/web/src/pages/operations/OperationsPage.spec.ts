@@ -597,7 +597,7 @@ describe('OperationsPage', () => {
     expect(wrapper.find('#operation-third-party').exists()).toBe(true);
   });
 
-  it('deletes the operation being edited, closes the drawer and refreshes the list', async () => {
+  it('deletes the operation being edited, closes the dialog and refreshes the list', async () => {
     mockGet({ operations: { items: [operation({ id: 'o1' })], total: 1, page: 1, pageSize: 20 } });
     apiClient.POST.mockResolvedValueOnce({
       data: { deletedCount: 1 },

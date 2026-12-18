@@ -216,7 +216,7 @@ h6,
   letter-spacing: -0.02em;
 }
 
-/* Page titles: 28px instead of Bootstrap's 40px (some pages override it
+/* Page titles: 28px instead of components.css's 40px (some pages override it
    inline). Margins are left to each page's spacing utilities. Global: it
    targets every routed page's <h1>. */
 .main-inner h1 {
@@ -238,10 +238,10 @@ button:focus-visible,
   box-shadow: none;
 }
 
-/* ---------- Buttons (literal hex in Bootstrap, so fully custom) ---------- */
+/* ---------- Buttons (literal hex in components.css, so fully custom) ---------- */
 .btn {
   border-radius: var(--ui-border-radius);
-  /* 14px instead of Bootstrap's 16px (.btn-sm is 14px already). */
+  /* 14px instead of components.css's 16px (.btn-sm is 14px already). */
   font-size: 14px;
   font-weight: 500;
   transition:
@@ -333,7 +333,7 @@ button:focus-visible,
   margin-bottom: 6px;
 }
 
-/* White, not Bootstrap's --ui-body-bg: fields sit on white cards and
+/* White, not --ui-body-bg: fields sit on white cards and
    dialogs, where the off-white page color would read as disabled. */
 .form-control,
 .form-select {
@@ -360,21 +360,15 @@ button:focus-visible,
 }
 
 .form-select {
-  /* Bootstrap's room for the chevron, lost to the shared padding above */
+  /* components.css's room for the chevron, lost to the shared padding above */
   padding-right: 2.25rem;
   --ui-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2357534e' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
-/* The chevron in --text-muted's dark value: Bootstrap's own dark chevron is
+/* The chevron in --text-muted's dark value: components.css's own dark chevron is
    overridden by the rule above. */
 :root[data-theme='dark'] .form-select {
   --ui-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b3a99d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-}
-
-/* Bootstrap keeps white text on the secondary badge; the dark secondary is
-   light, so the text takes the ground. */
-:root[data-theme='dark'] .text-bg-secondary {
-  color: var(--surface) !important;
 }
 
 .form-check-input {
@@ -455,14 +449,6 @@ button:focus-visible,
 .pill-danger {
   background: var(--danger-soft);
   color: var(--danger);
-}
-.pill-warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-.pill-success {
-  background: var(--success-soft);
-  color: var(--success);
 }
 .pill-accent {
   background: var(--accent-soft);
