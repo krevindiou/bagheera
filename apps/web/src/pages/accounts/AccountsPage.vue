@@ -14,7 +14,7 @@ import type { Bank, Account } from './accounts.types';
 import BankChoiceForm from './BankChoiceForm.vue';
 import CreateAccountForm from './CreateAccountForm.vue';
 import EditBankForm from './EditBankForm.vue';
-import RowActions from './RowActions.vue';
+import RowActions from '../../components/RowActions.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import ListState from '../../components/ListState.vue';
 

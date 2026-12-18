@@ -632,7 +632,7 @@ export default {
     profile: {
       title: 'Profil',
       email: 'Adresse email',
-      submit: 'Enregistrer',
+      submit: "Enregistrer l'adresse email",
       stepUpHint:
         'Une confirmation avec l’une de vos clés d’accès vous sera demandée avant cet enregistrement.',
       stepUpFailed: 'La confirmation par clé d’accès a échoué. Veuillez réessayer.',

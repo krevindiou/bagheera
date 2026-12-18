@@ -260,4 +260,11 @@ describe('SessionsPage', () => {
 
     expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
   });
+
+  it('lists the sessions in one section, signing one out with a plain button', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Sessions']);
+    expect(wrapper.get(ROW_SIGN_OUT).classes()).not.toContain('btn-outline-danger');
+    expect(wrapper.get(ROW_SIGN_OUT).text()).toBe('Sign out');
+  });
 });

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import FormField from '../../components/FormField.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
 import { useToast } from '../../composables/useToast';
 import { useSessionStore } from '../../stores/session.store';
 
@@ -42,7 +43,8 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <template>
-  <form novalidate class="mt-5" style="max-width: 380px" @submit.prevent="onSubmit">
+  <form novalidate @submit.prevent="onSubmit">
+    <SettingsSection :title="$t('settings.timeZone.label')">
     <FormField
       :label="$t('settings.timeZone.label')"
       for="profile-time-zone"
@@ -53,8 +55,11 @@ async function onSubmit(): Promise<void> {
       </select>
     </FormField>
 
-    <button type="submit" class="btn btn-primary w-100" :disabled="isSubmitting">
-      {{ $t('settings.timeZone.submit') }}
-    </button>
+      <template #actions>
+        <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+          {{ $t('settings.timeZone.submit') }}
+        </button>
+      </template>
+    </SettingsSection>
   </form>
 </template>

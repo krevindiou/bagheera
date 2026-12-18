@@ -14,6 +14,8 @@ import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import IconButton from '../../components/IconButton.vue';
 import ListState from '../../components/ListState.vue';
+import RowActions from '../../components/RowActions.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { formatTimestampDate } from '../../domain/money';
 import SettingsTabs from './SettingsTabs.vue';
@@ -32,6 +34,20 @@ type Credential = (typeof credentials.value)[number];
 const credentialsError = computed(() => credentialsQuery.isError.value);
 const credentialsPending = computed(() => credentialsQuery.isPending.value);
 const onlyPasskeyLeft = computed(() => credentials.value.length <= 1);
+
+// The last passkey can't go (the API refuses it too): its menu offers no
+// removal, and the hint below the list says why.
+const passkeyActions = computed(() => [
+  { key: 'rename', label: t('settings.passkeys.rename') },
+  ...(onlyPasskeyLeft.value
+    ? []
+    : [{ key: 'remove', label: t('settings.passkeys.remove'), danger: true }]),
+]);
+
+function onPasskeyAction(credential: Credential, key: string) {
+  if (key === 'rename') void startRename(credential);
+  else void removePasskey(credential);
+}
 
 async function reload() {
   await queryClient.invalidateQueries({ queryKey: queryKeys.webauthnCredentials });
@@ -121,12 +137,6 @@ async function patchName(credential: Credential, deviceName: string) {
 }
 
 async function removePasskey(credential: Credential) {
-  // The button is already disabled in that case — this only guards against
-  // the list going stale (e.g. another tab removed a passkey meanwhile).
-  if (credentials.value.length <= 1) {
-    toast(t('settings.passkeys.lastPasskeyError'), 'error');
-    return;
-  }
   const confirmed = await confirm({
     body: t('settings.passkeys.confirmRemove', {
       name: credential.deviceName || t('settings.passkeys.unnamed'),
@@ -164,21 +174,11 @@ function passkeyActionLabel(action: string, credential: Credential): string {
 <template>
   <div>
     <SettingsTabs />
-    <p class="text-muted" style="max-width: 460px">{{ $t('settings.passkeys.intro') }}</p>
-    <p class="text-muted" style="max-width: 460px; font-size: 13.5px">
-      {{ $t('settings.passkeys.stepUpHint') }}
-    </p>
-
-    <div style="max-width: 460px">
-      <button
-        type="button"
-        class="btn btn-primary d-inline-flex align-items-center gap-1 mb-3"
-        :disabled="adding"
-        @click="addPasskey"
-      >
-        <AppIcon name="plus" :size="16" />
-        {{ $t('settings.passkeys.add') }}
-      </button>
+    <SettingsSection
+      :title="$t('settings.passkeys.title')"
+      :description="$t('settings.passkeys.intro')"
+    >
+      <p class="settings-hint">{{ $t('settings.passkeys.stepUpHint') }}</p>
 
       <ListState
         :error="credentialsError"
@@ -239,30 +239,32 @@ function passkeyActionLabel(action: string, credential: Credential): string {
                       : $t('settings.passkeys.neverUsed')
                   }}
                 </td>
-                <td class="text-end text-nowrap">
-                  <IconButton
-                    icon="edit"
-                    :label="$t('settings.passkeys.rename')"
-                    :aria-label="passkeyActionLabel($t('settings.passkeys.rename'), credential)"
-                    @click="startRename(credential)"
-                  />
-                  <IconButton
-                    icon="trash"
-                    danger
-                    :disabled="onlyPasskeyLeft"
-                    :label="$t('settings.passkeys.remove')"
-                    :aria-label="passkeyActionLabel($t('settings.passkeys.remove'), credential)"
-                    @click="removePasskey(credential)"
+                <td class="text-end">
+                  <RowActions
+                    :label="credential.deviceName || $t('settings.passkeys.unnamed')"
+                    :actions="passkeyActions"
+                    @select="onPasskeyAction(credential, $event)"
                   />
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-if="onlyPasskeyLeft" class="text-muted mt-2" style="font-size: 13.5px">
+        <p v-if="onlyPasskeyLeft" class="settings-hint mt-2">
           {{ $t('settings.passkeys.onlyPasskeyHint') }}
         </p>
       </ListState>
-    </div>
+      <template #actions>
+        <button
+          type="button"
+          class="btn btn-primary d-inline-flex align-items-center gap-1"
+          :disabled="adding"
+          @click="addPasskey"
+        >
+          <AppIcon name="plus" :size="16" />
+          {{ $t('settings.passkeys.add') }}
+        </button>
+      </template>
+    </SettingsSection>
   </div>
 </template>

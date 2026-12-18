@@ -122,4 +122,9 @@ describe('LabelCorrectionsPage', () => {
     const wrapper = await mountPage();
     expect(wrapper.find('.tab-bar').text()).toContain('Label corrections');
   });
+
+  it('lists the corrections in one section', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Label corrections']);
+  });
 });
