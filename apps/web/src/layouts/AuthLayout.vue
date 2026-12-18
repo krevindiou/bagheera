@@ -2,13 +2,23 @@
 // The public pages (sign-in, register, activate, confirm-email-change): what
 // Bagheera is, three benefits and a still of the app, beside the page's form.
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
+import { useSessionStore } from '../stores/session.store';
 import PublicPreview from './PublicPreview.vue';
+
+// Signed in (confirming an email change, say), BaseLayout already gives the
+// app's bar and main: only the card is drawn.
+const session = useSessionStore();
 
 const benefits = ['manual', 'import', 'passkey'] as const;
 </script>
 
 <template>
-  <div class="auth-shell">
+  <div v-if="session.isAuthenticated" class="auth-signed-in">
+    <div class="auth-card">
+      <slot />
+    </div>
+  </div>
+  <div v-else class="auth-shell">
     <LanguageSwitcher class="auth-lang-switcher" />
     <main class="public-page">
       <header class="public-intro">
@@ -36,6 +46,11 @@ const benefits = ['manual', 'import', 'passkey'] as const;
   top: 20px;
   right: 20px;
   z-index: 1;
+}
+
+.auth-signed-in {
+  max-width: 440px;
+  margin: var(--space-6) auto;
 }
 
 .auth-shell {

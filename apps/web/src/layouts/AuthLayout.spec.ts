@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
+import { useSessionStore } from '../stores/session.store';
 import AuthLayout from './AuthLayout.vue';
 
 function mountLayout() {
@@ -42,5 +43,17 @@ describe('AuthLayout', () => {
     expect(preview.attributes('aria-hidden')).toBe('true');
     expect(preview.findAll('.public-preview-row')).toHaveLength(3);
     expect(preview.text()).toContain('−');
+  });
+
+  it('is a plain card inside the app for a signed-in member, with no second main', () => {
+    const { global } = withGlobalPlugins();
+    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    const wrapper = mount(AuthLayout, {
+      slots: { default: '<h2>Confirm your new email address</h2>' },
+      global: { ...global, stubs: { LanguageSwitcher: true } },
+    });
+    expect(wrapper.find('main').exists()).toBe(false);
+    expect(wrapper.find('h1').exists()).toBe(false);
+    expect(wrapper.get('.auth-card h2').text()).toBe('Confirm your new email address');
   });
 });

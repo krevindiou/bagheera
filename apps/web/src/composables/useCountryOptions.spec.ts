@@ -43,6 +43,13 @@ describe('getDefaultCountry', () => {
     expect(getDefaultCountry(getCountryOptions(), 'Asia/Tokyo', 'fr')).toBe('FR');
   });
 
+  it("checks the locale's and the browser's countries before scanning every country", () => {
+    const lookups = vi.spyOn(Intl.Locale.prototype, 'getTimeZones');
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(getDefaultCountry(getCountryOptions(), 'America/New_York', 'en')).toBe('US');
+    expect(lookups).toHaveBeenCalledTimes(1);
+  });
+
   it('falls back to US when nothing gives an offered country', () => {
     vi.stubGlobal('navigator', { language: '' });
     expect(getDefaultCountry([{ code: 'US', name: 'United States' }], 'Europe/Paris', 'fr')).toBe(

@@ -55,6 +55,20 @@ describe('RegisterPage', () => {
     wrapper.unmount();
   });
 
+  it('sends the locale the page shows at submit, after a language switch', async () => {
+    apiClient.POST.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    });
+    const wrapper = mount(RegisterPage, withGlobalPlugins());
+    await router.replace({ name: 'register', params: { locale: 'fr' } });
+    await fillValidForm(wrapper);
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.POST.mock.calls[0][1]!.body).toMatchObject({ locale: 'fr' });
+  });
+
   it('registers and replaces the form with a persistent check-your-inbox panel', async () => {
     apiClient.POST.mockResolvedValueOnce({
       data: undefined,
