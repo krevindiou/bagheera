@@ -24,7 +24,6 @@
     "@sentry/vue": "^11.11.0",
     "@simplewebauthn/browser": "^14.0.0",
     "@tanstack/vue-query": "^5.107.1",
-    "bootstrap": "^5.3.8",
     "chart.js": "^4.6.1",
     "pinia": "^4.1.0",
     "vee-validate": "^4.15.1",

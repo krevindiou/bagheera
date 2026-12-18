@@ -20,8 +20,6 @@ let watchingSystem = false;
 function applyToDocument() {
   const root = document.documentElement;
   root.dataset.theme = resolved.value;
-  // Keeps Bootstrap's own components (still in use) on the same theme.
-  root.dataset.bsTheme = resolved.value;
 }
 
 function readStoredPreference(): ThemePreference {

@@ -83,15 +83,15 @@ function over() {
   padding: 1.5rem 1rem;
   text-align: center;
   cursor: pointer;
-  border: 2px dashed var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
+  border: 2px dashed var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
 }
 
 .import-drop:hover,
 .import-drop--over,
 .import-drop:focus-within {
-  border-color: var(--bs-primary);
-  background: var(--bs-tertiary-bg);
+  border-color: var(--ui-primary);
+  background: var(--ui-tertiary-bg);
 }
 
 .import-drop--compact {
