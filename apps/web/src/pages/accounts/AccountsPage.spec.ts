@@ -716,4 +716,50 @@ describe('AccountsPage', () => {
     expect(queuedToastText()).toContain('Something went wrong. Please try again.');
   });
 
+
+  it('deletes a closed bank and a closed account from the closed section', async () => {
+    mockData(
+      [bank('b1', 'Chase'), bank('b2', 'Old Bank', true)],
+      [account('a2', 'b1', 'Old savings', 'USD', true)],
+    );
+    apiClient.DELETE.mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    await router.push({ name: 'accounts' });
+    const wrapper = mount(AccountsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await act(wrapper, 'Old Bank', 'Delete');
+    expect(useConfirm().state.options?.body).toContain('Old Bank');
+    useConfirm().settle(true);
+    await flushPromises();
+    await act(wrapper, 'Old savings', 'Delete');
+    expect(useConfirm().state.options?.body).toContain('Old savings');
+    useConfirm().settle(true);
+    await flushPromises();
+
+    expect(apiClient.DELETE).toHaveBeenCalledWith('/banks/{id}', { params: { path: { id: 'b2' } } });
+    expect(apiClient.DELETE).toHaveBeenCalledWith('/accounts/{id}', {
+      params: { path: { id: 'a2' } },
+    });
+  });
+
+  it('reads a missing balance as zero, with nothing to reconcile', async () => {
+    const withoutBalances = (a: Account): Account => ({
+      ...a,
+      balance: undefined,
+      reconciledBalance: undefined,
+    });
+    const bare = withoutBalances(account('a1', 'b1', 'Checking'));
+    const bareClosed = withoutBalances(account('a2', 'b1', 'Old savings', 'USD', true));
+    mockData([bank('b1', 'Chase')], [bare, bareClosed]);
+    await router.push({ name: 'accounts' });
+    const wrapper = mount(AccountsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const balances = wrapper.findAll('[data-testid="account-balance"]').map((b) => b.text());
+    expect(balances).toEqual(['$0.00', '$0.00']);
+    expect(wrapper.find('[data-testid="account-to-reconcile"]').exists()).toBe(false);
+  });
 });
