@@ -104,27 +104,28 @@ const toReconcile = (account: Account) =>
 // Closed and deleted ones, kept apart: first the closed accounts of open
 // banks, then each closed bank followed by its accounts, in the API's order.
 type ClosedRow =
-  | { kind: 'account'; item: Account; bank: Bank | undefined; removable: boolean }
+  | { kind: 'account'; item: Account; bank: Bank; removable: boolean }
   | { kind: 'bank'; item: Bank; removable: boolean };
 const closedRows = computed<ClosedRow[]>(() => {
-  const bankOf = (account: Account) => banks.value.find((b) => b.id === account.bankId);
-  const accountRow = (account: Account): ClosedRow => ({
-    kind: 'account',
-    item: account,
-    bank: bankOf(account),
-    removable: !account.deleted && !bankOf(account)?.deleted,
-  });
+  const accountRow =
+    (bank: Bank) =>
+    (account: Account): ClosedRow => ({
+      kind: 'account',
+      item: account,
+      bank,
+      removable: !account.deleted && !bank.deleted,
+    });
   return [
     ...activeBanks.value.flatMap((bank) =>
       accounts.value
         .filter((account) => account.bankId === bank.id && !isOpenAccount(account))
-        .map(accountRow),
+        .map(accountRow(bank)),
     ),
     ...banks.value
       .filter((bank) => bank.closed || bank.deleted)
       .flatMap((bank): ClosedRow[] => [
         { kind: 'bank', item: bank, removable: !bank.deleted },
-        ...accounts.value.filter((account) => account.bankId === bank.id).map(accountRow),
+        ...accounts.value.filter((account) => account.bankId === bank.id).map(accountRow(bank)),
       ]),
   ];
 });
@@ -361,7 +362,7 @@ function onAccountCreated(accountId: string) {
               <span class="account-meta">
                 {{
                   row.kind === 'account'
-                    ? `${row.bank?.name ?? ''} · ${row.item.currency}`
+                    ? `${row.bank.name} · ${row.item.currency}`
                     : $t('accounts.bankKind')
                 }}
               </span>
