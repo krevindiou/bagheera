@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import AppIcon from '../../components/AppIcon.vue';
+import IconButton from '../../components/IconButton.vue';
 import MenuPopover from '../../components/MenuPopover.vue';
 
 // A row's actions behind one "⋯" button named after its object, so
@@ -20,17 +20,13 @@ function choose(key: string) {
 <template>
   <MenuPopover v-model:open="open" class="row-actions" panel-class="row-actions-panel">
     <template #trigger="{ open: expanded, toggle }">
-      <button
-        type="button"
-        class="btn btn-sm btn-icon btn-outline-secondary row-actions-trigger"
-        :aria-label="$t('common.actionsFor', { name: label })"
-        :title="$t('common.actionsFor', { name: label })"
+      <IconButton
+        icon="more"
+        :label="$t('common.actionsFor', { name: label })"
         aria-haspopup="menu"
         :aria-expanded="expanded"
         @click="toggle"
-      >
-        <AppIcon name="more" />
-      </button>
+      />
     </template>
     <div role="menu" :aria-label="$t('common.actionsFor', { name: label })">
       <button

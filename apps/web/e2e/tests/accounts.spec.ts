@@ -35,40 +35,40 @@ test('create a bank and an account, then edit the bank and close the account', a
   const bankRow = page.getByTestId('bank-row').filter({ hasText: bankName });
   await expect(bankRow.getByText(accountName)).toBeVisible();
 
-  // .first() is the bank's "Edit <bank name>" (it precedes its accounts in
-  // the DOM, and its contextual name differs from the account's own Edit
-  // button); editing opens a drawer.
-  await bankRow.getByRole('button', { name: en.accounts.edit, exact: false }).first().click();
-  const editBankDrawer = page.locator('.drawer-backdrop');
-  await editBankDrawer.getByLabel(en.accounts.bankNameLabel, { exact: true }).fill(renamedBankName);
-  await editBankDrawer.getByRole('button', { name: en.accounts.submit, exact: true }).click();
+  // Every action sits behind the bank's or the account's own menu.
+  const menuOf = (name: string) =>
+    page.getByRole('button', { name: en.common.actionsFor.replace('{name}', name), exact: true });
+  const choose = (label: string) =>
+    page.getByRole('menuitem', { name: label, exact: true }).click();
+
+  await menuOf(bankName).click();
+  await choose(en.accounts.edit);
+  const editBank = page.getByRole('dialog');
+  await editBank.getByLabel(en.accounts.bankNameLabel, { exact: true }).fill(renamedBankName);
+  await editBank.getByRole('button', { name: en.accounts.submit, exact: true }).click();
   await expect(alertWithText(page, en.accounts.bankSaved)).toBeVisible();
   await expect(page.getByTestId('bank-row').filter({ hasText: renamedBankName })).toBeVisible();
 
-  const accountRow = page.getByTestId('account-row').filter({ hasText: accountName });
-  await accountRow.getByRole('button', { name: en.accounts.closeAccount, exact: false }).click();
+  await menuOf(accountName).click();
+  await choose(en.accounts.closeAccount);
   await confirmDialog(page)
     .getByRole('button', { name: en.accounts.closeAccount, exact: true })
     .click();
   await expect(alertWithText(page, en.accounts.accountClosed)).toBeVisible();
 
-  // Closed stays listed.
-  await expect(accountRow).toBeVisible();
-  await expect(accountRow.getByText(en.accounts.closed)).toBeVisible();
+  // A closed account moves to the Closed section, collapsed until opened.
+  const closed = page.getByTestId('accounts-closed');
+  const closedRow = closed.getByTestId('closed-row').filter({ hasText: accountName });
+  await expect(closedRow).toBeHidden();
+  await closed.locator('summary').click();
+  await expect(closedRow).toBeVisible();
 
-  const renamedBankRow = page.getByTestId('bank-row').filter({ hasText: renamedBankName });
-  await renamedBankRow
-    .getByRole('button', { name: en.accounts.closeBank, exact: false })
-    .first()
-    .click();
+  await menuOf(renamedBankName).click();
+  await choose(en.accounts.closeBank);
   await confirmDialog(page)
     .getByRole('button', { name: en.accounts.closeBank, exact: true })
     .click();
   await expect(alertWithText(page, en.accounts.bankClosed)).toBeVisible();
-
-  // A closed bank is collapsed until its header is clicked.
-  const toggle = renamedBankRow.getByRole('button', { expanded: false });
-  await expect(accountRow).toBeHidden();
-  await toggle.click();
-  await expect(accountRow).toBeVisible();
+  await expect(page.getByTestId('bank-row')).toHaveCount(0);
+  await expect(closed.getByText(renamedBankName, { exact: true })).toBeVisible();
 });
