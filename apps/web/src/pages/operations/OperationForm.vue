@@ -2,7 +2,7 @@
 import { FIELD_LIMITS } from '@bagheera/reference-data';
 import { useField, useForm } from 'vee-validate';
 import { toTypedSchema } from '../../composables/toTypedSchema';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -81,6 +81,10 @@ const { t } = useI18n();
 const session = useSessionStore();
 
 const fields = ref<InstanceType<typeof OperationFields> | null>(null);
+// A new entry starts at the amount, the one field always typed.
+onMounted(() => {
+  if (!props.operation) fields.value?.focus();
+});
 const isDeleting = ref(false);
 
 function formValues(operation: Operation | null): TaggedOperationFormValues {

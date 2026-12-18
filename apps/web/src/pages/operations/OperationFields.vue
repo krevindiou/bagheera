@@ -48,6 +48,8 @@ const props = defineProps<{
   // Scheduler-only: text to show under the value date field (e.g. a
   // past-occurrences warning); the caller decides when it applies.
   valueDateHint?: string;
+  // Scheduler-only: a first occurrence is planned ahead, so no "Yesterday".
+  hideYesterday?: boolean;
 }>();
 
 const { locale } = useI18n();
@@ -222,7 +224,7 @@ function onThirdPartyChange() {
       <button type="button" class="date-shortcut" @click="setValueDate(0)">
         {{ $t('operations.today') }}
       </button>
-      <button type="button" class="date-shortcut" @click="setValueDate(1)">
+      <button v-if="!hideYesterday" type="button" class="date-shortcut" @click="setValueDate(1)">
         {{ $t('operations.yesterday') }}
       </button>
     </div>

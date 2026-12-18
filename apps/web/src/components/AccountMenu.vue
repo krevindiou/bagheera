@@ -65,7 +65,7 @@ async function signOut(): Promise<void> {
     <div class="account-email" :title="session.member?.email">{{ session.member?.email }}</div>
     <router-link
       :to="{ name: 'import' }"
-      class="account-settings"
+      class="account-settings menu-import"
       data-testid="menu-import"
       @click="open = false"
     >
@@ -165,9 +165,13 @@ async function signOut(): Promise<void> {
   padding: 8px 9px 4px;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-faint);
+}
+/* For phones only: from 720px the top bar shows its own Import button. */
+@media (min-width: 720px) {
+  .menu-import {
+    display: none;
+  }
 }
 .account-divider {
   height: 1px;

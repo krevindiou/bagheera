@@ -51,6 +51,7 @@ async function onSubmit(): Promise<void> {
     <SettingsSection :title="$t('settings.timeZone.label')">
       <FormField
         :label="$t('settings.timeZone.label')"
+        label-hidden
         for="profile-time-zone"
         :hint="$t('settings.timeZone.hint')"
       >
@@ -64,7 +65,11 @@ async function onSubmit(): Promise<void> {
       </FormField>
 
       <template #actions>
-        <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          :disabled="isSubmitting || timeZone === session.member?.timeZone"
+        >
           {{ $t('settings.timeZone.submit') }}
         </button>
       </template>

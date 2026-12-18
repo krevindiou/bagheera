@@ -37,7 +37,12 @@ useFocusTrap(dialog);
           <h2 :id="titleId" class="modal-title h5">{{ title ?? $t('common.confirmTitle') }}</h2>
         </div>
         <div :id="bodyId" class="modal-body">{{ body }}</div>
+        <!-- Cancel left, the action right, as in every AppDialog. -->
         <div class="modal-footer">
+          <!-- Cancel is the safe default focus target for a destructive action. -->
+          <button v-autofocus type="button" class="btn btn-outline-secondary" @click="emit('cancel')">
+            {{ $t('common.cancel') }}
+          </button>
           <button
             type="button"
             class="btn"
@@ -45,10 +50,6 @@ useFocusTrap(dialog);
             @click="emit('confirm')"
           >
             {{ confirmLabel ?? $t('common.ok') }}
-          </button>
-          <!-- Cancel is the safe default focus target for a destructive action. -->
-          <button v-autofocus type="button" class="btn btn-secondary" @click="emit('cancel')">
-            {{ $t('common.cancel') }}
           </button>
         </div>
       </div>
@@ -67,5 +68,8 @@ useFocusTrap(dialog);
 .modal-header,
 .modal-footer {
   border-color: var(--border);
+}
+.modal-footer {
+  justify-content: space-between;
 }
 </style>

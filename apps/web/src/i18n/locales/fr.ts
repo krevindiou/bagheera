@@ -247,7 +247,7 @@ export default {
       title: 'Importer un relevé',
       intro: "Chargez les opérations d'un fichier OFX exporté par votre banque.",
       accountLabel: 'Compte',
-      chooseAccount: 'Choisissez le compte où importer.',
+      chooseAccount: 'Choisir un compte…',
       notSaved: "Rien n'est enregistré avant votre confirmation.",
       steps: {
         label: "Étapes de l'import",
@@ -467,7 +467,7 @@ export default {
       anyType: 'Indifférent',
       amount: 'Montant',
       amountValue: 'Valeur du montant',
-      amountCondition2: 'Deuxième condition de montant',
+      amountCondition2: 'Et montant',
       amountValue2: 'Deuxième valeur de montant',
       dateFrom: 'Date de début',
       dateTo: 'Date de fin',

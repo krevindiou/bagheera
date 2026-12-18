@@ -227,9 +227,6 @@ const otherAccountName = computed(() => {
               {{ option.label }}
             </option>
           </select>
-          <p v-if="!accountId" class="text-muted small mt-1" data-testid="import-choose-account">
-            {{ $t('operations.import.chooseAccount') }}
-          </p>
         </div>
         <ImportDropZone
           :disabled="uploading || !accountId"

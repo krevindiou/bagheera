@@ -63,6 +63,15 @@ describe('TimeZoneForm', () => {
     expect(select(wrapper).element.value).toBe('Etc/GMT+12');
   });
 
+  it('keeps Save disabled until another zone is picked', async () => {
+    const wrapper = mountWithTimeZone('Europe/Paris');
+    const save = () => wrapper.get('button[type="submit"]');
+    expect(save().attributes('disabled')).toBeDefined();
+
+    await select(wrapper).setValue('America/New_York');
+    expect(save().attributes('disabled')).toBeUndefined();
+  });
+
   it('saves the chosen zone, updates the session and shows a success toast', async () => {
     apiClient.POST.mockResolvedValueOnce(result(200));
     const wrapper = mountWithTimeZone('Europe/Paris');

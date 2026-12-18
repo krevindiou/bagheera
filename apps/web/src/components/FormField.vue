@@ -11,7 +11,15 @@ import { onMounted, onUpdated, ref } from 'vue';
 // checkbox-list group). After each render, the element whose id is `for`
 // gets `aria-describedby` (the shown error/hint) and `aria-invalid`, so no
 // caller has to wire them; values a control sets itself are kept.
-const props = defineProps<{ label: string; for: string; error?: string; hint?: string }>();
+// `labelHidden`: the label stays for assistive tech but not on screen, where
+// a heading right above already says the same.
+const props = defineProps<{
+  label: string;
+  for: string;
+  error?: string;
+  hint?: string;
+  labelHidden?: boolean;
+}>();
 
 const root = ref<HTMLElement | null>(null);
 // Ids/attribute this component itself last wrote, per control element — so
@@ -62,7 +70,13 @@ onUpdated(syncA11y);
 
 <template>
   <div ref="root" class="mb-3">
-    <label :id="`${props.for}-label`" class="form-label" :for="props.for">{{ label }}</label>
+    <label
+      :id="`${props.for}-label`"
+      class="form-label"
+      :class="{ 'visually-hidden': labelHidden }"
+      :for="props.for"
+      >{{ label }}</label
+    >
     <slot />
     <div v-if="error" :id="`${props.for}-error`" class="invalid-feedback d-block">{{ error }}</div>
     <div v-if="hint" :id="`${props.for}-hint`" class="form-text">{{ hint }}</div>
