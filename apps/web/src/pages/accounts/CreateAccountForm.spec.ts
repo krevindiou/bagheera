@@ -1,6 +1,6 @@
 import { AMOUNT_CEILING } from '@bagheera/money';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -9,6 +9,7 @@ import type { Account, Bank } from './accounts.types';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import CreateAccountForm from './CreateAccountForm.vue';
 
@@ -239,5 +240,18 @@ describe('CreateAccountForm', () => {
 
     expect(wrapper.text()).toContain('At most 64 characters.');
     expect(apiClient.POST).not.toHaveBeenCalled();
+  });
+
+  it('opens in a dialog that asks before discarding a change', async () => {
+    const wrapper = mount(CreateAccountForm, { ...withGlobalPlugins(), props: { banks, bankId: 'b1' } });
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.get('#account-name').setValue('Savings draft');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 });

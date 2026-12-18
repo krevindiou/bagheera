@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
@@ -8,6 +8,7 @@ import type { Bank } from './accounts.types';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import BankChoiceForm from './BankChoiceForm.vue';
 
@@ -133,5 +134,18 @@ describe('BankChoiceForm', () => {
     expect(wrapper.text()).toContain('Bank name');
     expect(wrapper.text()).not.toContain('Or create a new bank');
     expect(document.activeElement).toBe(wrapper.find('#account-bank-name').element);
+  });
+
+  it('opens in a dialog that asks before discarding a change', async () => {
+    const wrapper = mount(BankChoiceForm, { ...withGlobalPlugins(), props: { banks } });
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.get('#account-bank-name').setValue('Chase draft');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
 });
