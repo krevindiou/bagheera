@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { REPORT_TYPES, type ReportType } from '@bagheera/reference-data';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -14,14 +15,13 @@ import {
   useCategoriesQuery,
   useOperationTagsQuery,
 } from '../../composables/useReferenceQueries';
-import { useSelection } from '../../composables/useSelection';
 import { useToast } from '../../composables/useToast';
-import BatchActions from './batch.vue';
 import ReportChart from './ReportChart.vue';
 import ReportForm from './ReportForm.vue';
 import type { Report, ReportChartData } from './reports.types';
-import IconButton from '../../components/IconButton.vue';
+import EmptyState from '../../components/EmptyState.vue';
 import ListState from '../../components/ListState.vue';
+import { reportFigures } from './reportFigures';
 import AppIcon from '../../components/AppIcon.vue';
 import MenuPopover from '../../components/MenuPopover.vue';
 
@@ -53,19 +53,18 @@ const createType = ref<ReportType>('sum');
 const createMenuOpen = ref(false);
 const createTrigger = useTemplateRef<HTMLButtonElement>('createTrigger');
 const editingReport = ref<Report | null>(null);
-const viewingReportId = ref<string | null>(null);
-const { selectedIds, selectedIdList, toggleSelected, toggleAll, allSelectState } = useSelection();
-
+// The report shown sits in the address (`?report=`), so it can be linked
+// to; none or an unknown one shows the first.
+const route = useRoute();
+const router = useRouter();
 const viewingReport = computed(
-  () => reports.value.find((r) => r.id === viewingReportId.value) ?? null,
+  () => reports.value.find((r) => r.id === route.query.report) ?? reports.value[0] ?? null,
 );
+const viewingReportId = computed(() => viewingReport.value?.id ?? null);
 
-watch(
-  () => reportsQuery.data.value,
-  () => {
-    selectedIds.value = new Set();
-  },
-);
+function show(reportId: string | undefined) {
+  void router.replace({ query: { ...route.query, report: reportId } });
+}
 
 function startCreate(type: ReportType) {
   createMenuOpen.value = false;
@@ -82,14 +81,11 @@ function startEdit(report: Report) {
   showForm.value = true;
 }
 
-async function onSaved() {
+// The saved report is shown: its chart is the preview of the settings.
+async function onSaved(reportId: string) {
   showForm.value = false;
   editingReport.value = null;
-  await reloadReports();
-}
-
-async function onBatchDeleted() {
-  viewingReportId.value = null;
+  show(reportId);
   await reloadReports();
 }
 
@@ -107,7 +103,7 @@ async function deleteReport(report: Report) {
     toast(errorMessage(error) ?? t('reports.genericError'), 'error');
     return;
   }
-  if (viewingReportId.value === report.id) viewingReportId.value = null;
+  if (route.query.report === report.id) show(undefined);
   toast(t('reports.deleted'), 'success');
   await reloadReports();
 }
@@ -117,7 +113,7 @@ const seriesQuery = useQuery({
   queryFn: async () =>
     unwrap(
       await apiClient.GET('/reports/{id}/series', {
-        params: { path: { id: viewingReportId.value! } },
+        params: { path: { id: viewingReportId.value } },
       }),
     ),
   enabled: computed(
@@ -132,7 +128,7 @@ const distributionQuery = useQuery({
   queryFn: async () =>
     unwrap(
       await apiClient.GET('/reports/{id}/distribution', {
-        params: { path: { id: viewingReportId.value! } },
+        params: { path: { id: viewingReportId.value } },
       }),
     ),
   enabled: computed(
@@ -154,23 +150,18 @@ const viewedChartError = computed(
   () => seriesQuery.isError.value || distributionQuery.isError.value,
 );
 
-function toggleView(report: Report) {
-  viewingReportId.value = viewingReportId.value === report.id ? null : report.id;
-}
-
-function selectRowLabel(report: Report): string {
-  return t('common.selectRow', { name: report.title });
-}
-
-// Names each row action button for its own report, so a screen reader
-// doesn't hear a run of identical "Edit"/"Delete" buttons.
-function reportActionLabel(action: string, report: Report): string {
-  return t('common.actionOn', { action, name: report.title });
-}
-
-// Every row has a checkbox, so the header one covers all of them.
-const selectableIds = computed(() => reports.value.map((r) => r.id));
-const headerSelectState = computed(() => allSelectState(selectableIds.value));
+const figureGroups = computed(() =>
+  viewingReport.value && viewedChart.value
+    ? reportFigures(
+        {
+          kind: viewingReport.value.type,
+          periodGrouping: viewingReport.value.periodGrouping,
+          data: viewedChart.value,
+        },
+        t,
+      )
+    : [],
+);
 </script>
 
 <template>
@@ -212,108 +203,95 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
     <ListState
       :error="reportsError"
       :loading="reportsPending"
-      :empty="reports.length === 0"
-      :empty-text="$t('reports.empty')"
+      :empty="false"
+      empty-text=""
       error-testid="reports-error"
     >
-      <BatchActions :selected-ids="selectedIdList" @done="onBatchDeleted" />
+      <EmptyState
+        v-if="reports.length === 0"
+        icon="trendUp"
+        :title="$t('reports.empty')"
+        :text="$t('reports.emptyText')"
+        data-testid="reports-empty"
+      />
+      <div v-else class="reports-layout">
+        <nav class="report-list" :aria-label="$t('reports.title')">
+          <button
+            v-for="item in reports"
+            :key="item.id"
+            type="button"
+            class="report-item"
+            :aria-current="item.id === viewingReportId ? 'true' : undefined"
+            data-testid="report-item"
+            @click="show(item.id)"
+          >
+            <span class="report-item-title">{{ item.title }}</span>
+            <span class="report-item-meta">
+              {{ $t(`reports.${item.type}`) }}
+              <span v-if="item.homepage" class="pill pill-accent">{{ $t('reports.onHome') }}</span>
+            </span>
+          </button>
+        </nav>
 
-      <div class="table-responsive">
-        <table class="table" data-testid="reports-table">
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  :aria-label="$t('common.selectAllOnPage')"
-                  :checked="headerSelectState.checked"
-                  :indeterminate="headerSelectState.indeterminate"
-                  :disabled="selectableIds.length === 0"
-                  @change="toggleAll(selectableIds)"
-                />
-              </th>
-              <th>{{ $t('reports.type') }}</th>
-              <th>{{ $t('reports.reportTitle') }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="report in reports" :key="report.id">
-              <tr
-                :class="{ 'table-active': selectedIds.has(report.id) }"
-                style="cursor: pointer"
-                data-testid="report-row"
-                @click="toggleView(report)"
+        <section
+          v-if="viewingReport"
+          class="report-detail"
+          aria-labelledby="report-detail-title"
+          data-testid="report-detail"
+        >
+          <div class="report-detail-head">
+            <div>
+              <h2 id="report-detail-title" class="report-detail-title">
+                {{ viewingReport.title }}
+              </h2>
+              <p class="report-detail-question">
+                {{ $t(`reports.typeHint.${viewingReport.type}`) }}
+              </p>
+            </div>
+            <div class="report-detail-actions">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                data-testid="report-edit"
+                @click="startEdit(viewingReport)"
               >
-                <td @click.stop>
-                  <input
-                    type="checkbox"
-                    data-testid="report-checkbox"
-                    :aria-label="selectRowLabel(report)"
-                    :checked="selectedIds.has(report.id)"
-                    @change="toggleSelected(report.id)"
-                  />
-                </td>
-                <td>
-                  {{ $t(`reports.${report.type}`) }}
-                </td>
-                <td>
-                  {{ report.title }}
-                  <span v-if="report.homepage" class="pill pill-accent ms-2">{{
-                    $t('reports.homepage')
-                  }}</span>
-                </td>
-                <td @click.stop>
-                  <div class="d-flex justify-content-end gap-2">
-                    <IconButton
-                      :icon="viewingReportId === report.id ? 'hide' : 'view'"
-                      :label="
-                        viewingReportId === report.id
-                          ? $t('reports.hideChart')
-                          : $t('reports.viewChart')
-                      "
-                      :aria-label="
-                        reportActionLabel(
-                          viewingReportId === report.id
-                            ? $t('reports.hideChart')
-                            : $t('reports.viewChart'),
-                          report,
-                        )
-                      "
-                      @click="toggleView(report)"
-                    />
-                    <IconButton
-                      icon="edit"
-                      :label="$t('operations.edit')"
-                      :aria-label="reportActionLabel($t('operations.edit'), report)"
-                      @click="startEdit(report)"
-                    />
-                    <IconButton
-                      icon="trash"
-                      danger
-                      :label="$t('accounts.delete')"
-                      :aria-label="reportActionLabel($t('accounts.delete'), report)"
-                      @click="deleteReport(report)"
-                    />
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="viewingReportId === report.id">
-                <td colspan="4">
-                  <ReportChart
-                    :report="viewedChart"
-                    :error="viewedChartError"
-                    :period-grouping="report.periodGrouping"
-                    :title="viewingReport?.title"
-                  />
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+                <AppIcon name="edit" :size="16" />
+                {{ $t('operations.edit') }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-testid="report-delete"
+                @click="deleteReport(viewingReport)"
+              >
+                {{ $t('common.delete') }}
+              </button>
+            </div>
+          </div>
+
+          <div v-for="group in figureGroups" :key="group.currency" class="report-figures">
+            <dl class="report-figures-list">
+              <div
+                v-for="figure in group.figures"
+                :key="figure.key"
+                class="report-figure"
+                data-testid="report-figure"
+              >
+                <dt>{{ figure.label }}</dt>
+                <dd>{{ figure.value }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <ReportChart
+            :report="viewedChart"
+            :error="viewedChartError"
+            :period-grouping="viewingReport.periodGrouping"
+            :title="viewingReport.title"
+          />
+        </section>
       </div>
     </ListState>
-
     <ReportForm
       v-if="showForm"
       :accounts="accounts"
@@ -329,6 +307,103 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
 </template>
 
 <style scoped>
+.reports-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+@media (min-width: 960px) {
+  .reports-layout {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.report-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.report-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.report-item:hover {
+  background: var(--surface-sunk);
+}
+.report-item[aria-current='true'] {
+  background: var(--accent-soft);
+}
+.report-item-title {
+  font-weight: 600;
+}
+.report-item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.report-detail {
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.report-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.report-detail-title {
+  margin: 0;
+  font-size: 20px;
+}
+.report-detail-question {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+.report-detail-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.report-figures-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+.report-figure {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.report-figure dt {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.report-figure dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .new-report-menu {
   position: relative;
 }

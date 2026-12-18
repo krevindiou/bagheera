@@ -520,6 +520,8 @@ export default {
   },
   reports: {
     title: 'Rapports',
+    onHome: 'Sur l’accueil',
+    emptyText: 'Un rapport répond à une question sur vos opérations. Créez-en un avec Nouveau rapport.',
     figures: {
       expenses: 'Dépenses',
       income: 'Revenus',

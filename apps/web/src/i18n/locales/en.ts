@@ -506,6 +506,8 @@ export default {
   },
   reports: {
     title: 'Reports',
+    onHome: 'On Home',
+    emptyText: 'A report answers one question about your operations. Create one with New report.',
     figures: {
       expenses: 'Expenses',
       income: 'Income',
