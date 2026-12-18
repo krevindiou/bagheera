@@ -52,7 +52,7 @@ onMounted(async () => {
 
 <template>
   <AuthLayout>
-    <h1>{{ $t('auth.confirmEmailChange.title') }}</h1>
+    <h2 class="auth-title">{{ $t('auth.confirmEmailChange.title') }}</h2>
 
     <p v-if="pending" class="text-muted mb-0">{{ $t('auth.confirmEmailChange.pending') }}</p>
   </AuthLayout>
