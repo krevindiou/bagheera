@@ -211,8 +211,8 @@ export default {
     import: {
       title: 'Import operations',
       intro: 'Load the operations of an OFX file exported from your bank.',
-    accountLabel: 'Account',
-    chooseAccount: 'Choose the account to import into.',
+      accountLabel: 'Account',
+      chooseAccount: 'Choose the account to import into.',
       notSaved: 'Nothing is saved until you confirm.',
       steps: { label: 'Import steps', file: 'File', review: 'Review', confirm: 'Confirm' },
       next: 'Continue',
@@ -224,7 +224,8 @@ export default {
         method: 'Payment method for the selection',
         categoryPlaceholder: 'Category…',
         methodPlaceholder: 'Payment method…',
-        status: 'Applied to {applied} row; {skipped} of the other type skipped. | Applied to {applied} rows; {skipped} of the other type skipped.',
+        status:
+          'Applied to {applied} row; {skipped} of the other type skipped. | Applied to {applied} rows; {skipped} of the other type skipped.',
         statusAll: 'Applied to {applied} row. | Applied to {applied} rows.',
         selectAll: 'Select the rows on this page',
       },

@@ -216,10 +216,15 @@ export default {
     import: {
       title: 'Importer des opérations',
       intro: "Chargez les opérations d'un fichier OFX exporté par votre banque.",
-    accountLabel: 'Compte',
-    chooseAccount: 'Choisissez le compte où importer.',
+      accountLabel: 'Compte',
+      chooseAccount: 'Choisissez le compte où importer.',
       notSaved: "Rien n'est enregistré avant votre confirmation.",
-      steps: { label: "Étapes de l'import", file: 'Fichier', review: 'Vérifier', confirm: 'Confirmer' },
+      steps: {
+        label: "Étapes de l'import",
+        file: 'Fichier',
+        review: 'Vérifier',
+        confirm: 'Confirmer',
+      },
       next: 'Continuer',
       back: 'Retour',
       batch: {
@@ -229,7 +234,8 @@ export default {
         method: 'Moyen de paiement pour la sélection',
         categoryPlaceholder: 'Catégorie…',
         methodPlaceholder: 'Moyen de paiement…',
-        status: "Appliqué à {applied} ligne ; d'un autre type, ignorées : {skipped}. | Appliqué à {applied} lignes ; d'un autre type, ignorées : {skipped}.",
+        status:
+          "Appliqué à {applied} ligne ; d'un autre type, ignorées : {skipped}. | Appliqué à {applied} lignes ; d'un autre type, ignorées : {skipped}.",
         statusAll: 'Appliqué à {applied} ligne. | Appliqué à {applied} lignes.',
         selectAll: 'Sélectionner les lignes de cette page',
       },

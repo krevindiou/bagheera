@@ -167,9 +167,7 @@ const otherAccountName = computed(() => {
     </div>
 
     <router-link
-      :to="
-        accountId ? { name: 'operations', params: { accountId } } : { name: 'operations-home' }
-      "
+      :to="accountId ? { name: 'operations', params: { accountId } } : { name: 'operations-home' }"
       class="back-link"
     >
       <AppIcon name="arrowLeft" :size="12" />
@@ -242,7 +240,9 @@ const otherAccountName = computed(() => {
           <ul>
             <li>{{ $t('operations.import.summary.into', { account: accountName }) }}</li>
             <li v-if="toImportCount > 0">
-              {{ $t('operations.import.summary.toImport', { count: toImportCount }, toImportCount) }}
+              {{
+                $t('operations.import.summary.toImport', { count: toImportCount }, toImportCount)
+              }}
             </li>
             <li v-if="reconcileCount > 0">
               {{
@@ -297,8 +297,6 @@ const otherAccountName = computed(() => {
               }}
             </p>
           </div>
-
-
 
           <div
             class="d-flex flex-wrap gap-2 mb-3"
@@ -374,7 +372,13 @@ const otherAccountName = computed(() => {
                 data-testid="import-batch"
               >
                 <span class="import-batch-count">
-                  {{ $t('operations.import.batch.selected', { count: selectedIds.size }, selectedIds.size) }}
+                  {{
+                    $t(
+                      'operations.import.batch.selected',
+                      { count: selectedIds.size },
+                      selectedIds.size,
+                    )
+                  }}
                 </span>
                 <CategorySelect
                   id="import-batch-category"
@@ -400,7 +404,11 @@ const otherAccountName = computed(() => {
                     </option>
                   </optgroup>
                   <optgroup v-if="selectedTypes.has('credit')" :label="$t('operations.income')">
-                    <option v-for="m in choices.plainMethods.value.credit" :key="m.id" :value="m.id">
+                    <option
+                      v-for="m in choices.plainMethods.value.credit"
+                      :key="m.id"
+                      :value="m.id"
+                    >
                       {{ choices.methodName(m.id) }}
                     </option>
                   </optgroup>
