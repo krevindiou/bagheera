@@ -51,10 +51,11 @@ useDismissable(open, root);
   right: 0;
   min-width: 132px;
 }
-/* As wide as its trigger, so it stays on screen wherever the header wraps. */
+/* Hangs from its trigger's right edge, wide enough for each type's question,
+   never past a phone's screen. */
 .new-report-list {
   top: calc(100% + 6px);
-  left: 0;
   right: 0;
+  width: min(22rem, calc(100vw - 2 * var(--space-4)));
 }
 </style>
