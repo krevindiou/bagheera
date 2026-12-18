@@ -139,7 +139,8 @@ function createTestRouter(): Router {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/accounts/:accountId/import', name: 'operations-import', component: stub },
+      { path: '/import/:accountId?', name: 'import', component: stub },
+      { path: '/operations', name: 'operations-home', component: stub },
       { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/settings/label-corrections', name: 'settings-label-corrections', component: stub },
     ],
@@ -201,7 +202,7 @@ async function chooseFile(page: VueWrapper, file = new File(['<OFX>'], 'bank.ofx
 describe('ImportPage', () => {
   beforeEach(async () => {
     router = createTestRouter();
-    await router.push({ name: 'operations-import', params: { accountId: ACCOUNT_ID } });
+    await router.push({ name: 'import', params: { accountId: ACCOUNT_ID } });
     for (const method of [apiClient.GET, apiClient.POST, apiClient.DELETE]) method.mockReset();
     apiClient.DELETE.mockResolvedValue(ok(undefined));
     mockApi();
@@ -211,6 +212,43 @@ describe('ImportPage', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
+  });
+
+  describe('the account', () => {
+    const savings: Account = { ...account, id: 'a-savings', name: 'Savings' };
+    const closed: Account = { ...account, id: 'a-closed', name: 'Old', closed: true };
+
+    it('offers the accounts an import can go to, the one on screen chosen', async () => {
+      mockApi([account, savings, closed]);
+      await mountPage();
+      const select = wrapper!.get('#import-account');
+      expect(select.findAll('option').map((o) => o.attributes('value'))).toEqual([
+        '',
+        ACCOUNT_ID,
+        'a-savings',
+      ]);
+      expect((select.element as HTMLSelectElement).value).toBe(ACCOUNT_ID);
+
+      await select.setValue('a-savings');
+      await flushPromises();
+      expect(router.currentRoute.value.params.accountId).toBe('a-savings');
+    });
+
+    it('asks for an account first when opened from elsewhere', async () => {
+      await router.push({ name: 'import' });
+      await mountPage();
+      expect((wrapper!.get('#import-account').element as HTMLSelectElement).value).toBe('');
+      expect(wrapper!.get('[data-testid="import-choose-account"]').text()).toContain(
+        'Choose the account',
+      );
+      expect(wrapper!.get('[data-testid="import-file"]').attributes('disabled')).toBeDefined();
+    });
+
+    it('keeps the account once a file is in, until it is cancelled', async () => {
+      await mountPage();
+      await chooseFile(wrapper!);
+      expect(wrapper!.get('#import-account').attributes('disabled')).toBeDefined();
+    });
   });
 
   it('introduces the import until a file is read, then keeps the reassurance next to the confirmation', async () => {
@@ -542,7 +580,7 @@ describe('ImportPage', () => {
       await flushPromises();
 
       expect(queuedToastText()).toContain('Your operations changed since this preview was shown');
-      expect(router.currentRoute.value.name).toBe('operations-import');
+      expect(router.currentRoute.value.name).toBe('import');
       await wrapper.find('[data-testid="import-confirm"]').trigger('click');
       await flushPromises();
       const sent = apiClient.POST.mock.calls
@@ -567,7 +605,7 @@ describe('ImportPage', () => {
       await flushPromises();
 
       expect(queuedToastText()).toContain('This account is not active.');
-      expect(router.currentRoute.value.name).toBe('operations-import');
+      expect(router.currentRoute.value.name).toBe('import');
     });
   });
 

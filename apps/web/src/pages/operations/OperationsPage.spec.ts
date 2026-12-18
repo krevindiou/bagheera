@@ -44,7 +44,7 @@ function createTestRouter(): Router {
     routes: [
       { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/accounts/:accountId/schedulers', name: 'schedulers', component: stub },
-      { path: '/accounts/:accountId/import', name: 'operations-import', component: stub },
+      { path: '/import/:accountId?', name: 'import', component: stub },
       { path: '/accounts', name: 'accounts', component: stub },
     ],
   });

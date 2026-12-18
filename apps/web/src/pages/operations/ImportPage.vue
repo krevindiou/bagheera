@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import BottomBar from '../../components/BottomBar.vue';
 import PagerNav from '../../components/PagerNav.vue';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
-import { accountLabel } from '../../domain/accounts';
+import { accountLabel, fullyActiveAccounts } from '../../domain/accounts';
 import ImportDropZone from './ImportDropZone.vue';
 import ImportPreviewRow from './ImportPreviewRow.vue';
 import ImportAccountBalances from './ImportAccountBalances.vue';
@@ -22,7 +22,9 @@ import { useImportSession } from './useImportSession';
 const route = useRoute();
 const { t } = useI18n();
 
-const accountId = computed(() => route.params.accountId as string);
+const router = useRouter();
+// Empty until the member chooses the account, when opened from elsewhere.
+const accountId = computed(() => (route.params.accountId as string | undefined) ?? '');
 const { account, bank, isFullyActive, currency } = useAccountContext(accountId);
 const { accounts } = useAccountsQuery();
 const { banks } = useBanksQuery();
@@ -69,6 +71,18 @@ function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boole
   editingLine.value = null;
 }
 
+// The accounts an import can go to; once a file is in, it stays on its
+// account until cancelled.
+const accountOptions = computed(() =>
+  fullyActiveAccounts(accounts.value, banks.value).map((a) => ({
+    id: a.id,
+    label: accountLabel(a, banks.value),
+  })),
+);
+function chooseAccount(id: string) {
+  void router.replace({ name: 'import', params: id ? { accountId: id } : {} });
+}
+
 const otherAccountName = computed(() => {
   const id = preview.value?.statement.otherAccountId;
   const other = id ? accounts.value.find((a) => a.id === id) : undefined;
@@ -82,7 +96,12 @@ const otherAccountName = computed(() => {
       {{ announcement }}
     </div>
 
-    <router-link :to="{ name: 'operations', params: { accountId } }" class="back-link">
+    <router-link
+      :to="
+        accountId ? { name: 'operations', params: { accountId } } : { name: 'operations-home' }
+      "
+      class="back-link"
+    >
       <AppIcon name="arrowLeft" :size="12" />
       {{ $t('operations.title') }}
     </router-link>
@@ -108,7 +127,31 @@ const otherAccountName = computed(() => {
 
     <template v-else>
       <section class="mb-4">
-        <ImportDropZone :disabled="uploading" :file-name="fileName" @file="uploadFile" />
+        <div class="import-account mb-3">
+          <label for="import-account" class="form-label">
+            {{ $t('operations.import.accountLabel') }}
+          </label>
+          <select
+            id="import-account"
+            class="form-select"
+            :value="accountOptions.some((a) => a.id === accountId) ? accountId : ''"
+            :disabled="!!upload || uploading"
+            @change="chooseAccount(($event.target as HTMLSelectElement).value)"
+          >
+            <option value="" disabled>{{ $t('operations.import.chooseAccount') }}</option>
+            <option v-for="option in accountOptions" :key="option.id" :value="option.id">
+              {{ option.label }}
+            </option>
+          </select>
+          <p v-if="!accountId" class="text-muted small mt-1" data-testid="import-choose-account">
+            {{ $t('operations.import.chooseAccount') }}
+          </p>
+        </div>
+        <ImportDropZone
+          :disabled="uploading || !accountId"
+          :file-name="fileName"
+          @file="uploadFile"
+        />
         <p v-if="uploading" role="status" class="text-muted mt-2">
           {{ $t('operations.import.uploading') }}
         </p>
@@ -292,6 +335,10 @@ const otherAccountName = computed(() => {
 /* The bar is fixed, so keep the end of the page clear of it. */
 .import-page {
   padding-bottom: var(--bottom-bar-height, 0px);
+}
+
+.import-account {
+  max-width: 420px;
 }
 
 .import-busy {

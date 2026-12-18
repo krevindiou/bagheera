@@ -98,6 +98,7 @@ export default {
     label: 'Main navigation',
     home: 'Home',
     newOperation: 'New operation',
+    importStatement: 'Import a statement',
     operations: 'Operations',
     accounts: 'Accounts',
     reports: 'Reports',
@@ -210,6 +211,8 @@ export default {
     import: {
       title: 'Import operations',
       intro: 'Load the operations of an OFX file exported from your bank.',
+    accountLabel: 'Account',
+    chooseAccount: 'Choose the account to import into.',
       notSaved: 'Nothing is saved until you confirm.',
       file: 'Bank file (OFX)',
       fileHint: 'Up to {size} MB and {rows} rows, one account at a time.',

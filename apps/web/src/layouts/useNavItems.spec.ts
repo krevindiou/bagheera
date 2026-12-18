@@ -10,7 +10,7 @@ const ROUTE_NAMES = [
   'accounts',
   'operations-home',
   'operations',
-  'operations-import',
+  'import',
   'schedulers',
   'reports',
   'settings-profile',
@@ -48,7 +48,7 @@ describe('useNavItems', () => {
   });
 
   it("lights Operations on an account's operations, import and schedulers", async () => {
-    for (const name of ['operations-home', 'operations', 'operations-import', 'schedulers']) {
+    for (const name of ['operations-home', 'operations', 'import', 'schedulers']) {
       expect(activeKeys(await itemsOn(name))).toEqual(['operations']);
     }
   });

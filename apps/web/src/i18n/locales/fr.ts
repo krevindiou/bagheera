@@ -101,6 +101,7 @@ export default {
     label: 'Navigation principale',
     home: 'Accueil',
     newOperation: 'Nouvelle opération',
+    importStatement: 'Importer un relevé',
     operations: 'Opérations',
     accounts: 'Comptes',
     reports: 'Rapports',
@@ -215,6 +216,8 @@ export default {
     import: {
       title: 'Importer des opérations',
       intro: "Chargez les opérations d'un fichier OFX exporté par votre banque.",
+    accountLabel: 'Compte',
+    chooseAccount: 'Choisissez le compte où importer.',
       notSaved: "Rien n'est enregistré avant votre confirmation.",
       file: 'Fichier bancaire (OFX)',
       fileHint: "Jusqu'à {size} Mo et {rows} lignes, un compte à la fois.",

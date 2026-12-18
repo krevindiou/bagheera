@@ -63,6 +63,14 @@ async function signOut(): Promise<void> {
 
     <div class="account-email" :title="session.member?.email">{{ session.member?.email }}</div>
     <router-link
+      :to="{ name: 'import' }"
+      class="account-settings"
+      data-testid="menu-import"
+      @click="open = false"
+    >
+      {{ t('nav.importStatement') }}
+    </router-link>
+    <router-link
       :to="{ name: 'accounts' }"
       class="account-settings"
       data-testid="menu-accounts"

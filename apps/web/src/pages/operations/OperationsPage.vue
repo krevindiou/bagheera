@@ -221,7 +221,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       <div class="d-flex flex-wrap gap-2">
         <router-link
           v-if="isFullyActive"
-          :to="{ name: 'operations-import', params: { accountId } }"
+          :to="{ name: 'import', params: { accountId } }"
           class="btn btn-outline-secondary"
           data-testid="import-link"
         >

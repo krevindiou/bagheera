@@ -84,10 +84,16 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, titleKey: 'operations.title' },
       },
       {
-        path: 'accounts/:accountId/import',
-        name: 'operations-import',
+        // From anywhere; an account's own page passes the account.
+        path: 'import/:accountId?',
+        name: 'import',
         component: () => import('../pages/operations/ImportPage.vue'),
         meta: { requiresAuth: true, titleKey: 'operations.import.title' },
+      },
+      {
+        // The address the import had before it became a global action.
+        path: 'accounts/:accountId/import',
+        redirect: (to) => ({ name: 'import', params: to.params }),
       },
       {
         path: 'accounts/:accountId/schedulers',
