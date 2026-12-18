@@ -1627,8 +1627,10 @@ describe('ImportPage', () => {
         await wrapper.get('#import-batch-category').setValue('cat-gift');
         // Choosing alone changes nothing: keyboard arrows go through options.
         expect(
-          (rowOf(wrapper, 1).get('[data-testid="import-row-category"]').element as HTMLSelectElement)
-            .value,
+          (
+            rowOf(wrapper, 1).get('[data-testid="import-row-category"]')
+              .element as HTMLSelectElement
+          ).value,
         ).toBe('cat-food');
         await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
         await flushPromises();
