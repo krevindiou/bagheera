@@ -85,8 +85,8 @@ test.describe('theme', () => {
 
     await page.getByRole('button', { name: en.home.accountMenu }).click();
     await page
-      .getByRole('listbox', { name: en.theme.label })
-      .getByRole('option', { name: en.theme.light })
+      .getByRole('group', { name: en.theme.label })
+      .getByRole('button', { name: en.theme.light })
       .click();
     await expect(html).toHaveAttribute('data-theme', 'light');
 

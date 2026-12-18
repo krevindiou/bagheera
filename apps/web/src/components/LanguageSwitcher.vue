@@ -39,7 +39,7 @@ async function pick(locale: Locale): Promise<void> {
 
 <style scoped>
 /* A themed replacement for a native <select>: a compact trigger (current
-   locale code) that opens a small listbox of full locale names — styled
+   locale code) that opens a small list of full locale names — styled
    like the rest of the shell instead of OS chrome. */
 .lang-picker {
   position: relative;

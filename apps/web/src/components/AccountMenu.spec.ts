@@ -114,11 +114,10 @@ describe('AccountMenu', () => {
     ).toEqual(['English', 'Français']);
     expect(wrapper.get('.account-logout').text()).toContain('Logout');
 
-    // The language options sit in a labelled listbox, so `role="option"`
-    // has the parent ARIA requires.
-    const listbox = wrapper.get('[role="listbox"][aria-label="Language"]');
-    expect(listbox.attributes('aria-label')).toBe('Language');
-    expect(listbox.findAll('[role="option"]')).toHaveLength(2);
+    // The language choices: a labelled group of toggle buttons (Tab moves
+    // between them; no arrow keys are promised).
+    const languages = wrapper.get('[role="group"][aria-label="Language"]');
+    expect(languages.findAll('button[aria-pressed]')).toHaveLength(2);
 
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('false');
@@ -131,10 +130,10 @@ describe('AccountMenu', () => {
     useTheme().setPreference('system');
     await wrapper.get('.account-trigger').trigger('click');
 
-    const themes = wrapper.get('[role="listbox"][aria-label="Theme"]');
-    const options = themes.findAll('[role="option"]');
+    const themes = wrapper.get('[role="group"][aria-label="Theme"]');
+    const options = themes.findAll('button');
     expect(options.map((option) => option.text().trim())).toEqual(['Light', 'Dark', 'System']);
-    expect(options[2].attributes('aria-selected')).toBe('true');
+    expect(options[2].attributes('aria-pressed')).toBe('true');
 
     await options[1].trigger('click');
     expect(document.documentElement.dataset.theme).toBe('dark');
