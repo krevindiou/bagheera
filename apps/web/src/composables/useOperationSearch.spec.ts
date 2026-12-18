@@ -208,6 +208,9 @@ describe('useOperationSearch', () => {
     apiClient.POST.mockImplementationOnce(() => new Promise((resolve) => (land = resolve)));
     const { search, accountId, queryClient } = await run();
     await flushPromises();
+    // Read at the write: with gcTime 0, an entry nobody observes may be
+    // collected before the test reads the cache.
+    const setData = vi.spyOn(queryClient, 'setQueryData');
 
     search.run({ thirdParty: 'Landlord' });
     await flushPromises();
@@ -224,10 +227,10 @@ describe('useOperationSearch', () => {
     expect(search.appliedCriteria.value).toBeUndefined();
     expect(search.list.value.total).toBe(0);
     // Cached where it belongs: the first account's first page.
-    expect(queryClient.getQueryData(queryKeys.operations.page('acc-1', 1, 20))).toMatchObject({
-      total: 7,
-      active: true,
-    });
+    expect(setData).toHaveBeenCalledWith(
+      queryKeys.operations.page('acc-1', 1, 20),
+      expect.objectContaining({ total: 7, active: true }),
+    );
   });
 
   it('shows the criteria being searched while the search runs, and none while clearing', async () => {

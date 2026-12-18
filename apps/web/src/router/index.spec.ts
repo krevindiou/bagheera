@@ -42,6 +42,13 @@ describe('router auth guard', () => {
     await resetToSignIn();
   });
 
+  it("sends an account's old import address to the import flow, the account chosen", async () => {
+    apiClient.GET.mockResolvedValue(signedOut());
+    await router.push('/en/accounts/a1/import');
+    expect(router.currentRoute.value.query.redirect).toBe('/en/import/a1');
+    expect(router.resolve('/en/import').name).toBe('import');
+  });
+
   it('lets navigation through to a route open to everyone, without touching the session', async () => {
     await router.push({ name: 'activate' });
     expect(router.currentRoute.value.name).toBe('activate');

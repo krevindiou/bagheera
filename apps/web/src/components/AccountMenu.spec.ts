@@ -74,6 +74,16 @@ describe('AccountMenu', () => {
     expect(wrapper.find('.account-panel').exists()).toBe(false);
   });
 
+  it('offers "Import a statement", for phones where the top bar has no room', async () => {
+    const wrapper = mount(AccountMenu, withGlobalPlugins());
+    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    await wrapper.get('.account-trigger').trigger('click');
+
+    const link = wrapper.get('[data-testid="menu-import"]');
+    expect(link.text()).toContain('Import a statement');
+    expect(link.attributes('href')).toBe('/en/import');
+  });
+
   it('links to Accounts, where banks and accounts are managed', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });

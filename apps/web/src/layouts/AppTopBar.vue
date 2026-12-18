@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import AccountMenu from '../components/AccountMenu.vue';
 import AppIcon from '../components/AppIcon.vue';
 import { useCurrentPageTitle } from '../composables/useDocumentTitle';
@@ -12,6 +14,12 @@ const { t } = useI18n();
 const items = useNavItems();
 const title = useCurrentPageTitle();
 const { open: newOperationOpen, activeAccounts } = useNewOperation();
+// From an account's pages, the import starts on that account.
+const route = useRoute();
+const importTo = computed(() => {
+  const accountId = route.params.accountId;
+  return { name: 'import', params: typeof accountId === 'string' ? { accountId } : {} };
+});
 </script>
 
 <template>
@@ -48,6 +56,16 @@ const { open: newOperationOpen, activeAccounts } = useNewOperation();
       <!-- The page's own h1 names it for assistive tech; this repeats it for
            the eye on a phone. -->
       <span class="top-bar-title" aria-hidden="true">{{ title }}</span>
+
+      <router-link
+        v-if="activeAccounts.length > 0"
+        :to="importTo"
+        class="btn btn-outline-secondary import-statement"
+        data-testid="import-statement"
+      >
+        <AppIcon name="import" :size="18" />
+        {{ t('nav.importStatement') }}
+      </router-link>
 
       <button
         v-if="activeAccounts.length > 0"
@@ -120,6 +138,14 @@ const { open: newOperationOpen, activeAccounts } = useNewOperation();
 .top-bar-title {
   display: none;
 }
+.import-statement {
+  margin-left: auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
 .top-bar-account {
   margin-left: auto;
   position: relative;
@@ -131,7 +157,8 @@ const { open: newOperationOpen, activeAccounts } = useNewOperation();
     gap: var(--space-3);
   }
   .brand-name,
-  .top-nav {
+  .top-nav,
+  .import-statement {
     display: none;
   }
   .top-bar-title {
@@ -153,6 +180,11 @@ const { open: newOperationOpen, activeAccounts } = useNewOperation();
   min-height: 40px;
   margin-left: auto;
   white-space: nowrap;
+}
+@media (min-width: 720px) {
+  .import-statement + .new-operation {
+    margin-left: 0;
+  }
 }
 .new-operation + .top-bar-account {
   margin-left: 0;

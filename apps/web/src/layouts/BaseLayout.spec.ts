@@ -27,6 +27,7 @@ function createTestRouter(): Router {
       { path: '/operations', name: 'operations-home', component: stub },
       { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/accounts/:accountId/schedulers', name: 'schedulers', component: stub },
+      { path: '/import/:accountId?', name: 'import', component: stub },
       { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
       {
         path: '/settings/profile',
@@ -105,6 +106,19 @@ describe('BaseLayout', () => {
     await tab.trigger('click');
     expect(newOperationOpen.value).toBe(true);
     newOperationOpen.value = false;
+  });
+
+  it('offers "Import a statement" in the top bar, for the account on screen', async () => {
+    mockAccounts(false);
+    wrapper = await mountSignedIn();
+    await flushPromises();
+    expect(wrapper.get('[data-testid="import-statement"]').attributes('href')).toBe('/import');
+
+    await router.push({ name: 'operations', params: { accountId: 'a1' } });
+    await flushPromises();
+    const link = wrapper.get('[data-testid="import-statement"]');
+    expect(link.text()).toContain('Import a statement');
+    expect(link.attributes('href')).toBe('/import/a1');
   });
 
   it('hides "New operation" without an active account', async () => {

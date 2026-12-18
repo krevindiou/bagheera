@@ -13,7 +13,7 @@ export interface NavItem {
 
 // An account's operations, import and schedulers light up Operations.
 // Accounts and Settings live in the avatar menu.
-const OPERATION_ROUTES = ['operations-home', 'operations', 'operations-import', 'schedulers'];
+const OPERATION_ROUTES = ['operations-home', 'operations', 'import', 'schedulers'];
 
 /** The destinations shared by the top bar and the phone tab bar. */
 export function useNavItems(): ComputedRef<NavItem[]> {
