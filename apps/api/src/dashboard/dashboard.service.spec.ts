@@ -140,6 +140,21 @@ describe('DashboardService.getDashboard', () => {
     );
   });
 
+  it('keeps a homepage report with no data, for the web to show as empty', async () => {
+    const service = new DashboardService(
+      fakeDb([reportOf('empty', 'sum')]),
+      ownershipWithOneBank().ownership,
+      {
+        computeSeries: vi.fn().mockResolvedValue({ hidden: true, axisBounds: null, series: [] }),
+      } as unknown as ReportSeriesService,
+      { computeDistribution: vi.fn() } as unknown as ReportDistributionService,
+      passThroughLimiter,
+    );
+
+    const dashboard = await service.getDashboard(memberId);
+    expect(dashboard.homepageReports.map((r) => r.id)).toEqual(['empty']);
+  });
+
   it('ranks banks and accounts by their operations over the last 12 months, busiest first', async () => {
     const accountOf = (id: string, bankId: string, name: string) =>
       ({ id, bankId, name, currency: 'EUR' }) as Account;

@@ -357,7 +357,9 @@ export class DashboardService {
       .from(report)
       .where(and(eq(report.memberId, memberId), eq(report.homepage, true)));
 
-    const entries = await mapWithConcurrency(
+    // Every homepage report is kept, an empty one too: the web shows it with
+    // its no-data message, as on the Reports page.
+    return mapWithConcurrency(
       homepageReports,
       HOMEPAGE_REPORT_CONCURRENCY,
       async (rpt): Promise<HomepageReport> => {
@@ -378,10 +380,6 @@ export class DashboardService {
           series: await this.reportSeries.computeSeries(rpt, memberId),
         };
       },
-    );
-    // Reports with no data points are omitted.
-    return entries.filter((entry) =>
-      entry.kind === 'distribution' ? !entry.distribution.hidden : !entry.series.hidden,
     );
   }
 }
