@@ -151,6 +151,17 @@ describe('BatchEditForm', () => {
     expect(wrapper.emitted('done')).toBeUndefined();
   });
 
+  it('falls back to a generic error when the rejection says nothing', async () => {
+    apiClient.POST.mockResolvedValueOnce(jsonResult(500, undefined, undefined));
+    const wrapper = await mountForm([operation('o1')]);
+    await wrapper.find('#batch-edit-change-category').setValue(true);
+
+    await submit(wrapper);
+
+    expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
+    expect(wrapper.emitted('done')).toBeUndefined();
+  });
+
   it('sends nothing when the confirmation is cancelled', async () => {
     const wrapper = await mountForm([operation('o1')]);
     await wrapper.find('#batch-edit-change-category').setValue(true);
