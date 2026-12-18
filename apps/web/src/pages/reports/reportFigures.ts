@@ -21,9 +21,13 @@ type Point = { period: string; value: number };
 
 const total = (points: Point[]) => points.reduce((sum, p) => sum + p.value, 0);
 
-// The latest period's point: periods are ISO-like, so they sort as text.
+// The latest period with an amount: the series are zero-filled, and periods
+// are ISO-like, so they sort as text.
 const last = (points: Point[]) =>
-  points.reduce<Point | null>((latest, p) => (!latest || p.period > latest.period ? p : latest), null);
+  points.reduce<Point | null>(
+    (latest, p) => (p.value !== 0 && (!latest || p.period > latest.period) ? p : latest),
+    null,
+  );
 
 /**
  * Two or three figures above a report's chart, one group per currency:

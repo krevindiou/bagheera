@@ -447,6 +447,63 @@ describe('ReportsPage', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'x' });
   });
 
+  it("never reads the chart of the report just deleted", async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food' })]);
+    apiClient.DELETE.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const chartReadsOf = (id: string) =>
+      apiClient.GET.mock.calls.filter(
+        ([path, init]) =>
+          path === '/reports/{id}/series' &&
+          (init as { params: { path: { id: string } } }).params.path.id === id,
+      ).length;
+    const before = chartReadsOf('r1');
+
+    await wrapper.get('[data-testid="report-delete"]').trigger('click');
+    mockGet([report({ id: 'r2', title: 'Food' })]);
+    useConfirm().settle(true);
+    await flushPromises();
+
+    expect(chartReadsOf('r1')).toBe(before);
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('Food');
+  });
+
+  it('keeps showing the report at hand until the new one is listed', async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food' })]);
+    await router.push({ name: 'reports', query: { report: 'r2' } });
+    apiClient.POST.mockResolvedValueOnce({
+      data: { message: 'ok', report: report({ id: 'r9', title: 'New' }) },
+      error: undefined,
+      response: new Response(),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    let listed!: (value: unknown) => void;
+    const served = apiClient.GET.getMockImplementation()!;
+    apiClient.GET.mockImplementation(async (path: string, ...rest: unknown[]) =>
+      path === '/reports' ? new Promise((resolve) => (listed = resolve)) : served(path, ...rest),
+    );
+    await startNewReport(wrapper, 'Sum');
+    await wrapper.get('#report-title').setValue('New');
+    await submitAndSettle(wrapper);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('Food');
+
+    listed({
+      data: [report(), report({ id: 'r2', title: 'Food' }), report({ id: 'r9', title: 'New' })],
+      error: undefined,
+      response: new Response(),
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('New');
+  });
+
   it("keeps the report when the deletion isn't confirmed", async () => {
     mockGet([report()]);
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
