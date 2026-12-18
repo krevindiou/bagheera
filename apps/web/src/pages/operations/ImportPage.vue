@@ -104,7 +104,12 @@ const selectableLines = computed(() =>
 const selectedRows = computed(() =>
   (preview.value?.rows ?? []).filter((row) => selectedIds.value.has(String(row.line))),
 );
-const batchCategoryGroups = computed(() => groupCategories(choices.allCategories()));
+// The categories of the entry types selected: an income category is never
+// offered for expenses alone.
+const selectedTypes = computed(() => new Set(selectedRows.value.map((row) => row.type)));
+const batchCategoryGroups = computed(() =>
+  groupCategories(choices.allCategories().filter((c) => selectedTypes.value.has(c.type))),
+);
 const batchCategory = ref<string | undefined>('');
 const batchMethod = ref('');
 // Each choice applies once: the selects are drawn again, empty, after it
@@ -375,7 +380,7 @@ const otherAccountName = computed(() => {
                   class="form-select-sm"
                   :groups="batchCategoryGroups"
                   :all-categories="choices.allCategories()"
-                  :empty-label="$t('operations.import.batch.category')"
+                  :empty-label="$t('operations.import.batch.categoryPlaceholder')"
                   :aria-label="$t('operations.import.batch.category')"
                 />
                 <select
@@ -385,13 +390,13 @@ const otherAccountName = computed(() => {
                   class="form-select form-select-sm"
                   :aria-label="$t('operations.import.batch.method')"
                 >
-                  <option value="">{{ $t('operations.import.batch.method') }}</option>
-                  <optgroup :label="$t('operations.expense')">
+                  <option value="">{{ $t('operations.import.batch.methodPlaceholder') }}</option>
+                  <optgroup v-if="selectedTypes.has('debit')" :label="$t('operations.expense')">
                     <option v-for="m in choices.plainMethods.value.debit" :key="m.id" :value="m.id">
                       {{ choices.methodName(m.id) }}
                     </option>
                   </optgroup>
-                  <optgroup :label="$t('operations.income')">
+                  <optgroup v-if="selectedTypes.has('credit')" :label="$t('operations.income')">
                     <option v-for="m in choices.plainMethods.value.credit" :key="m.id" :value="m.id">
                       {{ choices.methodName(m.id) }}
                     </option>
@@ -573,8 +578,14 @@ const otherAccountName = computed(() => {
   color: var(--accent-strong);
 }
 .import-batch .form-select {
+  flex: 1 1 12rem;
   width: auto;
-  max-width: 16rem;
+  max-width: 18rem;
+}
+@media (max-width: 719.98px) {
+  .import-batch .form-select {
+    max-width: none;
+  }
 }
 .import-batch-status {
   width: 100%;

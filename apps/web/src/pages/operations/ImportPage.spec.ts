@@ -1583,6 +1583,21 @@ describe('ImportPage', () => {
         expect((wrapper.get('#import-batch-category').element as HTMLSelectElement).value).toBe('');
       });
 
+      it('offers the categories of the types selected only', async () => {
+        const wrapper = await startWith(mixed);
+        await selectRow(wrapper, 1);
+        const offered = () =>
+          wrapper
+            .findAll('#import-batch-category option')
+            .map((o) => o.attributes('value'))
+            .filter(Boolean);
+        expect(offered()).toEqual(['cat-food', 'cat-gift']);
+        expect(wrapper.findAll('#import-batch-method optgroup')).toHaveLength(1);
+
+        await selectRow(wrapper, 4);
+        expect(offered()).toEqual(expect.arrayContaining(['cat-food', 'cat-gift', 'cat-salary']));
+      });
+
       it('gives the selected rows of the matching type a payment method', async () => {
         const wrapper = await startWith(mixed);
         await wrapper.get('[data-testid="import-select-all"]').setValue(true);
