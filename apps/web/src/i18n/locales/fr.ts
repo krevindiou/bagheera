@@ -219,6 +219,17 @@ export default {
     accountLabel: 'Compte',
     chooseAccount: 'Choisissez le compte où importer.',
       notSaved: "Rien n'est enregistré avant votre confirmation.",
+      steps: { label: "Étapes de l'import", file: 'Fichier', review: 'Vérifier', confirm: 'Confirmer' },
+      next: 'Continuer',
+      back: 'Retour',
+      summary: {
+        title: 'Prêt à importer',
+        into: 'Dans {account}',
+        toImport: '{count} opération à importer | {count} opérations à importer',
+        toReconcile:
+          '{count} opération enregistrée à rapprocher | {count} opérations enregistrées à rapprocher',
+        balanceAfter: "Solde après l'import : {amount}",
+      },
       file: 'Fichier bancaire (OFX)',
       fileHint: "Jusqu'à {size} Mo et {rows} lignes, un compte à la fois.",
       dropHint: 'Choisissez un fichier ou déposez-le ici.',

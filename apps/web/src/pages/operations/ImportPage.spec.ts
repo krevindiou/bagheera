@@ -199,6 +199,21 @@ async function chooseFile(page: VueWrapper, file = new File(['<OFX>'], 'bank.ofx
   return file;
 }
 
+// Vérifier → Confirmer, then the import button.
+async function confirmImport(page: VueWrapper) {
+  await page.get('[data-testid="import-next"]').trigger('click');
+  await page.get('[data-testid="import-confirm"]').trigger('click');
+  await flushPromises();
+}
+
+// The import button's label, read on the Confirmer step, then back.
+async function confirmLabel(page: VueWrapper) {
+  await page.get('[data-testid="import-next"]').trigger('click');
+  const text = page.get('[data-testid="import-confirm"]').text();
+  await page.get('[data-testid="import-back"]').trigger('click');
+  return text;
+}
+
 describe('ImportPage', () => {
   beforeEach(async () => {
     router = createTestRouter();
@@ -395,29 +410,53 @@ describe('ImportPage', () => {
   });
 
   describe('confirmation', () => {
+    it('goes through File, Review and Confirm, writing nothing before the import button', async () => {
+      const { wrapper } = await mountPage();
+      const current = () => wrapper.get('[data-testid="import-steps"] [aria-current="step"]').text();
+      expect(current()).toContain('File');
+
+      await chooseFile(wrapper);
+      expect(current()).toContain('Review');
+      await wrapper.find('[data-testid="import-include"]').setValue(true);
+      await wrapper.get('[data-testid="import-next"]').trigger('click');
+
+      expect(current()).toContain('Confirm');
+      const summary = wrapper.get('[data-testid="import-summary"]').text();
+      expect(summary).toContain('Chase — Checking');
+      expect(summary).toContain('2 operations to import');
+      expect(wrapper.find('[data-testid="import-rows"]').exists()).toBe(false);
+      expect(
+        apiClient.POST.mock.calls.filter(([path]) => String(path).endsWith('/confirm')),
+      ).toHaveLength(0);
+
+      await wrapper.get('[data-testid="import-back"]').trigger('click');
+      expect(current()).toContain('Review');
+      expect(
+        (wrapper.get('[data-testid="import-include"]').element as HTMLInputElement).checked,
+      ).toBe(true);
+    });
+
     it('counts only the rows that would be imported', async () => {
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
-      const confirm = wrapper.find('[data-testid="import-confirm"]');
-      expect(confirm.text()).toBe('Import 1 operation');
+      expect(await confirmLabel(wrapper)).toBe('Import 1 operation');
 
       await wrapper.find('[data-testid="import-include"]').setValue(true);
-      expect(confirm.text()).toBe('Import 2 operations');
+      expect(await confirmLabel(wrapper)).toBe('Import 2 operations');
     });
 
     it('draws an import icon on the confirm button and a cross on cancel', async () => {
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
 
-      for (const testid of ['import-confirm', 'import-cancel']) {
-        const button = wrapper.get(`[data-testid="${testid}"]`);
-        expect(button.element.firstElementChild?.tagName.toLowerCase()).toBe('svg');
-      }
-      expect(wrapper.get('[data-testid="import-confirm"] svg').findAll('path')).toHaveLength(
-        ICONS.import.shapes.length,
-      );
       expect(wrapper.get('[data-testid="import-cancel"] svg').findAll('path')).toHaveLength(
         ICONS.close.shapes.length,
+      );
+      await wrapper.get('[data-testid="import-next"]').trigger('click');
+      const button = wrapper.get('[data-testid="import-confirm"]');
+      expect(button.element.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+      expect(wrapper.get('[data-testid="import-confirm"] svg').findAll('path')).toHaveLength(
+        ICONS.import.shapes.length,
       );
     });
 
@@ -440,7 +479,7 @@ describe('ImportPage', () => {
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
 
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeDefined();
       expect(wrapper.find('[data-testid="import-nothing"]').exists()).toBe(true);
     });
 
@@ -449,7 +488,7 @@ describe('ImportPage', () => {
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
       await chooseFile(wrapper);
       await wrapper.find('[data-testid="import-include"]').setValue(true);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       const [path, options] = apiClient.POST.mock.calls.at(-1) as [string, { body: object }];
@@ -483,7 +522,7 @@ describe('ImportPage', () => {
       });
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(queuedToastText()).toBe(
@@ -527,7 +566,7 @@ describe('ImportPage', () => {
       const { wrapper, queryClient } = await mountPage();
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
       await chooseFile(wrapper);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.operations.all(savings.id) });
@@ -556,7 +595,7 @@ describe('ImportPage', () => {
         const { wrapper, queryClient } = await mountPage();
         const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
         await chooseFile(wrapper);
-        await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+        await confirmImport(wrapper);
         await flushPromises();
 
         const call = { queryKey: queryKeys.labelCorrections };
@@ -576,12 +615,12 @@ describe('ImportPage', () => {
       });
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(queuedToastText()).toContain('Your operations changed since this preview was shown');
       expect(router.currentRoute.value.name).toBe('import');
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
       const sent = apiClient.POST.mock.calls
         .filter(([path]) => String(path).endsWith('/confirm'))
@@ -601,7 +640,7 @@ describe('ImportPage', () => {
       });
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(queuedToastText()).toContain('This account is not active.');
@@ -725,14 +764,14 @@ describe('ImportPage', () => {
       ]);
       expect(wrapper.find('[data-testid="import-busy"]').exists()).toBe(true);
       expect(wrapper.find('.table-responsive').attributes('aria-busy')).toBe('true');
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeDefined();
 
       answer(ok(withRows([changedRow, preview.rows[1], preview.rows[2]])));
       await flushPromises();
 
       expect(wrapper.find('[data-testid="import-busy"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="import-pending-labels"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeUndefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeUndefined();
     });
 
     it('offers to try again when the change could not be applied', async () => {
@@ -753,14 +792,14 @@ describe('ImportPage', () => {
       expect(wrapper.find('[data-testid="import-pending-labels"]').text()).toContain(
         '1 label change could not be applied',
       );
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeDefined();
 
       failing = false;
       await wrapper.find('[data-testid="import-apply-labels"]').trigger('click');
       await flushPromises();
 
       expect(wrapper.find('[data-testid="import-pending-labels"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeUndefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeUndefined();
     });
 
     it('keeps only the answer of the latest preview', async () => {
@@ -805,7 +844,7 @@ describe('ImportPage', () => {
       ]);
       expect(wrapper.find('[data-testid="import-pending-labels"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="import-label-origin"]').text()).toBe('Changed');
-      expect(wrapper.find('[data-testid="import-confirm"]').attributes('disabled')).toBeUndefined();
+      expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeUndefined();
     });
 
     it('sends the changes with the confirmation, and tells how many were remembered', async () => {
@@ -813,7 +852,7 @@ describe('ImportPage', () => {
       const wrapper = await startPreview();
       await editFirstRow(wrapper, 'Bakery');
 
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(lastBody('/confirm').labelChanges).toEqual([
@@ -828,7 +867,7 @@ describe('ImportPage', () => {
       await wrapper.find('[data-testid="import-include"]').setValue(true);
       await editFirstRow(wrapper, 'Bakery');
 
-      expect(wrapper.find('[data-testid="import-confirm"]').text()).toBe('Import 2 operations');
+      expect(await confirmLabel(wrapper)).toBe('Import 2 operations');
     });
 
     it('lets the Member pick another payment method for a row, among those of its type', async () => {
@@ -856,7 +895,7 @@ describe('ImportPage', () => {
         .find('[data-testid="import-row-import"] [data-testid="import-row-payment-method"]')
         .setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
 
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(lastBody('/confirm')).toMatchObject({
@@ -925,7 +964,7 @@ describe('ImportPage', () => {
         .find('[data-testid="import-row-skipped"] [data-testid="import-row-category"]')
         .setValue('');
 
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(lastBody('/confirm')).toMatchObject({
@@ -1073,7 +1112,7 @@ describe('ImportPage', () => {
         await methodSelect(wrapper, 'skipped').setValue('transfer:a2');
         await methodSelect(wrapper, 'skipped').setValue('transfer:external');
 
-        await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+        await confirmImport(wrapper);
         await flushPromises();
 
         expect(lastBody('/confirm')).toMatchObject({
@@ -1125,7 +1164,7 @@ describe('ImportPage', () => {
           paymentMethodChanges: [{ line: 1, paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT }],
         });
         expect(valueOf(methodSelect(wrapper, 'import'))).toBe('transfer:a2');
-        await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+        await confirmImport(wrapper);
         await flushPromises();
         expect(lastBody('/confirm')).toMatchObject({
           paymentMethodChanges: [{ line: 1, paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT }],
@@ -1163,10 +1202,11 @@ describe('ImportPage', () => {
         await methodSelect(wrapper, 'import').setValue('transfer:a2');
 
         await methodSelect(wrapper, 'import').setValue(PAYMENT_METHOD_ID.CREDIT_CARD);
-        await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+        await confirmImport(wrapper);
         await flushPromises();
 
         expect(lastBody('/confirm')).toMatchObject({ transferAccountChanges: [] });
+        await wrapper.get('[data-testid="import-back"]').trigger('click');
         expect(valueOf(methodSelect(wrapper, 'import'))).toBe(PAYMENT_METHOD_ID.CREDIT_CARD);
       });
 
@@ -1327,7 +1367,7 @@ describe('ImportPage', () => {
         });
       });
       const wrapper = await startPreview();
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       expect(queuedToastText()).toContain('3 label corrections were not remembered');
@@ -1448,7 +1488,7 @@ describe('ImportPage', () => {
           statement: { ...statement, accountCheck: 'different' },
         };
         const confirmButton = (wrapper: VueWrapper) =>
-          wrapper.find('[data-testid="import-confirm"]');
+          wrapper.find('[data-testid="import-next"]');
 
         it('keeps the import from being confirmed until the Member accepts it', async () => {
           const wrapper = await startWith(mismatched);
@@ -1462,8 +1502,7 @@ describe('ImportPage', () => {
         it('sends that the Member accepted it', async () => {
           const wrapper = await startWith(mismatched);
           await wrapper.find('[data-testid="import-accept-mismatch"]').setValue(true);
-          await confirmButton(wrapper).trigger('click');
-          await flushPromises();
+          await confirmImport(wrapper);
 
           const body = apiClient.POST.mock.calls
             .filter(([path]) => String(path).endsWith('/confirm'))
@@ -1473,8 +1512,7 @@ describe('ImportPage', () => {
 
         it('sends nothing of the sort for a file that fits the account', async () => {
           const wrapper = await startWith(preview);
-          await confirmButton(wrapper).trigger('click');
-          await flushPromises();
+          await confirmImport(wrapper);
 
           const body = apiClient.POST.mock.calls
             .filter(([path]) => String(path).endsWith('/confirm'))
@@ -1678,10 +1716,7 @@ describe('ImportPage', () => {
         wrapper
           .findAll('[data-testid="import-reconcile-recorded"]')
           .map((box) => (box.element as HTMLInputElement).checked);
-      const confirm = async (wrapper: VueWrapper) => {
-        await confirmBar(wrapper).trigger('click');
-        await flushPromises();
-      };
+      const confirm = confirmImport;
 
       it('reconciles by default, the imported operations and the recorded ones they match', async () => {
         const wrapper = await startWith(preview);
@@ -1737,8 +1772,10 @@ describe('ImportPage', () => {
         );
         await confirm(wrapper);
         expect(lastConfirm()).toMatchObject({ reconcile: true, reconcileLines: [4] });
+        await wrapper.get('[data-testid="import-back"]').trigger('click');
 
-        await first.setValue(true);
+        // The rows are drawn again on the way back.
+        await wrapper.findAll('[data-testid="import-reconcile-recorded"]')[0].setValue(true);
         expect(boxes(wrapper)).toEqual([true, true]);
       });
 
@@ -1807,14 +1844,16 @@ describe('ImportPage', () => {
           rows: [recordedRow(false), preview.rows[2]],
         });
 
-        expect(confirmBar(wrapper).attributes('disabled')).toBeUndefined();
+        expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeUndefined();
+        expect(wrapper.find('[data-testid="import-nothing"]').exists()).toBe(false);
+        await wrapper.get('[data-testid="import-next"]').trigger('click');
         expect(confirmBar(wrapper).text()).toBe('Reconcile 1 recorded operation');
         expect(confirmBar(wrapper).findAll('path')).toHaveLength(ICONS.check.shapes.length);
-        expect(wrapper.find('[data-testid="import-nothing"]').exists()).toBe(false);
+        await wrapper.get('[data-testid="import-back"]').trigger('click');
 
         await wrapper.find('[data-testid="import-reconcile-recorded"]').setValue(false);
 
-        expect(confirmBar(wrapper).attributes('disabled')).toBeDefined();
+        expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeDefined();
         expect(wrapper.find('[data-testid="import-nothing"]').exists()).toBe(true);
       });
 
@@ -1906,7 +1945,7 @@ describe('ImportPage', () => {
         const wrapper = await startWith(preview);
         const bar = wrapper.find('[data-testid="import-actions"]');
 
-        expect(bar.find('[data-testid="import-confirm"]').exists()).toBe(true);
+        expect(bar.find('[data-testid="import-next"]').exists()).toBe(true);
         expect(bar.find('[data-testid="import-cancel"]').exists()).toBe(true);
       });
 
@@ -1971,7 +2010,7 @@ describe('ImportPage', () => {
     it('discards nothing once the import is confirmed', async () => {
       const { wrapper } = await mountPage();
       await chooseFile(wrapper);
-      await wrapper.find('[data-testid="import-confirm"]').trigger('click');
+      await confirmImport(wrapper);
       await flushPromises();
 
       wrapper.unmount();
