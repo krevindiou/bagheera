@@ -195,6 +195,27 @@ describe('SynthesisChart', () => {
     });
   });
 
+  it('leaves out a series flat at zero, and the legend once a single series is left', () => {
+    const points = (values: number[]) =>
+      values.map((value, i) => ({ period: `2026-0${i + 1}`, value }));
+    const mountWith = (series: { label: string; color: string; points: ReturnType<typeof points> }[]) =>
+      mount(SynthesisChart, { ...withGlobalPlugins(), props: { label: 'Report chart', series } }).findComponent(Line);
+
+    const one = mountWith([
+      { label: 'Expense', color: '#000', points: points([0, 0]) },
+      { label: 'Income', color: '#111', points: points([5, 8]) },
+    ]);
+    expect(one.props('data').datasets.map((d: { label: string }) => d.label)).toEqual(['Income']);
+    expect(one.props('options')).toMatchObject({ plugins: { legend: { display: false } } });
+
+    const two = mountWith([
+      { label: 'Expense', color: '#000', points: points([3, 0]) },
+      { label: 'Income', color: '#111', points: points([5, 8]) },
+    ]);
+    expect(two.props('data').datasets).toHaveLength(2);
+    expect(two.props('options')).toMatchObject({ plugins: { legend: { display: true } } });
+  });
+
   it('takes its labels from the first non-empty series', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),

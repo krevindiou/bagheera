@@ -335,7 +335,7 @@ describe('ReportsPage', () => {
       wrapper
         .findAll('[data-testid="report-figure"]')
         .map((f) => `${f.get('dt').text()} ${f.get('dd').text()}`),
-    ).toEqual(['Expenses $10.00', 'Income $5.00', 'Net −$5.00']);
+    ).toEqual(['Expenses −$10.00', 'Income +$5.00', 'Net −$5.00']);
     expect(wrapper.findComponent(SynthesisChart).props('series')).toEqual([
       {
         label: 'USD Expense',

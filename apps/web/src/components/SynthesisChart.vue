@@ -59,7 +59,8 @@ const props = defineProps<{
   label: string;
   // Bucket size of the points' periods; monthly unless a report says otherwise.
   periodGrouping?: PeriodGrouping;
-  // For a chart whose single series the page already names.
+  // For a chart whose series the page already names; a single drawn series
+  // never gets a legend.
   hideLegend?: boolean;
   // Canvas height in px; 300 unless the page needs it shorter.
   height?: number;
@@ -82,9 +83,16 @@ const labels = computed(() => {
     : [];
 });
 
+// A series flat at zero (a report's debit side with no expense) only adds a
+// line along the axis: drawn only when every series is.
+const drawn = computed(() => {
+  const nonZero = props.series.filter((series) => series.points.some((p) => p.value !== 0));
+  return nonZero.length > 0 ? nonZero : props.series;
+});
+
 const chartData = computed<ChartData<'line'>>(() => ({
   labels: labels.value,
-  datasets: props.series.map((series) => ({
+  datasets: drawn.value.map((series) => ({
     label: series.label,
     data: series.points.map((point) => point.value),
     borderColor: series.color,
@@ -132,7 +140,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     },
   },
   plugins: {
-    legend: { display: !props.hideLegend, labels: { color: palette.value.text } },
+    legend: { display: !props.hideLegend && drawn.value.length > 1, labels: { color: palette.value.text } },
     tooltip: {
       callbacks: {
         label: (item: TooltipItem<'line'>) => `${item.formattedValue} (${item.label})`,

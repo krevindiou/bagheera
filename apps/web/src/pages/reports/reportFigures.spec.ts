@@ -35,15 +35,15 @@ describe('reportFigures', () => {
       {
         currency: 'EUR',
         figures: [
-          { key: 'expenses', label: 'Expenses', value: '€150.00' },
-          { key: 'income', label: 'Income', value: '€120.00' },
+          { key: 'expenses', label: 'Expenses', value: '−€150.00' },
+          { key: 'income', label: 'Income', value: '+€120.00' },
           { key: 'net', label: 'Net', value: '−€30.00' },
         ],
       },
       {
         currency: 'USD',
         figures: [
-          { key: 'expenses', label: 'Expenses', value: '$10.00' },
+          { key: 'expenses', label: 'Expenses', value: '−$10.00' },
           { key: 'income', label: 'Income', value: '$0.00' },
           { key: 'net', label: 'Net', value: '−$10.00' },
         ],
