@@ -48,9 +48,7 @@ const amount = computed(
 
 <template>
   <span class="upcoming-line">
-    <span class="upcoming-when">{{
-      when
-    }}</span>
+    <span class="upcoming-when">{{ when }}</span>
     <span class="upcoming-what">
       <span class="upcoming-third-party">{{ scheduler.thirdParty }}</span>
       <span class="upcoming-meta">
