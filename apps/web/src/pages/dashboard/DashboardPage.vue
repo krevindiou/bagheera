@@ -19,6 +19,8 @@ import { useSessionStore } from '../../stores/session.store';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import ReportChart from '../reports/ReportChart.vue';
+import { useUpcomingSchedulers } from '../../composables/useUpcomingSchedulers';
+import UpcomingRow from '../schedulers/UpcomingRow.vue';
 import AccountCard from './AccountCard.vue';
 import StatHero from './StatHero.vue';
 import type { DashboardSynthesisChart } from './dashboard.types';
@@ -39,6 +41,10 @@ const todayLabel = computed(() =>
 );
 
 const chartRange = ref<SynthesisChartRange>(DEFAULT_SYNTHESIS_CHART_RANGE);
+
+// The next three scheduled operations, across accounts.
+const { upcoming } = useUpcomingSchedulers();
+const nextUpcoming = computed(() => upcoming.value.slice(0, 3));
 
 // Includes the selected range, so the label stays accurate when it changes.
 const synthesisChartAriaLabel = computed(
@@ -213,6 +219,20 @@ const accountCards = computed(() =>
           </div>
         </section>
 
+        <section v-if="nextUpcoming.length > 0" class="mb-4" data-testid="home-upcoming">
+          <div class="section-head">
+            <h2 class="h6 mb-0">{{ $t('upcoming.title') }}</h2>
+            <router-link :to="{ name: 'upcoming' }" data-testid="home-upcoming-all">
+              {{ $t('upcoming.seeAll') }}
+            </router-link>
+          </div>
+          <ul class="upcoming-strip">
+            <li v-for="item in nextUpcoming" :key="item.scheduler.id">
+              <UpcomingRow :item="item" />
+            </li>
+          </ul>
+        </section>
+
         <section v-if="dashboard.homepageReports.length > 0">
           <h2 class="h6 mb-3">{{ $t('dashboard.reportCharts') }}</h2>
           <div class="report-grid">
@@ -237,6 +257,27 @@ const accountCards = computed(() =>
 </template>
 
 <style scoped>
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.upcoming-strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.upcoming-strip li {
+  padding: var(--space-3) var(--space-4);
+}
+.upcoming-strip li + li {
+  border-top: 1px solid var(--border);
+}
 .greeting-date {
   color: var(--text-muted);
   font-size: 15px;
