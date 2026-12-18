@@ -210,6 +210,18 @@ describe('router entry points', () => {
     expect(router.currentRoute.value.fullPath).toBe('/en/home');
   });
 
+  it('restores the session on an unknown in-app path, showing the page either way', async () => {
+    apiClient.GET.mockResolvedValueOnce(signedIn());
+    await router.push('/en/no/such/page');
+    expect(router.currentRoute.value.meta.titleKey).toBe('notFound.title');
+    expect(useSessionStore().isAuthenticated).toBe(true);
+
+    setActivePinia(createPinia());
+    apiClient.GET.mockResolvedValueOnce(signedOut());
+    await router.push('/en/still/no/page');
+    expect(router.currentRoute.value.meta.titleKey).toBe('notFound.title');
+  });
+
   it.each(['/', '/no/such/page'])('sends a signed-out visitor from %s to sign-in', async (path) => {
     apiClient.GET.mockResolvedValueOnce(signedOut());
     await router.push(path);

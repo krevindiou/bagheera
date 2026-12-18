@@ -73,8 +73,19 @@ describe('OperationRow', () => {
     expect(wrapper.get('.op-amount').classes()).toContain('is-credit');
     expect(wrapper.get('.op-meta').text()).toBe('Check · ← Chase — Savings');
     expect(wrapper.get('[data-testid="transfer-counterpart"]').text()).toBe('← Chase — Savings');
-    // No category: the payment method's icon stands in for the initial.
-    expect(wrapper.get('.op-avatar').text()).toBe('');
+    // No category, still the third party's initial.
+    expect(wrapper.get('.op-avatar').text()).toBe('L');
+  });
+
+  it('keeps an emoji whole as the initial, and shows the icon with no third party', () => {
+    expect(
+      mountRow({ operation: operation({ thirdParty: '🍕 Pizza' }) })
+        .get('.op-avatar')
+        .text(),
+    ).toBe('🍕');
+    const blank = mountRow({ operation: operation({ thirdParty: ' ' }) });
+    expect(blank.get('.op-avatar').text()).toBe('');
+    expect(blank.find('.op-avatar svg').exists()).toBe(true);
   });
 
   it('opens the edit from anywhere on the row, its whole content naming it', async () => {

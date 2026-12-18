@@ -195,44 +195,58 @@ describe('SynthesisChart', () => {
     });
   });
 
-  it('leaves out a series flat at zero, and the legend once a single series is left', () => {
+  it('with dropZeroSeries, leaves out a series flat at zero, unless all are', () => {
     const points = (values: number[]) =>
       values.map((value, i) => ({ period: `2026-0${i + 1}`, value }));
     const mountWith = (
-      series: { label: string; color: string; points: ReturnType<typeof points> }[],
+      series: { label: string; color: string; points: { period: string; value: number }[] }[],
+      dropZeroSeries = true,
     ) =>
       mount(SynthesisChart, {
         ...withGlobalPlugins(),
-        props: { label: 'Report chart', series },
+        props: { label: 'Report chart', series, dropZeroSeries },
       }).findComponent(Line);
+    const labels = (chart: ReturnType<typeof mountWith>) =>
+      chart.props('data').datasets.map((d) => d.label);
+    const expense = (values: number[]) => ({
+      label: 'Expense',
+      color: '#000',
+      points: points(values),
+    });
+    const income = (values: number[]) => ({
+      label: 'Income',
+      color: '#111',
+      points: points(values),
+    });
 
-    const one = mountWith([
-      { label: 'Expense', color: '#000', points: points([0, 0]) },
-      { label: 'Income', color: '#111', points: points([5, 8]) },
+    expect(labels(mountWith([expense([0, 0]), income([5, 8])]))).toEqual(['Income']);
+    expect(labels(mountWith([expense([3, 0]), income([5, 8])]))).toEqual(['Expense', 'Income']);
+    expect(labels(mountWith([expense([0, 0]), income([0, 0])]))).toEqual(['Expense', 'Income']);
+    // Without it (a balance at zero still counts), every series is drawn.
+    expect(labels(mountWith([expense([0, 0]), income([5, 8])], false))).toEqual([
+      'Expense',
+      'Income',
     ]);
-    expect(one.props('data').datasets.map((d) => d.label)).toEqual(['Income']);
-    expect(one.props('options')).toMatchObject({ plugins: { legend: { display: false } } });
-
-    const two = mountWith([
-      { label: 'Expense', color: '#000', points: points([3, 0]) },
-      { label: 'Income', color: '#111', points: points([5, 8]) },
-    ]);
-    expect(two.props('data').datasets).toHaveLength(2);
-    expect(two.props('options')).toMatchObject({ plugins: { legend: { display: true } } });
   });
 
-  it('still draws every series when all of them are flat at zero', () => {
-    const wrapper = mount(SynthesisChart, {
-      ...withGlobalPlugins(),
-      props: {
-        label: 'Report chart',
-        series: [
-          { label: 'Expense', color: '#000', points: [{ period: '2026-01', value: 0 }] },
-          { label: 'Income', color: '#111', points: [{ period: '2026-01', value: 0 }] },
-        ],
-      },
-    });
-    expect(wrapper.findComponent(Line).props('data').datasets).toHaveLength(2);
+  it('shows a legend only for more than one series, whatever is drawn', () => {
+    const legend = (count: number) =>
+      mount(SynthesisChart, {
+        ...withGlobalPlugins(),
+        props: {
+          label: 'Chart',
+          dropZeroSeries: true,
+          series: Array.from({ length: count }, (_, i) => ({
+            label: `S${i}`,
+            color: '#000',
+            points: [{ period: '2026-01', value: i }],
+          })),
+        },
+      })
+        .findComponent(Line)
+        .props('options');
+    expect(legend(1)).toMatchObject({ plugins: { legend: { display: false } } });
+    expect(legend(2)).toMatchObject({ plugins: { legend: { display: true } } });
   });
 
   it('takes its labels from the first non-empty series', () => {

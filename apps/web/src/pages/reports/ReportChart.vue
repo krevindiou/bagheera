@@ -73,5 +73,6 @@ const seriesChart = computed(() => {
     :axis-bounds="seriesChart.axisBounds"
     :label="seriesAriaLabel"
     :period-grouping="periodGrouping"
+    drop-zero-series
   />
 </template>
