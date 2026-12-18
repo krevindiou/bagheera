@@ -48,7 +48,8 @@ export default {
       lead: 'A personal finance manager: your banks, accounts and operations, kept by hand.',
       benefits: {
         manualTitle: 'Every operation by hand',
-        manual: 'Enter your debits and credits yourself, then tick them off against your statement.',
+        manual:
+          'Enter your debits and credits yourself, then tick them off against your statement.',
         importTitle: 'Your bank statements, imported',
         import: "Drop your bank's OFX file: the operations already recorded are spotted.",
         passkeyTitle: 'No password',
