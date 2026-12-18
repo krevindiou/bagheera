@@ -15,20 +15,38 @@ describe('getCountryOptions', () => {
 describe('getDefaultCountry', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it("picks the region from the browser locale when it's in the list", () => {
-    vi.stubGlobal('navigator', { language: 'fr-FR' });
-    expect(getDefaultCountry(getCountryOptions())).toBe('FR');
+  it('picks the country of the time zone first', () => {
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(getDefaultCountry(getCountryOptions(), 'Europe/Paris', 'en')).toBe('FR');
   });
 
-  it("falls back to US when the browser region isn't among the offered options", () => {
-    vi.stubGlobal('navigator', { language: 'fr-FR' });
-    expect(getDefaultCountry([{ code: 'US', name: 'United States' }])).toBe('US');
+  it("falls back to the app locale's country for a zone no country lists", () => {
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(getDefaultCountry(getCountryOptions(), 'UTC', 'fr')).toBe('FR');
   });
 
-  it("falls back to US when the browser locale can't be parsed", () => {
+  it('falls back to the browser region when neither the zone nor the locale is offered', () => {
+    vi.stubGlobal('navigator', { language: 'de-DE' });
+    const options = [
+      { code: 'DE', name: 'Germany' },
+      { code: 'JP', name: 'Japan' },
+    ];
+    expect(getDefaultCountry(options, 'Europe/Paris', 'fr')).toBe('DE');
+  });
+
+  it("skips the zone where this browser can't list a country's zones", () => {
+    vi.spyOn(Intl.Locale.prototype, 'getTimeZones').mockReturnValue(undefined);
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(getDefaultCountry(getCountryOptions(), 'Asia/Tokyo', 'fr')).toBe('FR');
+  });
+
+  it('falls back to US when nothing gives an offered country', () => {
     vi.stubGlobal('navigator', { language: '' });
-    expect(getDefaultCountry(getCountryOptions())).toBe('US');
+    expect(getDefaultCountry([{ code: 'US', name: 'United States' }], 'Europe/Paris', 'fr')).toBe(
+      'US',
+    );
   });
 });
