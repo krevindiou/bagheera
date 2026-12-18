@@ -9,10 +9,12 @@ import {
   usePaymentMethodsQuery,
 } from '../composables/useReferenceQueries';
 import OperationForm from '../pages/operations/OperationForm.vue';
+import { useLastAccount } from '../composables/useLastAccount';
 import { useNewOperation } from './useNewOperation';
 
 // The global "New operation": the operation form on any fully active
-// account, the current page's one first. A save refreshes that account's
+// account, the current page's one first, else the one last looked at (as
+// the Operations tab picks). A save refreshes that account's
 // data wherever it shows (operations, home, balances).
 const { open, accounts, activeAccounts, banks } = useNewOperation();
 const { categories } = useCategoriesQuery();
@@ -21,8 +23,11 @@ const { operationTags } = useOperationTagsQuery();
 const queryClient = useQueryClient();
 const route = useRoute();
 
-const routeAccountId = computed(() =>
-  typeof route.params.accountId === 'string' ? route.params.accountId : undefined,
+const { lastAccountId } = useLastAccount();
+const defaultAccountId = computed(() =>
+  typeof route.params.accountId === 'string'
+    ? route.params.accountId
+    : activeAccounts.value.find((a) => a.id === lastAccountId.value)?.id,
 );
 
 async function onSaved(accountId: string, close: boolean) {
@@ -33,7 +38,7 @@ async function onSaved(accountId: string, close: boolean) {
 
 <template>
   <OperationForm
-    :account-id="routeAccountId"
+    :account-id="defaultAccountId"
     :selectable-accounts="activeAccounts"
     :accounts="accounts"
     :banks="banks"
