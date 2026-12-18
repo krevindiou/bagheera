@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import AccountOptions from '../../components/AccountOptions.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import BottomBar from '../../components/BottomBar.vue';
 import PagerNav from '../../components/PagerNav.vue';
@@ -12,7 +13,7 @@ import { groupCategories } from '../../domain/referenceData';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
-import { accountLabel, fullyActiveAccounts } from '../../domain/accounts';
+import { accountLabel, fullyActiveAccounts, groupAccountsByBank } from '../../domain/accounts';
 import { formatMoney } from '../../domain/money';
 import ImportDropZone from './ImportDropZone.vue';
 import ImportPreviewRow from './ImportPreviewRow.vue';
@@ -153,10 +154,11 @@ function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boole
 
 // The accounts an import can go to; once a file is in, it stays on its
 // account until cancelled.
-const accountOptions = computed(() =>
-  fullyActiveAccounts(accounts.value, banks.value).map((a) => ({
-    id: a.id,
-    label: accountLabel(a, banks.value),
+const importableAccounts = computed(() => fullyActiveAccounts(accounts.value, banks.value));
+const accountGroups = computed(() =>
+  groupAccountsByBank(importableAccounts.value, banks.value).map(({ bank, accounts }) => ({
+    label: bank,
+    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, banks.value) })),
   })),
 );
 function chooseAccount(id: string) {
@@ -218,14 +220,12 @@ const otherAccountName = computed(() => {
           <select
             id="import-account"
             class="form-select"
-            :value="accountOptions.some((a) => a.id === accountId) ? accountId : ''"
+            :value="importableAccounts.some((a) => a.id === accountId) ? accountId : ''"
             :disabled="!!upload || uploading"
             @change="chooseAccount(($event.target as HTMLSelectElement).value)"
           >
             <option value="" disabled>{{ $t('operations.import.chooseAccount') }}</option>
-            <option v-for="option in accountOptions" :key="option.id" :value="option.id">
-              {{ option.label }}
-            </option>
+            <AccountOptions :groups="accountGroups" />
           </select>
         </div>
         <ImportDropZone
