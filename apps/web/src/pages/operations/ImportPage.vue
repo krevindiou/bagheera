@@ -91,18 +91,20 @@ const steps = computed(() =>
 const accountName = computed(() => (account.value ? accountLabel(account.value, banks.value) : ''));
 
 // The rows picked for one category or payment method at once: those that
-// will be imported. A new file or preview starts the selection over.
+// will be imported, on the page shown.
 const { selectedIds, toggleSelected, toggleAll, allSelectState } = useSelection();
 const batchStatus = ref('');
-watch(viewReset, () => {
+// A new file or preview, another filter or page: other rows, a new selection.
+watch([viewReset, filter, page], () => {
   selectedIds.value = new Set();
   batchStatus.value = '';
 });
 const selectableLines = computed(() =>
   pageRows.value.filter((row) => willImport(draft.value, row)).map((row) => String(row.line)),
 );
+// Only rows of the preview on screen are ever selected.
 const selectedRows = computed(() =>
-  (preview.value?.rows ?? []).filter((row) => selectedIds.value.has(String(row.line))),
+  pageRows.value.filter((row) => selectedIds.value.has(String(row.line))),
 );
 // The categories of the entry types selected: an income category is never
 // offered for expenses alone.
@@ -147,7 +149,8 @@ const accountOptions = computed(() =>
   })),
 );
 function chooseAccount(id: string) {
-  void router.replace({ name: 'import', params: id ? { accountId: id } : {} });
+  // The empty option is a disabled placeholder: an id always comes.
+  void router.replace({ name: 'import', params: { accountId: id } });
 }
 
 const otherAccountName = computed(() => {

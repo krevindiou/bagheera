@@ -44,6 +44,11 @@ describe('ImportFigures', () => {
     expect(text(wrapper, 'import-after-reconciled')).toBe('Reconciled €60.00');
   });
 
+  it('shows no period for a file without a valid row', () => {
+    const wrapper = mountFigures({ periodStart: null, periodEnd: null });
+    expect(text(wrapper, 'import-period')).toContain('—');
+  });
+
   it('says when the file gives no balance to compare with', () => {
     const wrapper = mountFigures();
     expect(text(wrapper, 'import-gap')).toContain('No balance in the file');

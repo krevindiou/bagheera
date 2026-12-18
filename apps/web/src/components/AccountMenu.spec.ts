@@ -82,6 +82,8 @@ describe('AccountMenu', () => {
     const link = wrapper.get('[data-testid="menu-import"]');
     expect(link.text()).toContain('Import a statement');
     expect(link.attributes('href')).toBe('/en/import');
+    await link.trigger('click');
+    expect(wrapper.find('.account-panel').exists()).toBe(false);
   });
 
   it('links to Accounts, where banks and accounts are managed', async () => {
