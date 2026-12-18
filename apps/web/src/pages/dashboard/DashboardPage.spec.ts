@@ -41,13 +41,23 @@ async function mountWithDashboard(
     { id: 'a1', currency: 'EUR' },
     { id: 'a2', currency: 'USD' },
   ],
+  schedulers: Record<string, unknown[]> = {},
 ) {
   apiClient.GET.mockReset();
-  apiClient.GET.mockImplementation(async (path: string) => ({
-    data: path === '/accounts' ? accounts : dashboard,
-    error: undefined,
-    response: new Response(),
-  }));
+  apiClient.GET.mockImplementation(
+    async (path: string, init?: { params?: { query?: { accountId?: string } } }) => {
+      const items = schedulers[init?.params?.query?.accountId ?? ''] ?? [];
+      const data =
+        path === '/accounts'
+          ? accounts
+          : path === '/banks'
+            ? [{ id: 'b1', name: 'Chase', closed: false, deleted: false }]
+            : path === '/schedulers'
+              ? { items, total: items.length, page: 1, pageSize: 100 }
+              : dashboard;
+      return { data, error: undefined, response: new Response() };
+    },
+  );
   const wrapper = mount(DashboardPage, withGlobalPlugins());
   await flushPromises();
   return wrapper;
@@ -378,7 +388,7 @@ describe('DashboardPage', () => {
   async function mountStubbedChart(dashboard: DashboardResponse) {
     apiClient.GET.mockReset();
     apiClient.GET.mockImplementation(async (path: string) => ({
-      data: path === '/accounts' ? [{ id: 'a1', currency: 'EUR' }] : dashboard,
+      data: path === '/accounts' || path === '/banks' ? [{ id: 'a1', currency: 'EUR' }] : dashboard,
       error: undefined,
       response: new Response(),
     }));
@@ -431,7 +441,7 @@ describe('DashboardPage', () => {
     });
     apiClient.GET.mockReset();
     apiClient.GET.mockImplementation(async (path: string) => ({
-      data: path === '/accounts' ? [] : loaded,
+      data: path === '/accounts' || path === '/banks' ? [] : loaded,
       error: undefined,
       response: new Response(),
     }));
@@ -453,7 +463,7 @@ describe('DashboardPage', () => {
         };
       }
       return {
-        data: path === '/accounts' ? [] : loaded,
+        data: path === '/accounts' || path === '/banks' ? [] : loaded,
         error: undefined,
         response: new Response(),
       };
@@ -723,5 +733,62 @@ describe('DashboardPage', () => {
       'No operations match this report yet.',
     );
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(false);
+  });
+
+  describe('the Upcoming strip', () => {
+    const checking = {
+      id: 'a1',
+      bankId: 'b1',
+      name: 'Checking',
+      currency: 'EUR',
+      closed: false,
+      deleted: false,
+    };
+    const next = (thirdParty: string, nextOccurrence: string | null) => ({
+      id: thirdParty,
+      accountId: 'a1',
+      frequencyUnit: 'month',
+      frequencyValue: 1,
+      transferAccountId: null,
+      categoryId: null,
+      paymentMethodId: 'pm',
+      thirdParty,
+      debit: 10_0000,
+      credit: null,
+      valueDate: '2026-01-01',
+      reconciled: false,
+      notes: '',
+      limitDate: null,
+      active: true,
+      nextOccurrence,
+    });
+
+    it('shows the next three scheduled operations, with a link to all of them', async () => {
+      const wrapper = await mountWithDashboard(baseDashboard(), [checking], {
+        a1: [
+          next('Gym', null),
+          next('Phone', '2027-03-04'),
+          next('Rent', '2027-03-01'),
+          next('Water', '2027-03-09'),
+          next('Power', '2027-03-02'),
+        ],
+      });
+      const strip = wrapper.get('[data-testid="home-upcoming"]');
+      expect(strip.findAll('.upcoming-third-party').map((e) => e.text())).toEqual([
+        'Rent',
+        'Power',
+        'Phone',
+      ]);
+      expect(strip.get('[data-testid="home-upcoming-all"]').attributes('href')).toContain(
+        'upcoming',
+      );
+    });
+
+    it('stays out of the way when nothing is coming', async () => {
+      const wrapper = await mountWithDashboard(baseDashboard(), [checking], {
+        a1: [next('Gym', null)],
+      });
+      expect(wrapper.find('[data-testid="home-upcoming"]').exists()).toBe(false);
+    });
   });
 });
