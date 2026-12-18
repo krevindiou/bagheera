@@ -30,12 +30,7 @@ function createTestRouter(): Router {
       { path: '/import/:accountId?', name: 'import', component: stub },
       { path: '/upcoming', name: 'upcoming', component: stub },
       { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
-      {
-        path: '/settings/profile',
-        name: 'settings-profile',
-        component: stub,
-        meta: { width: 'reading' },
-      },
+      { path: '/settings/profile', name: 'settings-profile', component: stub },
       { path: '/settings/passkeys', name: 'settings-passkeys', component: stub },
     ],
   });
@@ -194,19 +189,6 @@ describe('BaseLayout', () => {
     await router.push({ name: 'reports' });
     wrapper = await mountSignedIn();
     expect(wrapper.find('.top-bar-title').text()).toBe('Reports');
-  });
-
-  it('lays settings out in the reading width and lists in the work width', async () => {
-    wrapper = await mountSignedIn();
-    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--work');
-
-    await router.push({ name: 'operations', params: { accountId: 'a1' } });
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--work');
-
-    await router.push({ name: 'settings-profile' });
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('.main-inner').classes()).toContain('main-inner--reading');
   });
 
   it('exposes a main landmark led by a skip link targeting it', async () => {

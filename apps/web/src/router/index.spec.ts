@@ -305,23 +305,6 @@ describe('router document title', () => {
   });
 });
 
-describe('router wide pages', () => {
-  it('asks for the reading width on the settings pages, and on no other', () => {
-    const reading = router
-      .getRoutes()
-      .filter((route) => route.meta.width === 'reading')
-      .map((route) => route.name)
-      .sort();
-
-    expect(reading).toEqual([
-      'settings-label-corrections',
-      'settings-passkeys',
-      'settings-profile',
-      'settings-sessions',
-    ]);
-  });
-});
-
 describe('router lazy pages', () => {
   // A wrong path in a route's import() only fails once someone opens it.
   it('loads the page behind every lazily loaded route', async () => {

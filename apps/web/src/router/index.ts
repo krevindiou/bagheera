@@ -15,9 +15,6 @@ declare module 'vue-router' {
     // i18n key for this route's document title; a page may override it
     // (see `usePageTitle`) with something more specific, e.g. an account name.
     titleKey?: string;
-    // The content column: 'reading' (forms, settings) or 'work' (lists,
-    // reports), the default. See `main-inner--*` in BaseLayout.
-    width?: 'reading' | 'work';
   }
 }
 
@@ -123,25 +120,25 @@ const routes: RouteRecordRaw[] = [
         path: 'settings/profile',
         name: 'settings-profile',
         component: () => import('../pages/settings/ProfilePage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.profile.title', width: 'reading' },
+        meta: { requiresAuth: true, titleKey: 'settings.profile.title' },
       },
       {
         path: 'settings/passkeys',
         name: 'settings-passkeys',
         component: () => import('../pages/settings/PasskeysPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.passkeys.title', width: 'reading' },
+        meta: { requiresAuth: true, titleKey: 'settings.passkeys.title' },
       },
       {
         path: 'settings/sessions',
         name: 'settings-sessions',
         component: () => import('../pages/settings/SessionsPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.sessions.title', width: 'reading' },
+        meta: { requiresAuth: true, titleKey: 'settings.sessions.title' },
       },
       {
         path: 'settings/label-corrections',
         name: 'settings-label-corrections',
         component: () => import('../pages/settings/LabelCorrectionsPage.vue'),
-        meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title', width: 'reading' },
+        meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title' },
       },
       {
         // Unnamed, like the catch-all below, so safeRedirect never lands here.
