@@ -35,7 +35,8 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
 </template>
 
 <style scoped>
-/* One line that scrolls sideways on a phone rather than wrapping. */
+/* One line that scrolls sideways on a phone; wraps from tablet up, where a
+   cut-off pill at the edge reads as a bug and nothing hints at the scroll. */
 .account-tabs {
   display: flex;
   gap: var(--space-2);
@@ -43,6 +44,12 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
   scrollbar-width: none;
   margin-bottom: var(--space-5);
   padding-bottom: 2px;
+}
+@media (min-width: 768px) {
+  .account-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 .account-tab {
   flex: none;

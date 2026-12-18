@@ -243,6 +243,7 @@ describe('ImportPage', () => {
         'a-savings',
       ]);
       expect((select.element as HTMLSelectElement).value).toBe(ACCOUNT_ID);
+      expect(select.findAll('optgroup').map((g) => g.attributes('label'))).toEqual([bank.name]);
 
       await select.setValue('a-savings');
       await flushPromises();
