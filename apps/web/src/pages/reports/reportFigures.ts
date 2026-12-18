@@ -70,9 +70,21 @@ export function reportFigures(
       return {
         currency,
         figures: [
-          { key: 'expenses', label: t('reports.figures.expenses'), value: formatMoney(expenses, currency) },
-          { key: 'income', label: t('reports.figures.income'), value: formatMoney(income, currency) },
-          { key: 'net', label: t('reports.figures.net'), value: formatSignedMoney(income - expenses, currency) },
+          {
+            key: 'expenses',
+            label: t('reports.figures.expenses'),
+            value: formatMoney(expenses, currency),
+          },
+          {
+            key: 'income',
+            label: t('reports.figures.income'),
+            value: formatMoney(income, currency),
+          },
+          {
+            key: 'net',
+            label: t('reports.figures.net'),
+            value: formatSignedMoney(income - expenses, currency),
+          },
         ],
       };
     });
@@ -83,7 +95,10 @@ export function reportFigures(
   const nameOf = (label: string) =>
     distribution.dataGrouping === 'third_party'
       ? label
-      : referenceName(distribution.dataGrouping === 'category' ? 'categories' : 'paymentMethods', label);
+      : referenceName(
+          distribution.dataGrouping === 'category' ? 'categories' : 'paymentMethods',
+          label,
+        );
   return distribution.series
     .filter((s) => s.debit.length > 0 || s.credit.length > 0)
     .map(({ currency, debit, credit }) => {
