@@ -1,4 +1,4 @@
-import 'bootstrap/dist/css/bootstrap.min.css';
+import './styles/components.css';
 // Self-hosted fonts: no request to a remote font host.
 import '@fontsource-variable/host-grotesk';
 import { createApp } from 'vue';

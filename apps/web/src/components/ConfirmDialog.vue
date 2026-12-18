@@ -59,10 +59,10 @@ useFocusTrap(dialog);
 
 <style scoped>
 .modal-content {
-  --bs-modal-bg: var(--surface);
-  --bs-modal-color: var(--text);
-  --bs-modal-border-color: var(--border);
-  box-shadow: var(--bs-box-shadow);
+  --ui-modal-bg: var(--surface);
+  --ui-modal-color: var(--text);
+  --ui-modal-border-color: var(--border);
+  box-shadow: var(--ui-box-shadow);
 }
 .modal-header,
 .modal-footer {

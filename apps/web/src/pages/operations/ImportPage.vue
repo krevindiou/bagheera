@@ -647,10 +647,10 @@ const otherAccountName = computed(() => {
   gap: 0.5rem;
   padding: 0.25rem 0.75rem;
   transform: translateX(-50%);
-  background: var(--bs-body-bg);
-  border: 1px solid var(--bs-border-color);
+  background: var(--ui-body-bg);
+  border: 1px solid var(--ui-border-color);
   border-radius: 1rem;
-  box-shadow: var(--bs-box-shadow-sm);
+  box-shadow: var(--ui-box-shadow-sm);
 }
 
 .import-rows--busy {

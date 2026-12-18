@@ -73,7 +73,7 @@ function onFocusOut(id: number, event: FocusEvent) {
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 3px solid var(--text-faint);
-  border-radius: var(--bs-border-radius);
+  border-radius: var(--ui-border-radius);
   box-shadow: var(--shadow-float);
   padding: 12px 14px;
   color: var(--text);
