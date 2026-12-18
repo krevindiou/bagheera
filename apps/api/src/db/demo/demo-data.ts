@@ -332,6 +332,17 @@ const HABITS: readonly Habit[] = [
     times: 1,
     everyMonths: 5,
   },
+  // Checking: a monthly freelance side income, the month's biggest entry.
+  {
+    account: 'checking',
+    type: 'credit',
+    thirdParties: ['Studio Nord'],
+    category: ['Self-employment income'],
+    paymentMethodId: PM.TRANSFER_CREDIT,
+    amount: 650,
+    spread: 0.3,
+    times: 1,
+  },
   // Joint account: the household.
   {
     account: 'joint',
