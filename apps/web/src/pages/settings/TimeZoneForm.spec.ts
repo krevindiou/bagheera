@@ -50,6 +50,14 @@ describe('TimeZoneForm', () => {
     expect(select(wrapper).element.value).toBe('UTC');
   });
 
+  it('offers the zones by region, each named by its city and offset', () => {
+    const wrapper = mountWithTimeZone('Europe/Paris');
+    const europe = wrapper.get('optgroup[label="Europe"]');
+    const paris = europe.get<HTMLOptionElement>('option[value="Europe/Paris"]');
+    expect(paris.text()).toMatch(/^Paris \(UTC\+0[12]:00\)$/);
+    expect(paris.element.selected).toBe(true);
+  });
+
   it("still offers a stored zone this browser doesn't list", () => {
     const wrapper = mountWithTimeZone('Etc/GMT+12');
     expect(select(wrapper).element.value).toBe('Etc/GMT+12');

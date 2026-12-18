@@ -5,6 +5,7 @@ import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import FormField from '../../components/FormField.vue';
 import SettingsSection from '../../components/SettingsSection.vue';
+import { timeZoneOptions } from './timeZoneOptions';
 import { useToast } from '../../composables/useToast';
 import { useSessionStore } from '../../stores/session.store';
 
@@ -19,8 +20,11 @@ const timeZone = ref(session.member?.timeZone ?? 'UTC');
 const isSubmitting = ref(false);
 
 // Every zone this browser knows, plus the stored one in case it isn't
-// among them.
-const options = [...new Set([...Intl.supportedValuesOf('timeZone'), timeZone.value])].sort();
+// among them; by region, each named by its city and its offset today.
+const groups = timeZoneOptions(
+  [...new Set([...Intl.supportedValuesOf('timeZone'), timeZone.value])],
+  new Date(),
+);
 
 async function onSubmit(): Promise<void> {
   isSubmitting.value = true;
@@ -51,7 +55,11 @@ async function onSubmit(): Promise<void> {
       :hint="$t('settings.timeZone.hint')"
     >
       <select id="profile-time-zone" v-model="timeZone" class="form-select">
-        <option v-for="zone in options" :key="zone" :value="zone">{{ zone }}</option>
+        <optgroup v-for="group in groups" :key="group.region" :label="group.region">
+          <option v-for="zone in group.zones" :key="zone.value" :value="zone.value">
+            {{ zone.label }}
+          </option>
+        </optgroup>
       </select>
     </FormField>
 
