@@ -59,9 +59,9 @@ export function willImport(draft: ImportDraft, row: PreviewRow): boolean {
   return row.status === 'import' || (row.status === 'skipped' && draft.included.has(row.line));
 }
 
-// Invalid, or will be imported without a category.
-export function needsAttention(draft: ImportDraft, row: PreviewRow, edits: RowEdits): boolean {
-  return row.status === 'invalid' || (willImport(draft, row) && edits.categoryOf(row) === '');
+// Will be imported, but with no category yet.
+export function isUncategorized(draft: ImportDraft, row: PreviewRow, edits: RowEdits): boolean {
+  return willImport(draft, row) && edits.categoryOf(row) === '';
 }
 
 // Whether the confirmation reconciles the operation a skipped row matches.
