@@ -81,12 +81,13 @@ function startEdit(report: Report) {
   showForm.value = true;
 }
 
-// The saved report is shown: its chart is the preview of the settings.
+// The saved report is shown, its chart previewing the settings: once listed,
+// or the page would fall back to the first report until then.
 async function onSaved(reportId: string) {
   showForm.value = false;
   editingReport.value = null;
-  show(reportId);
   await reloadReports();
+  show(reportId);
 }
 
 async function deleteReport(report: Report) {
@@ -103,6 +104,12 @@ async function deleteReport(report: Report) {
     toast(errorMessage(error) ?? t('reports.genericError'), 'error');
     return;
   }
+  // Dropped from the list at once, so its chart is never read again.
+  queryClient.setQueryData<Report[]>(queryKeys.reports, (list) =>
+    list?.filter((r) => r.id !== report.id),
+  );
+  queryClient.removeQueries({ queryKey: queryKeys.reportSeries(report.id) });
+  queryClient.removeQueries({ queryKey: queryKeys.reportDistribution(report.id) });
   if (route.query.report === report.id) show(undefined);
   toast(t('reports.deleted'), 'success');
   await reloadReports();
