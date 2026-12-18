@@ -55,7 +55,7 @@ test('import a bank file, then find the same file already recorded', async ({
   await expect(filter('import')).toContainText('2');
   await expect(filter('invalid')).toContainText('1');
   await expect(page.getByTestId('import-period')).toBeVisible();
-  await expect(page.getByTestId('import-credits')).toContainText('1,250.00');
+  await expect(page.getByTestId('import-period')).toContainText('3 rows');
   await expect(page.getByTestId('import-row-invalid')).toContainText(
     en.operations.import.reasons.date_invalid,
   );
@@ -67,6 +67,7 @@ test('import a bank file, then find the same file already recorded', async ({
   await bakeryMethod.selectOption({ label: 'Cash withdrawal' });
   await expect(bakeryMethod.locator('option:checked')).toHaveText('Cash withdrawal');
 
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
     alertWithText(page, '2 operations imported, 0 already recorded, 1 invalid.'),
@@ -77,10 +78,11 @@ test('import a bank file, then find the same file already recorded', async ({
   await uploadAndPreview();
   await expect(filter('import')).toContainText('0');
   await expect(filter('skipped')).toContainText('2');
-  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+  await expect(page.getByTestId('import-next')).toBeDisabled();
   await expect(page.getByTestId('import-recorded').first()).toContainText('Already recorded');
 
   await page.getByTestId('import-include').first().check();
+  await page.getByTestId('import-next').click();
   await expect(page.getByTestId('import-confirm')).toHaveText('Import 1 operation');
 });
 
@@ -108,12 +110,13 @@ test('remember a label correction, see it applied, then delete it without duplic
   await page.getByTestId('import-label-apply').click();
   // The change applies at once; no further step.
   await expect(page.getByTestId('import-third-party')).toHaveText('E2E Carrefour');
-  await expect(page.getByTestId('import-confirm')).toBeEnabled();
+  await expect(page.getByTestId('import-next')).toBeEnabled();
   await expect(page.getByTestId('import-label-origin')).toHaveText(
     en.operations.import.preview.origin.change,
   );
   await expect(page.getByTestId('import-source-label')).toContainText(bankLabel);
 
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(alertWithText(page, '1 label correction remembered.')).toBeVisible();
   await expect(
@@ -163,6 +166,7 @@ test('suggest the category given to an earlier operation of the same third party
   await expect(category.locator('option:checked')).toHaveText(en.operations.noCategory);
   await category.selectOption({ index: 1 });
   const chosen = (await category.locator('option:checked').textContent()) ?? '';
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
     alertWithText(page, '1 operation imported, 0 already recorded, 0 invalid.'),
@@ -175,6 +179,7 @@ test('suggest the category given to an earlier operation of the same third party
 
   await category.selectOption({ label: en.operations.noCategory });
   await expect(page.getByTestId('import-category-suggested')).toHaveCount(0);
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
     alertWithText(page, '1 operation imported, 0 already recorded, 0 invalid.'),
@@ -206,6 +211,7 @@ test('record a transfer between two of my accounts from the preview', async ({
   await expect(page.getByTestId('import-preview-section')).toBeVisible();
 
   await page.getByTestId('import-row-payment-method').selectOption(`transfer:${savingsId}`);
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
     alertWithText(page, '1 operation imported, 0 already recorded, 0 invalid.'),
@@ -258,6 +264,7 @@ test('import without reconciling, then reconcile the recorded operations from th
   await uploadAndPreview();
   await expect(page.getByTestId('import-reconcile')).toBeChecked();
   await page.getByTestId('import-reconcile').uncheck();
+  await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
     alertWithText(page, '2 operations imported, 0 already recorded, 0 invalid.'),
@@ -267,6 +274,7 @@ test('import without reconciling, then reconcile the recorded operations from th
   await uploadAndPreview();
   await expect(page.getByTestId('import-reconcile')).toBeChecked();
   await expect(page.getByTestId('import-reconcile-recorded')).toHaveCount(2);
+  await page.getByTestId('import-next').click();
   await expect(page.getByTestId('import-confirm')).toHaveText('Reconcile 2 recorded operations');
   await page.getByTestId('import-confirm').click();
   await expect(alertWithText(page, '2 recorded operations reconciled.')).toBeVisible();
@@ -275,4 +283,43 @@ test('import without reconciling, then reconcile the recorded operations from th
   await uploadAndPreview();
   await expect(page.getByTestId('import-recorded-reconciled').first()).toBeVisible();
   await expect(page.getByTestId('import-reconcile-recorded')).toHaveCount(0);
+});
+
+test('import from the top bar into the account on screen, a category chosen for several rows', async ({
+  accountWithBank,
+}) => {
+  const { page, accountId, currency } = accountWithBank;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/en/accounts/${accountId}/operations`);
+  await page.getByTestId('import-statement').click();
+  await expect(page).toHaveURL(new RegExp(`/en/import/${accountId}$`));
+  await expect(page.locator('#import-account')).toHaveValue(accountId);
+
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'bank.ofx',
+    mimeType: 'application/x-ofx',
+    buffer: ofxFile(
+      currency,
+      { date: '20260305', amount: '-12.50', name: 'E2E Grocer A', reference: 'E2E-B1' },
+      { date: '20260306', amount: '-7.00', name: 'E2E Grocer B', reference: 'E2E-B2' },
+    ),
+  });
+  await expect(page.getByTestId('import-preview-section')).toBeVisible();
+
+  await page.getByTestId('import-select-all').check();
+  await expect(page.getByTestId('import-batch')).toContainText('2 selected');
+  const batchCategory = page.locator('#import-batch-category');
+  const firstCategory = (await batchCategory.locator('option').nth(1).textContent())?.trim() ?? '';
+  await batchCategory.selectOption({ index: 1 });
+  await expect(page.getByTestId('import-batch-status')).toHaveText('Applied to 2 rows.');
+  for (const select of await page.getByTestId('import-row-category').all()) {
+    await expect(select.locator('option:checked')).toHaveText(firstCategory);
+  }
+
+  await page.getByTestId('import-next').click();
+  await expect(page.getByTestId('import-summary')).toContainText('2 operations to import');
+  await page.getByTestId('import-confirm').click();
+  await expect(
+    alertWithText(page, '2 operations imported, 0 already recorded, 0 invalid.'),
+  ).toBeVisible();
 });
