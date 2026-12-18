@@ -53,7 +53,7 @@ async function onSubmit() {
 
 <template>
   <AuthLayout>
-    <h1>{{ $t('auth.signIn.title') }}</h1>
+    <h2 class="auth-title">{{ $t('auth.signIn.title') }}</h2>
 
     <div v-if="banner === 'invalid-credentials'" class="alert alert-danger mt-3" role="alert">
       {{ $t('auth.signIn.invalidCredentials') }}

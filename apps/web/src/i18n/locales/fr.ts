@@ -43,6 +43,25 @@ export default {
     all: 'Depuis le début',
   },
   auth: {
+    public: {
+      lead: 'Un gestionnaire de finances personnelles : vos banques, comptes et opérations, tenus à la main.',
+      benefits: {
+        manualTitle: 'Chaque opération à la main',
+        manual: 'Saisissez vous-même débits et crédits, puis pointez-les sur votre relevé.',
+        importTitle: 'Vos relevés bancaires, importés',
+        import: 'Déposez le fichier OFX de votre banque : les opérations déjà saisies sont repérées.',
+        passkeyTitle: 'Sans mot de passe',
+        passkey:
+          'Vous vous connectez avec une clé d’accès : votre empreinte, votre visage ou le code de votre appareil la déverrouille.',
+      },
+      preview: {
+        title: 'Comptes',
+        checking: 'Compte courant',
+        savings: 'Livret',
+        card: 'Carte de crédit',
+        total: 'Total',
+      },
+    },
     signIn: {
       title: 'Connexion',
       submit: 'Se connecter',

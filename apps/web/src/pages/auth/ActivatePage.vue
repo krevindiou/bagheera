@@ -72,7 +72,7 @@ async function createAccount() {
 
 <template>
   <AuthLayout>
-    <h1>{{ $t('auth.activate.title') }}</h1>
+    <h2 class="auth-title">{{ $t('auth.activate.title') }}</h2>
 
     <div v-if="key && !passkeysSupported" class="alert alert-warning mt-3" role="alert">
       {{ $t('auth.signIn.passkeysUnsupported') }}

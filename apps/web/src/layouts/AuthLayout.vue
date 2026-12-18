@@ -1,18 +1,32 @@
 <script setup lang="ts">
-// The pre-auth shell (sign-in, register, activate, confirm-email-change):
-// a plain card centered over a decorative background.
+// The public pages (sign-in, register, activate, confirm-email-change): what
+// Bagheera is, three benefits and a still of the app, beside the page's form.
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
-import StreamBackground from '../components/auth-background/StreamBackground.vue';
+import PublicPreview from './PublicPreview.vue';
+
+const benefits = ['manual', 'import', 'passkey'] as const;
 </script>
 
 <template>
   <div class="auth-shell">
-    <StreamBackground class="auth-bg" />
-    <div class="auth-grain" />
     <LanguageSwitcher class="auth-lang-switcher" />
-    <div class="auth-card">
-      <slot />
-    </div>
+    <main class="public-page">
+      <header class="public-intro">
+        <span class="logo-mark" aria-hidden="true">B</span>
+        <h1 class="public-title">Bagheera</h1>
+        <p class="public-lead">{{ $t('auth.public.lead') }}</p>
+      </header>
+      <div class="auth-card">
+        <slot />
+      </div>
+      <ul class="public-benefits">
+        <li v-for="benefit in benefits" :key="benefit">
+          <h3>{{ $t(`auth.public.benefits.${benefit}Title`) }}</h3>
+          <p>{{ $t(`auth.public.benefits.${benefit}`) }}</p>
+        </li>
+      </ul>
+      <PublicPreview class="public-preview-slot" />
+    </main>
   </div>
 </template>
 
@@ -27,42 +41,107 @@ import StreamBackground from '../components/auth-background/StreamBackground.vue
 .auth-shell {
   min-height: 100vh;
   position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px;
+  padding: 72px var(--space-5) var(--space-6);
   background: var(--bg);
 }
-.auth-bg,
-.auth-grain {
-  position: absolute;
-  inset: 0;
+
+/* Phone: intro, form, benefits; the preview is left out. */
+.public-page {
   width: 100%;
-  height: 100%;
-  pointer-events: none;
+  max-width: 1040px;
+  display: grid;
+  gap: var(--space-5);
+  animation: public-enter 0.5s ease-out both;
 }
-/* Fine paper grain over the background, so flat shapes read as a print. */
-.auth-grain {
-  opacity: 0.08;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0 0.1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.public-preview-slot {
+  display: none;
 }
+
+/* Wide: the pitch on the left, the form beside it. */
+@media (min-width: 900px) {
+  .public-page {
+    grid-template-columns: 1fr 400px;
+    column-gap: 72px;
+    align-items: start;
+  }
+  .auth-card {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+  .public-preview-slot {
+    display: block;
+  }
+}
+
+.public-intro .logo-mark {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  border-radius: 10px;
+}
+.public-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+.public-lead {
+  margin: 0;
+  max-width: 34em;
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+.public-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.public-benefits h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 16px;
+}
+.public-benefits p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.auth-card :slotted(.auth-title) {
+  margin: 0 0 var(--space-4);
+  font-size: 24px;
+}
+
 .auth-card {
   width: 100%;
-  max-width: 400px;
-  position: relative;
-  z-index: 1;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 44px 40px;
+  padding: 40px 36px;
   box-shadow: var(--shadow-float);
 }
 
 @media (max-width: 480px) {
   .auth-card {
-    padding: 36px 26px;
+    padding: 32px 24px;
+  }
+}
+
+/* The one entrance, on load. */
+@keyframes public-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-page {
+    animation: none;
   }
 }
 </style>

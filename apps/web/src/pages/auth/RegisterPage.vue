@@ -64,7 +64,7 @@ function useDifferentEmail() {
 <template>
   <AuthLayout>
     <template v-if="submittedEmail">
-      <h1>{{ $t('auth.register.title') }}</h1>
+      <h2 class="auth-title">{{ $t('auth.register.title') }}</h2>
 
       <p class="text-muted">{{ $t('auth.register.success', { email: submittedEmail }) }}</p>
 
@@ -74,7 +74,7 @@ function useDifferentEmail() {
     </template>
 
     <template v-else>
-      <h1>{{ $t('auth.register.title') }}</h1>
+      <h2 class="auth-title">{{ $t('auth.register.title') }}</h2>
 
       <div v-if="genericError" class="alert alert-danger" role="alert">
         {{ $t('auth.register.genericError') }}

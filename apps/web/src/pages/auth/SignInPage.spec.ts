@@ -38,6 +38,12 @@ describe('SignInPage', () => {
   });
 
   // Usernameless: no email field to probe which addresses have an account.
+  it('titles the form in an h2, under the product h1', () => {
+    const wrapper = mount(SignInPage, withGlobalPlugins());
+    expect(wrapper.get('h1').text()).toBe('Bagheera');
+    expect(wrapper.get('.auth-card h2').text()).toBe('Sign in');
+  });
+
   it('asks for no email — just the passkey button', () => {
     const wrapper = mount(SignInPage, withGlobalPlugins());
     expect(wrapper.find('input').exists()).toBe(false);

@@ -44,6 +44,24 @@ export default {
     all: 'All time',
   },
   auth: {
+    public: {
+      lead: 'A personal finance manager: your banks, accounts and operations, kept by hand.',
+      benefits: {
+        manualTitle: 'Every operation by hand',
+        manual: 'Enter your debits and credits yourself, then tick them off against your statement.',
+        importTitle: 'Your bank statements, imported',
+        import: "Drop your bank's OFX file: the operations already recorded are spotted.",
+        passkeyTitle: 'No password',
+        passkey: 'You sign in with a passkey: your fingerprint, face or device PIN unlocks it.',
+      },
+      preview: {
+        title: 'Accounts',
+        checking: 'Current account',
+        savings: 'Savings',
+        card: 'Credit card',
+        total: 'Total',
+      },
+    },
     signIn: {
       title: 'Sign in',
       submit: 'Sign in',
