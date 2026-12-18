@@ -52,7 +52,7 @@ async function pick(locale: Locale): Promise<void> {
   background: var(--surface-sunk);
   border: 1px solid var(--border-strong);
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   padding: 5px 7px 5px 9px;
   border-radius: 6px;
