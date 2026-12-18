@@ -19,25 +19,34 @@ describe('RowActions', () => {
     });
     const trigger = wrapper.get('button');
     expect(trigger.attributes('aria-label')).toBe('Actions for Chase');
-    expect(trigger.attributes('aria-haspopup')).toBe('menu');
+    // A disclosure, like the app's other popovers: no menu role without
+    // the arrow-key model it promises.
+    expect(trigger.attributes('aria-haspopup')).toBeUndefined();
     expect(trigger.attributes('aria-expanded')).toBe('false');
-    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(wrapper.find('.row-action').exists()).toBe(false);
 
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('true');
-    const items = wrapper.findAll('[role="menuitem"]');
+    expect(wrapper.find('[role="menu"], [role="menuitem"]').exists()).toBe(false);
+    const items = wrapper.findAll('button.row-action');
     expect(items.map((i) => i.text())).toEqual(['Edit', 'Delete']);
     expect(items[1].classes()).toContain('row-action-danger');
   });
 
-  it('hands over the chosen action and closes', async () => {
+  it('hands over the chosen action, closes, and gives focus back to its button', async () => {
     const wrapper = mount(RowActions, {
       ...withGlobalPlugins(),
       props: { label: 'Chase', actions },
+      attachTo: document.body,
     });
-    await wrapper.get('button').trigger('click');
-    await wrapper.findAll('[role="menuitem"]')[1].trigger('click');
+    const trigger = wrapper.get('button');
+    await trigger.trigger('click');
+    const item = wrapper.findAll('button.row-action')[1];
+    (item.element as HTMLButtonElement).focus();
+    await item.trigger('click');
     expect(wrapper.emitted('select')).toEqual([['delete']]);
-    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(wrapper.find('.row-action').exists()).toBe(false);
+    // Whatever opens next (a confirm, a dialog) hands focus back here.
+    expect(document.activeElement).toBe(trigger.element);
   });
 });

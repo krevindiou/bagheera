@@ -39,7 +39,7 @@ test('create a bank and an account, then edit the bank and close the account', a
   const menuOf = (name: string) =>
     page.getByRole('button', { name: en.common.actionsFor.replace('{name}', name), exact: true });
   const choose = (label: string) =>
-    page.getByRole('menuitem', { name: label, exact: true }).click();
+    page.locator('.row-action').getByText(label, { exact: true }).click();
 
   await menuOf(bankName).click();
   await choose(en.accounts.edit);

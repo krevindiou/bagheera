@@ -122,7 +122,7 @@ export default {
   accounts: {
     title: 'Comptes',
     toReconcile: '{amount} à pointer',
-    closedSection: 'Fermés ({count})',
+    closedSection: 'Clôturés ({count})',
     bankKind: 'Banque',
     empty: "Vous n'avez encore aucune banque.",
     addAccount: 'Nouveau compte',
@@ -155,11 +155,11 @@ export default {
     accountClosed: 'Compte clôturé',
     accountDeleted: 'Compte supprimé',
     confirmCloseBank:
-      'Clôturer la banque « {name} » ? Ses comptes restent consultables en la dépliant, mais leurs opérations ne peuvent plus être ajoutées, modifiées ni rapprochées, et leurs opérations planifiées s’arrêtent. Cette action est irréversible.',
+      'Clôturer la banque « {name} » ? Ses comptes passent dans Clôturés, où ils restent consultables, mais leurs opérations ne peuvent plus être ajoutées, modifiées ni rapprochées, et leurs opérations planifiées s’arrêtent. Cette action est irréversible.',
     confirmDeleteBank:
       'Supprimer la banque « {name} » et tous ses comptes ? Leurs opérations et opérations planifiées seront aussi supprimées, et les virements avec ces comptes dans vos autres comptes apparaîtront comme externes. Cette action est irréversible.',
     confirmCloseAccount:
-      'Clôturer le compte « {name} » ? Il reste visible, mais ses opérations ne peuvent plus être ajoutées, modifiées ni rapprochées, et ses opérations planifiées s’arrêtent. Cette action est irréversible.',
+      'Clôturer le compte « {name} » ? Il passe dans Clôturés, où il reste consultable, mais ses opérations ne peuvent plus être ajoutées, modifiées ni rapprochées, et ses opérations planifiées s’arrêtent. Cette action est irréversible.',
     confirmDeleteAccount:
       'Supprimer le compte « {name} » ? Ses opérations et opérations planifiées seront aussi supprimées, et les virements avec ce compte dans vos autres comptes apparaîtront comme externes. Cette action est irréversible.',
     genericError: "Une erreur s'est produite. Veuillez réessayer.",

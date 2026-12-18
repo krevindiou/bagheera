@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import IconButton from '../../components/IconButton.vue';
 import MenuPopover from '../../components/MenuPopover.vue';
 
@@ -10,8 +10,12 @@ defineProps<{ label: string; actions: { key: string; label: string; danger?: boo
 const emit = defineEmits<{ select: [key: string] }>();
 
 const open = ref(false);
+const trigger = useTemplateRef<InstanceType<typeof IconButton>>('trigger');
 
+// The chosen item leaves the page with the menu: the button takes focus
+// first, so the confirm or dialog the action opens hands it back there.
 function choose(key: string) {
+  (trigger.value?.$el as HTMLElement | undefined)?.focus();
   open.value = false;
   emit('select', key);
 }
@@ -21,19 +25,18 @@ function choose(key: string) {
   <MenuPopover v-model:open="open" class="row-actions" panel-class="row-actions-panel">
     <template #trigger="{ open: expanded, toggle }">
       <IconButton
+        ref="trigger"
         icon="more"
         :label="$t('common.actionsFor', { name: label })"
-        aria-haspopup="menu"
         :aria-expanded="expanded"
         @click="toggle"
       />
     </template>
-    <div role="menu" :aria-label="$t('common.actionsFor', { name: label })">
+    <div>
       <button
         v-for="action in actions"
         :key="action.key"
         type="button"
-        role="menuitem"
         class="row-action"
         :class="{ 'row-action-danger': action.danger }"
         @click="choose(action.key)"
