@@ -206,17 +206,23 @@ describe('UpcomingPage', () => {
     expect(page.find('[role="dialog"]').exists()).toBe(false);
   });
 
+  it('says a transfer to an account no longer in use is on hold', async () => {
+    serve({ a1: [scheduler('Saving', 'a1', { nextOccurrence: '2026-10-01', transferAccountId: 'a9' })] });
+    const page = await mountPage();
+    expect(page.findAll('section h2').map((e) => e.text())).toEqual(['Paused or ended']);
+    expect(page.get('.upcoming-when').text()).toBe('On hold');
+  });
+
   it('tells an ended scheduled operation from a paused one, and orders a same day by name', async () => {
     serve({
       a1: [
         scheduler('Zoo', 'a1', { nextOccurrence: '2026-12-18' }),
-        scheduler('Art', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'gone' }),
+        scheduler('Art', 'a1', { nextOccurrence: '2026-12-18' }),
         scheduler('Old', 'a1', { active: true }),
         scheduler('Gym', 'a1', { active: false }),
       ],
     });
     const page = await mountPage();
-    // The other account of a transfer is gone: the row names its own.
     expect(text(page, 'upcoming-row')[0]).toContain('ArtChecking ·');
     expect(text(page, 'upcoming-row')[1]).toContain('Zoo');
     expect(text(page, 'upcoming-row')[2]).toMatch(/^PausedGym/);

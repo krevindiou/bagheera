@@ -17,6 +17,7 @@ const isCredit = computed(() => scheduler.value.debit === null);
 
 const when = computed(() => {
   const next = scheduler.value.nextOccurrence;
+  if (props.item.held) return t('upcoming.onHold');
   if (!next) return scheduler.value.active ? t('schedulers.ended') : t('schedulers.paused');
   return new Intl.DateTimeFormat(locale.value, {
     weekday: 'short',
@@ -47,7 +48,7 @@ const amount = computed(
 
 <template>
   <span class="upcoming-line">
-    <span class="upcoming-when" :class="{ 'is-stopped': !scheduler.nextOccurrence }">{{
+    <span class="upcoming-when">{{
       when
     }}</span>
     <span class="upcoming-what">
