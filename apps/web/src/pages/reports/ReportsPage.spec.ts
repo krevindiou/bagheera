@@ -158,7 +158,6 @@ describe('ReportsPage', () => {
     expect(wrapper.text()).toContain('No reports yet.');
   });
 
-
   it('offers every report type behind a single New report button', async () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
@@ -274,7 +273,6 @@ describe('ReportsPage', () => {
     });
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
-
 
     expect(wrapper.find('.synthesis-chart').exists()).toBe(false);
     expect(wrapper.findComponent(RankedChart).props('facets')).toMatchObject([
@@ -447,7 +445,7 @@ describe('ReportsPage', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'x' });
   });
 
-  it("never reads the chart of the report just deleted", async () => {
+  it('never reads the chart of the report just deleted', async () => {
     mockGet([report(), report({ id: 'r2', title: 'Food' })]);
     apiClient.DELETE.mockResolvedValueOnce({
       data: undefined,
@@ -514,7 +512,7 @@ describe('ReportsPage', () => {
     expect(apiClient.DELETE).not.toHaveBeenCalled();
   });
 
-  it("says why a deletion failed, else that it did", async () => {
+  it('says why a deletion failed, else that it did', async () => {
     mockGet([report()]);
     apiClient.DELETE.mockResolvedValueOnce({
       data: undefined,

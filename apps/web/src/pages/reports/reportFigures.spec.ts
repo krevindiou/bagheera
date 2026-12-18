@@ -142,7 +142,11 @@ describe('reportFigures', () => {
   it('gives nothing for a report no operation matches', () => {
     expect(
       reportFigures(
-        { kind: 'sum', periodGrouping: 'year', data: { kind: 'series', series: { hidden: true, axisBounds: null, series: [] } } },
+        {
+          kind: 'sum',
+          periodGrouping: 'year',
+          data: { kind: 'series', series: { hidden: true, axisBounds: null, series: [] } },
+        },
         t,
       ),
     ).toEqual([]);
@@ -161,7 +165,7 @@ describe('reportFigures', () => {
     },
   });
 
-  it('names the biggest category or payment method in the member\'s language', () => {
+  it("names the biggest category or payment method in the member's language", () => {
     const [byCategory] = reportFigures(
       distributionOf('category', [{ label: 'Housing', points: [point('all', 900)] }]),
       t,
