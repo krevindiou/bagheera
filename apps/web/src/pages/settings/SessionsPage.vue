@@ -120,7 +120,7 @@ async function signOutOthers() {
               >
                 <td>
                   {{ describe(session) }}
-                  <span v-if="session.current" class="badge text-bg-secondary ms-1">
+                  <span v-if="session.current" class="pill ms-1">
                     {{ $t('settings.sessions.thisDevice') }}
                   </span>
                 </td>
