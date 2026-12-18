@@ -49,19 +49,19 @@ async function onSubmit(): Promise<void> {
 <template>
   <form novalidate @submit.prevent="onSubmit">
     <SettingsSection :title="$t('settings.timeZone.label')">
-    <FormField
-      :label="$t('settings.timeZone.label')"
-      for="profile-time-zone"
-      :hint="$t('settings.timeZone.hint')"
-    >
-      <select id="profile-time-zone" v-model="timeZone" class="form-select">
-        <optgroup v-for="group in groups" :key="group.region" :label="group.region">
-          <option v-for="zone in group.zones" :key="zone.value" :value="zone.value">
-            {{ zone.label }}
-          </option>
-        </optgroup>
-      </select>
-    </FormField>
+      <FormField
+        :label="$t('settings.timeZone.label')"
+        for="profile-time-zone"
+        :hint="$t('settings.timeZone.hint')"
+      >
+        <select id="profile-time-zone" v-model="timeZone" class="form-select">
+          <optgroup v-for="group in groups" :key="group.region" :label="group.region">
+            <option v-for="zone in group.zones" :key="zone.value" :value="zone.value">
+              {{ zone.label }}
+            </option>
+          </optgroup>
+        </select>
+      </FormField>
 
       <template #actions>
         <button type="submit" class="btn btn-primary" :disabled="isSubmitting">

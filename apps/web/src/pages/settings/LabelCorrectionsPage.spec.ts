@@ -125,6 +125,20 @@ describe('LabelCorrectionsPage', () => {
 
   it('lists the corrections in one section', async () => {
     const wrapper = await mountPage();
-    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Label corrections']);
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual([
+      'Label corrections',
+    ]);
+  });
+
+  it('claims no success when a deletion is answered without a count', async () => {
+    const wrapper = await mountPage();
+    apiClient.POST.mockResolvedValueOnce(ok(undefined));
+    await wrapper.findAll('[data-testid="label-correction-row"] input')[0].setValue(true);
+    await wrapper.find('[data-testid="label-correction-delete"]').trigger('click');
+    apiClient.GET.mockResolvedValue(ok({ items: [], limit: 1000 }));
+    useConfirm().settle(true);
+    await flushPromises();
+    // No count is read as nothing deleted: no success is claimed.
+    expect(useToast().toasts.map((toast) => toast.variant)).toEqual(['error']);
   });
 });

@@ -3,17 +3,18 @@ export interface TimeZoneGroup {
   zones: { value: string; label: string }[];
 }
 
-// "+01:00" / "−03:00" at `now`: GMT offsets come back as "GMT+1",
-// "GMT+5:30" or plain "GMT" from the longOffset name.
-function offsetAt(zone: string, now: Date): string {
-  const name =
-    new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
-      .formatToParts(now)
-      .find((part) => part.type === 'timeZoneName')?.value ?? 'GMT';
-  const match = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(name);
-  if (!match) return '+00:00';
-  const [, sign, hours, minutes = '00'] = match;
-  return `${sign === '-' ? '−' : '+'}${hours.padStart(2, '0')}:${minutes}`;
+// "+01:00" / "−03:00" at `now`, from the zone's longOffset name. Null for a zone this
+// browser doesn't know (a stored one its ICU predates).
+function offsetAt(zone: string, now: Date): string | null {
+  let format: Intl.DateTimeFormat;
+  try {
+    format = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' });
+  } catch {
+    return null;
+  }
+  const name = format.formatToParts(now).find((part) => part.type === 'timeZoneName')!.value;
+  // longOffset reads "GMT±HH:MM", or plain "GMT" at zero.
+  return (name.slice(3) || '+00:00').replace('-', '\u2212');
 }
 
 /**
@@ -27,7 +28,8 @@ export function timeZoneOptions(zones: readonly string[], now: Date): TimeZoneGr
     const region = parts.length > 1 ? parts[0] : 'UTC';
     const city = parts[parts.length - 1].replaceAll('_', ' ');
     const list = groups.get(region) ?? [];
-    list.push({ value: zone, label: `${city} (UTC${offsetAt(zone, now)})` });
+    const offset = offsetAt(zone, now);
+    list.push({ value: zone, label: offset === null ? city : `${city} (UTC${offset})` });
     groups.set(region, list);
   }
   return [...groups.entries()]
