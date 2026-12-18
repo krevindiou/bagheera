@@ -518,7 +518,7 @@ describe('DashboardPage', () => {
       ['Ally', 'Savings'],
     ]);
     const add = section.get('[data-testid="add-account"]');
-    expect(add.text()).toContain('Add an account');
+    expect(add.text()).toContain('New account');
     expect(add.attributes('href')).toBe('/en/accounts?start=new-account');
     // The add card comes last.
     const links = section.findAll('a');
@@ -631,12 +631,12 @@ describe('DashboardPage', () => {
     const usdColor = SECOND_COLOR;
     expect(chart.props('series')).toEqual([
       {
-        label: 'USD Debit',
+        label: 'USD Expense',
         color: usdColor,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],
       },
-      { label: 'USD Credit', color: usdColor, points: [{ period: '2026-01', value: 20 }] },
+      { label: 'USD Income', color: usdColor, points: [{ period: '2026-01', value: 20 }] },
     ]);
   });
 
@@ -663,7 +663,7 @@ describe('DashboardPage', () => {
     const chart = wrapper.findComponent(SynthesisChart);
     expect(chart.props('series')).toEqual([
       {
-        label: 'USD Debit',
+        label: 'USD Expense',
         color: SECOND_COLOR,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],

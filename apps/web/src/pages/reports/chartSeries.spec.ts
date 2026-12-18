@@ -24,13 +24,13 @@ describe('toChartSeries', () => {
     const color = colorForCurrency('USD');
     expect(toChartSeries(series, t, colorForCurrency)).toEqual([
       {
-        label: 'USD operations.debit',
+        label: 'USD operations.expense',
         color,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],
       },
       {
-        label: 'USD operations.credit',
+        label: 'USD operations.income',
         color,
         points: [{ period: '2026-01', value: 20 }],
       },
@@ -45,7 +45,7 @@ describe('toChartSeries', () => {
     };
     expect(toChartSeries(series, t, colorForCurrency)).toEqual([
       {
-        label: 'USD operations.credit',
+        label: 'USD operations.income',
         color: colorForCurrency('USD'),
         points: [{ period: '2026-01', value: 20 }],
       },
@@ -60,7 +60,7 @@ describe('toChartSeries', () => {
     };
     expect(toChartSeries(series, t, colorForCurrency)).toEqual([
       {
-        label: 'USD operations.debit',
+        label: 'USD operations.expense',
         color: colorForCurrency('USD'),
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],
@@ -88,13 +88,13 @@ describe('toChartSeries', () => {
     expect(usdColor).not.toBe(eurColor);
     expect(toChartSeries(series, t, colorForCurrency)).toEqual([
       {
-        label: 'USD operations.debit',
+        label: 'USD operations.expense',
         color: usdColor,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 50 }],
       },
       {
-        label: 'EUR operations.credit',
+        label: 'EUR operations.income',
         color: eurColor,
         points: [{ period: '2026-01', value: 30 }],
       },

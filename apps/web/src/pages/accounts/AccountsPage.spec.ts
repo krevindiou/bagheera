@@ -173,7 +173,7 @@ describe('AccountsPage', () => {
     expect(wrapper.text()).not.toContain("You don't have any bank yet.");
   });
 
-  it('shows each open bank as a card with its open accounts, their balance and what is left to reconcile', async () => {
+  it('shows each open bank as a card with its open accounts, their balance and what is left not reconciled', async () => {
     mockData(
       [bank('b1', 'Chase'), bank('b2', 'Empty Bank')],
       [
@@ -191,7 +191,7 @@ describe('AccountsPage', () => {
     expect(rows[0].get('.account-name').text()).toBe('Checking');
     expect(rows[0].get('[data-testid="account-balance"]').text()).toBe('$1,200.40');
     expect(rows[0].get('[data-testid="account-to-reconcile"]').text()).toBe(
-      '+$200.40 to reconcile',
+      '+$200.40 not reconciled',
     );
     // Nothing left to reconcile: no second figure.
     expect(rows[1].find('[data-testid="account-to-reconcile"]').exists()).toBe(false);
@@ -744,7 +744,7 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('reads a missing balance as zero, with nothing to reconcile', async () => {
+  it('reads a missing balance as zero, with nothing not reconciled', async () => {
     const withoutBalances = (a: Account): Account => ({
       ...a,
       balance: undefined,

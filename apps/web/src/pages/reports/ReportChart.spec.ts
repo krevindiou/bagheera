@@ -57,8 +57,8 @@ describe('ReportChart', () => {
     expect(wrapper.findComponent(RankedChart).exists()).toBe(false);
     const chart = wrapper.getComponent(SynthesisChart);
     expect(chart.props('series')).toMatchObject([
-      { label: 'USD Debit', dash: [8, 4], points: [{ period: '2026-01', value: 10 }] },
-      { label: 'USD Credit', points: [{ period: '2026-01', value: 5 }] },
+      { label: 'USD Expense', dash: [8, 4], points: [{ period: '2026-01', value: 10 }] },
+      { label: 'USD Income', points: [{ period: '2026-01', value: 5 }] },
     ]);
     expect(chart.props('axisBounds')).toEqual({ min: 0, max: 10 });
   });

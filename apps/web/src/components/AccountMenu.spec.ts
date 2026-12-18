@@ -99,7 +99,7 @@ describe('AccountMenu', () => {
     expect(wrapper.find('.account-panel').exists()).toBe(false);
   });
 
-  it('opens to show every supported locale and Logout, closes on a second click', async () => {
+  it('opens to show every supported locale and Sign out, closes on a second click', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
     const trigger = wrapper.get('.account-trigger');
@@ -112,7 +112,7 @@ describe('AccountMenu', () => {
         .findAll('.menu-option')
         .map((o) => o.text().trim()),
     ).toEqual(['English', 'Français']);
-    expect(wrapper.get('.account-logout').text()).toContain('Logout');
+    expect(wrapper.get('.account-logout').text()).toContain('Sign out');
 
     // The language choices: a labelled group of toggle buttons (Tab moves
     // between them; no arrow keys are promised).
