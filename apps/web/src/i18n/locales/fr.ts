@@ -49,7 +49,8 @@ export default {
         manualTitle: 'Chaque opération à la main',
         manual: 'Saisissez vous-même débits et crédits, puis pointez-les sur votre relevé.',
         importTitle: 'Vos relevés bancaires, importés',
-        import: 'Déposez le fichier OFX de votre banque : les opérations déjà saisies sont repérées.',
+        import:
+          'Déposez le fichier OFX de votre banque : les opérations déjà saisies sont repérées.',
         passkeyTitle: 'Sans mot de passe',
         passkey:
           'Vous vous connectez avec une clé d’accès : votre empreinte, votre visage ou le code de votre appareil la déverrouille.',
