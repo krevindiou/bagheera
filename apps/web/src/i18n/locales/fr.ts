@@ -520,6 +520,17 @@ export default {
   },
   reports: {
     title: 'Rapports',
+    figures: {
+      expenses: 'Dépenses',
+      income: 'Revenus',
+      net: 'Solde',
+      averageExpense: 'Dépense moyenne',
+      averageIncome: 'Revenu moyen',
+      totalExpenses: 'Total des dépenses',
+      totalIncome: 'Total des revenus',
+      biggestExpense: 'Plus grosse dépense : {label}',
+      biggestIncome: 'Plus gros revenu : {label}',
+    },
     createTitle: 'Nouveau rapport',
     editTitle: 'Modifier le rapport',
     type: 'Type',

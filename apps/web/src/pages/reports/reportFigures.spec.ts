@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { toMinorUnits as m } from '@bagheera/money';
+import { i18n } from '../../i18n';
+import { reportFigures } from './reportFigures';
+
+const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {});
+const point = (period: string, value: number) => ({ period, value: m(value) });
+
+describe('reportFigures', () => {
+  it('sums expenses and income per currency, with the net signed', () => {
+    const groups = reportFigures(
+      {
+        kind: 'sum',
+        periodGrouping: 'month',
+        data: {
+          kind: 'series',
+          series: {
+            hidden: false,
+            axisBounds: null,
+            series: [
+              {
+                currency: 'EUR',
+                debit: [point('2026-01', 100), point('2026-02', 50)],
+                credit: [point('2026-01', 120)],
+              },
+              { currency: 'USD', debit: [point('2026-01', 10)], credit: [] },
+            ],
+          },
+        },
+      },
+      t,
+    );
+
+    expect(groups).toEqual([
+      {
+        currency: 'EUR',
+        figures: [
+          { key: 'expenses', label: 'Expenses', value: '€150.00' },
+          { key: 'income', label: 'Income', value: '€120.00' },
+          { key: 'net', label: 'Net', value: '−€30.00' },
+        ],
+      },
+      {
+        currency: 'USD',
+        figures: [
+          { key: 'expenses', label: 'Expenses', value: '$10.00' },
+          { key: 'income', label: 'Income', value: '$0.00' },
+          { key: 'net', label: 'Net', value: '−$10.00' },
+        ],
+      },
+    ]);
+  });
+
+  it("gives an average report's last period", () => {
+    const [group] = reportFigures(
+      {
+        kind: 'average',
+        periodGrouping: 'month',
+        data: {
+          kind: 'series',
+          series: {
+            hidden: false,
+            axisBounds: null,
+            series: [
+              {
+                currency: 'EUR',
+                debit: [point('2026-02', 40), point('2026-01', 90)],
+                credit: [point('2026-01', 300)],
+              },
+            ],
+          },
+        },
+      },
+      t,
+    );
+
+    expect(group.figures).toEqual([
+      { key: 'averageExpense', label: 'Average expense, Feb 2026', value: '€40.00' },
+      { key: 'averageIncome', label: 'Average income, Jan 2026', value: '€300.00' },
+    ]);
+  });
+
+  it('gives a distribution its total and its biggest label, never "Other"', () => {
+    const [group] = reportFigures(
+      {
+        kind: 'distribution',
+        periodGrouping: 'all',
+        data: {
+          kind: 'distribution',
+          distribution: {
+            dataGrouping: 'third_party',
+            hidden: false,
+            series: [
+              {
+                currency: 'EUR',
+                debit: [
+                  { label: null, points: [point('all', 500)] },
+                  { label: 'Grocer', points: [point('2026-01', 80), point('2026-02', 70)] },
+                  { label: 'Cinema', points: [point('all', 20)] },
+                ],
+                credit: [{ label: 'Employer', points: [point('all', 2000)] }],
+              },
+            ],
+          },
+        },
+      },
+      t,
+    );
+
+    expect(group.figures).toEqual([
+      { key: 'totalExpenses', label: 'Total expenses', value: '€670.00' },
+      { key: 'biggestExpense', label: 'Biggest expense: Grocer', value: '€150.00' },
+    ]);
+  });
+
+  it('falls back to income for a distribution without expenses', () => {
+    const [group] = reportFigures(
+      {
+        kind: 'distribution',
+        periodGrouping: 'all',
+        data: {
+          kind: 'distribution',
+          distribution: {
+            dataGrouping: 'third_party',
+            hidden: false,
+            series: [
+              {
+                currency: 'EUR',
+                debit: [],
+                credit: [{ label: 'Employer', points: [point('all', 2000)] }],
+              },
+            ],
+          },
+        },
+      },
+      t,
+    );
+
+    expect(group.figures.map((f) => f.key)).toEqual(['totalIncome', 'biggestIncome']);
+  });
+
+  it('gives nothing for a report no operation matches', () => {
+    expect(
+      reportFigures(
+        { kind: 'sum', periodGrouping: 'year', data: { kind: 'series', series: { hidden: true, axisBounds: null, series: [] } } },
+        t,
+      ),
+    ).toEqual([]);
+  });
+});
