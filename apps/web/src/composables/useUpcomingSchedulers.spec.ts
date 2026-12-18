@@ -112,9 +112,7 @@ describe('useUpcomingSchedulers', () => {
     const upcoming = run(() => useUpcomingSchedulers());
     await flushPromises();
 
-    expect(
-      upcoming.groups.value.map((g) => [g.key, g.items.map((i) => i.scheduler.id)]),
-    ).toEqual([
+    expect(upcoming.groups.value.map((g) => [g.key, g.items.map((i) => i.scheduler.id)])).toEqual([
       ['week', ['friday', 'sunday']],
       ['month', ['month']],
       ['later', ['later']],
@@ -130,9 +128,7 @@ describe('useUpcomingSchedulers', () => {
 
   it("keeps each account's currency and carries a transfer's other account", async () => {
     serve([checking, savings], {
-      a1: [
-        scheduler('saving', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'a2' }),
-      ],
+      a1: [scheduler('saving', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'a2' })],
       a2: [scheduler('rent', 'a2', { nextOccurrence: '2026-12-19' })],
     });
     const upcoming = run(() => useUpcomingSchedulers());
@@ -148,7 +144,10 @@ describe('useUpcomingSchedulers', () => {
   });
 
   it('leaves closed accounts out', async () => {
-    serve([checking, closed], { a1: [], a3: [scheduler('x', 'a3', { nextOccurrence: '2026-12-18' })] });
+    serve([checking, closed], {
+      a1: [],
+      a3: [scheduler('x', 'a3', { nextOccurrence: '2026-12-18' })],
+    });
     const upcoming = run(() => useUpcomingSchedulers());
     await flushPromises();
 
@@ -189,7 +188,11 @@ describe('useUpcomingSchedulers', () => {
         ? ok([checking])
         : path === '/banks'
           ? ok([bank])
-          : { data: undefined, error: { message: 'boom' }, response: new Response(null, { status: 500 }) },
+          : {
+              data: undefined,
+              error: { message: 'boom' },
+              response: new Response(null, { status: 500 }),
+            },
     );
     const upcoming = run(() => useUpcomingSchedulers());
     await flushPromises();
