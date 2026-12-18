@@ -506,6 +506,17 @@ export default {
   },
   reports: {
     title: 'Reports',
+    figures: {
+      expenses: 'Expenses',
+      income: 'Income',
+      net: 'Net',
+      averageExpense: 'Average expense',
+      averageIncome: 'Average income',
+      totalExpenses: 'Total expenses',
+      totalIncome: 'Total income',
+      biggestExpense: 'Biggest expense: {label}',
+      biggestIncome: 'Biggest income: {label}',
+    },
     createTitle: 'New report',
     editTitle: 'Edit report',
     type: 'Type',
