@@ -32,7 +32,6 @@ describe('useTheme', () => {
   beforeEach(() => {
     localStorage.clear();
     delete html.dataset.theme;
-    delete html.dataset.bsTheme;
   });
 
   afterEach(() => {
@@ -40,12 +39,12 @@ describe('useTheme', () => {
     vi.unstubAllGlobals();
   });
 
-  it('stays light with nothing stored, even when the system is dark', async () => {
+  it('follows the system with nothing stored', async () => {
     stubDarkQuery(true);
-    const { applyStoredTheme } = await loadTheme();
+    const { applyStoredTheme, useTheme } = await loadTheme();
     applyStoredTheme();
-    expect(html.dataset.theme).toBe('light');
-    expect(html.dataset.bsTheme).toBe('light');
+    expect(useTheme().preference.value).toBe('system');
+    expect(html.dataset.theme).toBe('dark');
   });
 
   it('applies a stored dark preference', async () => {
@@ -54,15 +53,14 @@ describe('useTheme', () => {
     const { applyStoredTheme } = await loadTheme();
     applyStoredTheme();
     expect(html.dataset.theme).toBe('dark');
-    expect(html.dataset.bsTheme).toBe('dark');
   });
 
-  it('falls back to light on an unknown stored value', async () => {
+  it('falls back to the system on an unknown stored value', async () => {
     stubDarkQuery(true);
     localStorage.setItem('bagheera.theme', 'nonsense');
     const { applyStoredTheme } = await loadTheme();
     applyStoredTheme();
-    expect(html.dataset.theme).toBe('light');
+    expect(html.dataset.theme).toBe('dark');
   });
 
   it('follows the system when the preference is system', async () => {

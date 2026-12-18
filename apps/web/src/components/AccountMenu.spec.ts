@@ -12,6 +12,7 @@ import { router } from '../router';
 import { useSessionStore } from '../stores/session.store';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import AccountMenu from './AccountMenu.vue';
+import { useTheme } from '../composables/useTheme';
 
 // Polls, like waitForRouteName: the replace() goes through an async guard.
 async function waitForLocale(locale: string): Promise<void> {
@@ -105,7 +106,9 @@ describe('AccountMenu', () => {
 
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.findAll('.menu-option').map((o) => o.text().trim())).toEqual([
+    expect(
+      wrapper.get('[aria-label="Language"]').findAll('.menu-option').map((o) => o.text().trim()),
+    ).toEqual([
       'English',
       'Français',
     ]);
@@ -113,13 +116,31 @@ describe('AccountMenu', () => {
 
     // The language options sit in a labelled listbox, so `role="option"`
     // has the parent ARIA requires.
-    const listbox = wrapper.get('[role="listbox"]');
+    const listbox = wrapper.get('[role="listbox"][aria-label="Language"]');
     expect(listbox.attributes('aria-label')).toBe('Language');
     expect(listbox.findAll('[role="option"]')).toHaveLength(2);
 
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('false');
     expect(wrapper.find('.account-panel').exists()).toBe(false);
+  });
+
+  it('offers Light, Dark and System, the current one selected, and switches the theme', async () => {
+    const wrapper = mount(AccountMenu, withGlobalPlugins());
+    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useTheme().setPreference('system');
+    await wrapper.get('.account-trigger').trigger('click');
+
+    const themes = wrapper.get('[role="listbox"][aria-label="Theme"]');
+    const options = themes.findAll('[role="option"]');
+    expect(options.map((option) => option.text().trim())).toEqual(['Light', 'Dark', 'System']);
+    expect(options[2].attributes('aria-selected')).toBe('true');
+
+    await options[1].trigger('click');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('bagheera.theme')).toBe('dark');
+    expect(wrapper.find('.account-panel').exists()).toBe(true);
+    useTheme().setPreference('light');
   });
 
   it('switches locale, persists it server-side, and closes the menu', async () => {

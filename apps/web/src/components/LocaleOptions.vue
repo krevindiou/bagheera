@@ -28,33 +28,3 @@ const { t } = useI18n();
     </button>
   </div>
 </template>
-
-<style scoped>
-.menu-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  background: none;
-  border: none;
-  padding: 7px 9px;
-  border-radius: 5px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-  text-align: left;
-}
-.menu-option:hover {
-  background: var(--surface-sunk);
-  color: var(--text);
-}
-.menu-option.selected {
-  color: var(--text);
-}
-.menu-check {
-  color: var(--accent-strong);
-  flex: none;
-}
-</style>

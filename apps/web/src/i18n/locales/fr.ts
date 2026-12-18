@@ -924,4 +924,10 @@ export default {
     success: 'Langue mise à jour.',
     genericError: "Une erreur s'est produite. Veuillez réessayer.",
   },
+  theme: {
+    label: 'Thème',
+    light: 'Clair',
+    dark: 'Sombre',
+    system: 'Système',
+  },
 };
