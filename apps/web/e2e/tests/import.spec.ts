@@ -311,6 +311,7 @@ test('import from the top bar into the account on screen, a category chosen for 
   const batchCategory = page.locator('#import-batch-category');
   const firstCategory = (await batchCategory.locator('option').nth(1).textContent())?.trim() ?? '';
   await batchCategory.selectOption({ index: 1 });
+  await page.getByTestId('import-batch-apply').click();
   await expect(page.getByTestId('import-batch-status')).toHaveText('Applied to 2 rows.');
   for (const select of await page.getByTestId('import-row-category').all()) {
     await expect(select.locator('option:checked')).toHaveText(firstCategory);
