@@ -425,7 +425,7 @@ button:focus-visible,
 /* ---------- Pills (Closed/Deleted/Homepage tags, operation tags) ---------- */
 .pill {
   display: inline-block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.6;
   border-radius: 999px;

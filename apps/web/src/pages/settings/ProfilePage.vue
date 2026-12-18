@@ -65,25 +65,25 @@ const onSubmit = handleSubmit(async (values) => {
     <div class="settings-stack">
       <form novalidate @submit="onSubmit">
         <SettingsSection :title="$t('settings.profile.email')">
-      <FormField
-        :label="$t('settings.profile.email')"
-        for="profile-email"
-        :error="errors.email && $t('auth.validation.email')"
-      >
-        <input
-          id="profile-email"
-          v-model="email"
-          v-bind="emailAttrs"
-          v-autofocus
-          type="email"
-          inputmode="email"
-          autocomplete="email"
-          class="form-control"
-          :class="{ 'is-invalid': errors.email }"
-        />
-      </FormField>
+          <FormField
+            :label="$t('settings.profile.email')"
+            for="profile-email"
+            :error="errors.email && $t('auth.validation.email')"
+          >
+            <input
+              id="profile-email"
+              v-model="email"
+              v-bind="emailAttrs"
+              v-autofocus
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              class="form-control"
+              :class="{ 'is-invalid': errors.email }"
+            />
+          </FormField>
 
-      <p class="settings-hint">{{ $t('settings.profile.stepUpHint') }}</p>
+          <p class="settings-hint">{{ $t('settings.profile.stepUpHint') }}</p>
           <template #actions>
             <button type="submit" class="btn btn-primary" :disabled="isSubmitting || isUnchanged">
               {{ $t('settings.profile.submit') }}

@@ -195,9 +195,19 @@ describe('ProfilePage', () => {
 
   it('saves the email address and the time zone each in its own section', () => {
     const wrapper = mountWithSession('a@b.c');
-    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Email address', 'Time zone']);
-    expect(
-      wrapper.findAll('.settings-section-actions button').map((b) => b.text()),
-    ).toEqual(['Save email address', 'Save time zone']);
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual([
+      'Email address',
+      'Time zone',
+    ]);
+    expect(wrapper.findAll('.settings-section-actions button').map((b) => b.text())).toEqual([
+      'Save email address',
+      'Save time zone',
+    ]);
+  });
+
+  it('starts empty, with nothing to save, before the member is known', () => {
+    const wrapper = mount(ProfilePage, withGlobalPlugins());
+    expect(wrapper.get<HTMLInputElement>('#profile-email').element.value).toBe('');
+    expect(wrapper.get('.settings-section-actions button').attributes('disabled')).toBeDefined();
   });
 });
