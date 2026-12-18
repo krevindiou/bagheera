@@ -137,13 +137,13 @@ async function signOut(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   text-transform: uppercase;
 }
 .account-email {
   padding: 8px 9px 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -163,7 +163,7 @@ async function signOut(): Promise<void> {
 }
 .account-section-label {
   padding: 8px 9px 4px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -183,7 +183,7 @@ async function signOut(): Promise<void> {
   border: none;
   padding: 9px;
   border-radius: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--danger);
   cursor: pointer;

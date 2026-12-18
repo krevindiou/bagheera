@@ -774,6 +774,8 @@ describe('ImportPage', () => {
       const row = wrapper.find('[data-testid="import-row-import"]');
       expect(row.find('[data-testid="import-third-party"]').text()).toBe('Bakery');
       expect(row.find('[data-testid="import-label-origin"]').text()).toBe('Remembered correction');
+      // A token pill, readable in dark, not a near-white Bootstrap chip.
+      expect(row.get('[data-testid="import-label-origin"]').classes()).toContain('pill');
       expect(row.find('[data-testid="import-source-label"]').text()).toContain(
         'CB*1234 BOULANGERIE',
       );
