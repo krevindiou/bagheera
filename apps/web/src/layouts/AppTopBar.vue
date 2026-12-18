@@ -61,10 +61,11 @@ const importTo = computed(() => {
         v-if="activeAccounts.length > 0"
         :to="importTo"
         class="btn btn-outline-secondary import-statement"
+        :aria-label="t('nav.importStatement')"
         data-testid="import-statement"
       >
         <AppIcon name="import" :size="18" />
-        {{ t('nav.importStatement') }}
+        <span class="import-statement-label">{{ t('nav.importStatement') }}</span>
       </router-link>
 
       <button
@@ -188,6 +189,13 @@ const importTo = computed(() => {
 }
 .new-operation + .top-bar-account {
   margin-left: 0;
+}
+/* Both labelled only where the bar has room for them (about 1000px in
+   French); then the import, then the new operation, show their icon alone. */
+@media (max-width: 1079.98px) {
+  .import-statement-label {
+    display: none;
+  }
 }
 @media (max-width: 899.98px) {
   .new-operation-label {

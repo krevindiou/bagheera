@@ -53,6 +53,15 @@ export function useImportRows(
     }),
   );
 
+  // Rows leave the filter (a category given, a row no longer included):
+  // never stay on a page past the last one.
+  watch(
+    () => Math.max(1, Math.ceil(filteredRows.value.length / PREVIEW_PAGE_SIZE)),
+    (last) => {
+      if (page.value > last) page.value = last;
+    },
+  );
+
   const pageRows = computed(() =>
     filteredRows.value.slice((page.value - 1) * PREVIEW_PAGE_SIZE, page.value * PREVIEW_PAGE_SIZE),
   );
