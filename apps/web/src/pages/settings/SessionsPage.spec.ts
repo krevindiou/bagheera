@@ -130,6 +130,18 @@ describe('SessionsPage', () => {
     expect(other.text()).toContain('At sign-in: 203.0.113.7');
   });
 
+  it('shows an IPv4 address without its IPv6-mapped prefix, and an IPv6 one as is', async () => {
+    const wrapper = await mountPage([
+      CURRENT,
+      { ...OTHER, ipAddress: '2001:db8::1', lastIpAddress: '::ffff:192.0.2.40' },
+    ]);
+
+    const other = wrapper.find(`[data-testid="session-${OTHER.id}"]`);
+    expect(other.text()).toContain('192.0.2.40');
+    expect(other.text()).not.toContain('::ffff:');
+    expect(other.text()).toContain('At sign-in: 2001:db8::1');
+  });
+
   it('says so when neither the browser nor the system is known', async () => {
     const wrapper = await mountPage([CURRENT, { ...OTHER, os: null }]);
 

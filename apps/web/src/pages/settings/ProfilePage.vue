@@ -67,6 +67,7 @@ const onSubmit = handleSubmit(async (values) => {
         <SettingsSection :title="$t('settings.profile.email')">
           <FormField
             :label="$t('settings.profile.email')"
+            label-hidden
             for="profile-email"
             :error="errors.email && $t('auth.validation.email')"
           >
@@ -74,7 +75,6 @@ const onSubmit = handleSubmit(async (values) => {
               id="profile-email"
               v-model="email"
               v-bind="emailAttrs"
-              v-autofocus
               type="email"
               inputmode="email"
               autocomplete="email"

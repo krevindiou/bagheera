@@ -65,12 +65,11 @@ describe('ProfilePage', () => {
     );
   });
 
-  // Native `autofocus` only fires on a full page load; reached through a
-  // client-side navigation, focus would stay on the link that was clicked.
-  it('focuses the email field when the page mounts', () => {
+  // Opening Settings to read it shouldn't drop the caret into the email.
+  it('leaves the email field unfocused when the page mounts', () => {
     const wrapper = mountWithSession('member@example.com', document.body);
 
-    expect(document.activeElement).toBe(wrapper.find('#profile-email').element);
+    expect(document.activeElement).not.toBe(wrapper.find('#profile-email').element);
     wrapper.unmount();
   });
 

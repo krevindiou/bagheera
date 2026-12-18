@@ -58,7 +58,7 @@ const banks: Bank[] = [{ id: 'b1', name: 'Chase', closed: false, deleted: false 
 // it needs a host that owns the `useForm`.
 function mountFields(
   initial: Partial<OperationForm> = {},
-  accountOverrides: { accounts?: Account[]; banks?: Bank[] } = {},
+  accountOverrides: { accounts?: Account[]; banks?: Bank[]; hideYesterday?: boolean } = {},
 ) {
   let form!: ReturnType<typeof useForm<OperationForm>>;
   const Host = defineComponent({
@@ -78,6 +78,7 @@ function mountFields(
             accounts: accountOverrides.accounts ?? accounts,
             banks: accountOverrides.banks ?? banks,
             valueDateLabel: 'Value date',
+            hideYesterday: accountOverrides.hideYesterday,
           },
           slots,
         );
@@ -146,6 +147,12 @@ describe('OperationFields', () => {
     expect(form().values.valueDate).toBe('2026-12-18');
     await button('Yesterday').trigger('click');
     expect(form().values.valueDate).toBe('2026-12-17');
+    wrapper.unmount();
+  });
+
+  it('leaves out "Yesterday" for a schedule\'s first occurrence', () => {
+    const { wrapper } = mountFields({}, { hideYesterday: true });
+    expect(wrapper.findAll('.date-shortcut').map((b) => b.text())).toEqual(['Today']);
     wrapper.unmount();
   });
 

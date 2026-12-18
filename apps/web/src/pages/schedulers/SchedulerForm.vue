@@ -149,6 +149,7 @@ async function onDelete() {
       :banks="banks"
       :stored-transfer-account-id="scheduler?.transferAccountId"
       :value-date-label="$t('schedulers.firstOccurrence')"
+      hide-yesterday
       :value-date-hint="showPastOccurrencesHint ? $t('schedulers.pastOccurrencesHint') : undefined"
     >
       <template #after-value-date>

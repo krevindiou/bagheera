@@ -253,9 +253,9 @@ describe('ImportPage', () => {
       await router.push({ name: 'import' });
       await mountPage();
       expect((wrapper!.get('#import-account').element as HTMLSelectElement).value).toBe('');
-      expect(wrapper!.get('[data-testid="import-choose-account"]').text()).toContain(
-        'Choose the account',
-      );
+      // The select's placeholder says it, once.
+      expect(wrapper!.get('#import-account option[value=""]').text()).toBe('Choose an account…');
+      expect(wrapper!.text().match(/Choose an account/g)).toHaveLength(1);
       expect(wrapper!.get('[data-testid="import-file"]').attributes('disabled')).toBeDefined();
     });
 

@@ -84,6 +84,11 @@ async function signOutOthers() {
   toast(t('settings.sessions.signedOutOthers'), 'success');
   await reload();
 }
+
+// An IPv4 client seen through a dual-stack socket comes as `::ffff:1.2.3.4`.
+function displayIp(address: string): string {
+  return address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+}
 </script>
 
 <template>
@@ -125,17 +130,21 @@ async function signOutOthers() {
                   </span>
                 </td>
                 <td>
-                  {{ session.lastIpAddress ?? $t('settings.sessions.unknownAddress') }}
+                  {{
+                    session.lastIpAddress
+                      ? displayIp(session.lastIpAddress)
+                      : $t('settings.sessions.unknownAddress')
+                  }}
                   <div
                     v-if="session.ipAddress && session.ipAddress !== session.lastIpAddress"
                     class="text-muted"
                     style="font-size: 13.5px"
                   >
-                    {{ $t('settings.sessions.signInAddress', { address: session.ipAddress }) }}
+                    {{ $t('settings.sessions.signInAddress', { address: displayIp(session.ipAddress) }) }}
                   </div>
                 </td>
-                <td>{{ formatTimestampDateTime(session.signedInAt) }}</td>
-                <td>
+                <td class="text-nowrap">{{ formatTimestampDateTime(session.signedInAt) }}</td>
+                <td class="text-nowrap">
                   {{
                     session.current
                       ? $t('settings.sessions.activeNow')

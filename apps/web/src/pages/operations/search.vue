@@ -270,14 +270,12 @@ function onClear() {
       </div>
     </div>
 
-    <div class="row mb-3">
+    <div class="row mb-3 align-items-end">
       <div class="col">
-        <select
-          id="search-amount-operator-2"
-          v-model="amountOperator2"
-          class="form-select"
-          :aria-label="$t('operations.search.amountCondition2')"
-        >
+        <label class="form-label" for="search-amount-operator-2">{{
+          $t('operations.search.amountCondition2')
+        }}</label>
+        <select id="search-amount-operator-2" v-model="amountOperator2" class="form-select">
           <option value="">{{ $t('operations.search.any') }}</option>
           <option v-for="op in AMOUNT_OPERATORS" :key="op" :value="op">
             {{ $t(`operations.search.operators.${op}`) }}

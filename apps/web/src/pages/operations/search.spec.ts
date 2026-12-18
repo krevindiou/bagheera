@@ -365,9 +365,8 @@ describe('SearchPanel', () => {
     // First input has aria-label "Amount value"
     const firstInput = wrapper.findAll('input[type="number"]')[0].element as HTMLInputElement;
     expect(firstInput.getAttribute('aria-label')).toBe('Amount value');
-    // Second select has aria-label "Second amount condition"
-    const secondSelect = wrapper.find('#search-amount-operator-2').element as HTMLSelectElement;
-    expect(secondSelect.getAttribute('aria-label')).toBe('Second amount condition');
+    // Second select has a visible label, "And amount"
+    expect(wrapper.get('label[for="search-amount-operator-2"]').text()).toBe('And amount');
     // Second input has aria-label "Second amount value"
     const secondInput = wrapper.findAll('input[type="number"]')[1].element as HTMLInputElement;
     expect(secondInput.getAttribute('aria-label')).toBe('Second amount value');

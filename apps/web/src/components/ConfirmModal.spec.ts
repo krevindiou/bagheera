@@ -47,8 +47,8 @@ describe('ConfirmModal', () => {
 
     expect(title.text()).toBe('Confirmation');
     expect(body.text()).toBe('Mark 2 operations as reconciled?');
-    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Ok', 'Cancel']);
-    expect(wrapper.find('.modal-footer button').classes()).toContain('btn-primary');
+    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Cancel', 'Ok']);
+    expect(wrapper.findAll('.modal-footer button')[1].classes()).toContain('btn-primary');
     expect(dialog.attributes('aria-modal')).toBe('true');
     expect(dialog.attributes('aria-labelledby')).toBe(title.attributes('id'));
     expect(dialog.attributes('aria-describedby')).toBe(body.attributes('id'));
@@ -66,8 +66,8 @@ describe('ConfirmModal', () => {
 
     expect(wrapper.find('.modal-title').text()).toBe('Delete account');
     expect(wrapper.find('.modal-body').text()).toBe('Delete account “Checking”?');
-    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Delete', 'Cancel']);
-    const accept = wrapper.find('.modal-footer button');
+    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Cancel', 'Delete']);
+    const accept = wrapper.findAll('.modal-footer button')[1];
     expect(accept.classes()).toContain('btn-danger');
     expect(accept.classes()).not.toContain('btn-primary');
   });
@@ -77,15 +77,17 @@ describe('ConfirmModal', () => {
     void useConfirm().confirm({ body: 'Delete it?' });
     await wrapper.vm.$nextTick();
 
-    expect(document.activeElement).toBe(wrapper.find('button.btn-secondary').element);
+    expect(document.activeElement).toBe(wrapper.find('button.btn-outline-secondary').element);
   });
 
-  it('keeps Tab focus inside the dialog, wrapping from Cancel back to Ok', async () => {
+  it('keeps Tab focus inside the dialog, Shift+Tab wrapping from Cancel to Ok', async () => {
     const wrapper = mountModal();
     void useConfirm().confirm({ body: 'Delete it?' });
     await wrapper.vm.$nextTick();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true }),
+    );
 
     expect(document.activeElement).toBe(wrapper.find('button.btn-primary').element);
   });
@@ -116,7 +118,7 @@ describe('ConfirmModal', () => {
     const pending = useConfirm().confirm({ body: 'Delete it?' });
     await wrapper.vm.$nextTick();
 
-    await wrapper.find('button.btn-secondary').trigger('click');
+    await wrapper.find('button.btn-outline-secondary').trigger('click');
     await wrapper.vm.$nextTick();
 
     await expect(pending).resolves.toBe(false);

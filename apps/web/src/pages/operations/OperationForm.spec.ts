@@ -177,6 +177,18 @@ describe('OperationForm', () => {
     expect((wrapper.find('#operation-third-party').element as HTMLInputElement).value).toBe('');
   });
 
+  it('opens a new entry on the amount, an edit without moving focus', async () => {
+    const created = mountForm({ attachTo: document.body });
+    await nextTick();
+    expect(document.activeElement).toBe(created.find('#operation-amount').element);
+    created.unmount();
+
+    const edited = mountForm({ attachTo: document.body, operation });
+    await nextTick();
+    expect(document.activeElement).not.toBe(edited.find('#operation-amount').element);
+    edited.unmount();
+  });
+
   it('focuses the first invalid field after an invalid submit', async () => {
     const wrapper = mountForm({ attachTo: document.body });
     await submitAndSettle(wrapper);
