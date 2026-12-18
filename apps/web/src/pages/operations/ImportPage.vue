@@ -5,7 +5,10 @@ import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import BottomBar from '../../components/BottomBar.vue';
 import PagerNav from '../../components/PagerNav.vue';
+import CategorySelect from '../../components/CategorySelect.vue';
 import StepIndicator from '../../components/StepIndicator.vue';
+import { useSelection } from '../../composables/useSelection';
+import { groupCategories } from '../../domain/referenceData';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
@@ -86,6 +89,44 @@ const steps = computed(() =>
   })),
 );
 const accountName = computed(() => (account.value ? accountLabel(account.value, banks.value) : ''));
+
+// The rows picked for one category or payment method at once: those that
+// will be imported. A new file or preview starts the selection over.
+const { selectedIds, toggleSelected, toggleAll, allSelectState } = useSelection();
+const batchStatus = ref('');
+watch(viewReset, () => {
+  selectedIds.value = new Set();
+  batchStatus.value = '';
+});
+const selectableLines = computed(() =>
+  pageRows.value.filter((row) => willImport(draft.value, row)).map((row) => String(row.line)),
+);
+const selectedRows = computed(() =>
+  (preview.value?.rows ?? []).filter((row) => selectedIds.value.has(String(row.line))),
+);
+const batchCategoryGroups = computed(() => groupCategories(choices.allCategories()));
+const batchCategory = ref<string | undefined>('');
+const batchMethod = ref('');
+// Each choice applies once: the selects are drawn again, empty, after it
+// (their value comes back to '' before any render would show the change).
+const batchDrawn = ref(0);
+function report({ applied, skipped }: { applied: number; skipped: number }) {
+  batchDrawn.value++;
+  batchStatus.value =
+    skipped > 0
+      ? t('operations.import.batch.status', { applied, skipped }, applied)
+      : t('operations.import.batch.statusAll', { applied }, applied);
+}
+watch(batchCategory, (id) => {
+  if (!id) return;
+  report(choices.applyCategory(selectedRows.value, id));
+  batchCategory.value = '';
+});
+watch(batchMethod, (id) => {
+  if (!id) return;
+  report(choices.applyMethod(selectedRows.value, id));
+  batchMethod.value = '';
+});
 
 function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boolean }) {
   keepLabel(row, change);
@@ -305,6 +346,67 @@ const otherAccountName = computed(() => {
               <span class="spinner-border spinner-border-sm" />
               {{ $t('operations.import.preview.busy') }}
             </div>
+            <div class="import-batch-head">
+              <label v-if="selectableLines.length > 0" class="import-select-all">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  data-testid="import-select-all"
+                  :checked="allSelectState(selectableLines).checked"
+                  :indeterminate="allSelectState(selectableLines).indeterminate"
+                  @change="toggleAll(selectableLines)"
+                />
+                {{ $t('operations.import.batch.selectAll') }}
+              </label>
+              <div
+                v-if="selectedIds.size > 0"
+                class="import-batch"
+                role="group"
+                :aria-label="$t('operations.import.batch.label')"
+                data-testid="import-batch"
+              >
+                <span class="import-batch-count">
+                  {{ $t('operations.import.batch.selected', { count: selectedIds.size }, selectedIds.size) }}
+                </span>
+                <CategorySelect
+                  id="import-batch-category"
+                  :key="`category-${batchDrawn}`"
+                  v-model="batchCategory"
+                  class="form-select-sm"
+                  :groups="batchCategoryGroups"
+                  :all-categories="choices.allCategories()"
+                  :empty-label="$t('operations.import.batch.category')"
+                  :aria-label="$t('operations.import.batch.category')"
+                />
+                <select
+                  id="import-batch-method"
+                  :key="`method-${batchDrawn}`"
+                  v-model="batchMethod"
+                  class="form-select form-select-sm"
+                  :aria-label="$t('operations.import.batch.method')"
+                >
+                  <option value="">{{ $t('operations.import.batch.method') }}</option>
+                  <optgroup :label="$t('operations.expense')">
+                    <option v-for="m in choices.plainMethods.value.debit" :key="m.id" :value="m.id">
+                      {{ choices.methodName(m.id) }}
+                    </option>
+                  </optgroup>
+                  <optgroup :label="$t('operations.income')">
+                    <option v-for="m in choices.plainMethods.value.credit" :key="m.id" :value="m.id">
+                      {{ choices.methodName(m.id) }}
+                    </option>
+                  </optgroup>
+                </select>
+              </div>
+              <p
+                v-if="batchStatus && selectedIds.size > 0"
+                role="status"
+                class="import-batch-status"
+                data-testid="import-batch-status"
+              >
+                {{ batchStatus }}
+              </p>
+            </div>
             <ul
               class="import-rows"
               :class="{ 'import-rows--busy': previewing }"
@@ -322,6 +424,9 @@ const otherAccountName = computed(() => {
                 :will-import="willImport(draft, row)"
                 :reconciles="reconcilesRecorded(row.line)"
                 :editing="editingLine === row.line"
+                :selectable="willImport(draft, row)"
+                :selected="selectedIds.has(String(row.line))"
+                @toggle-select="toggleSelected(String($event))"
                 @toggle-included="toggleIncluded"
                 @toggle-reconcile="toggleReconcileRecorded"
                 @start-edit="editingLine = $event"
@@ -434,6 +539,48 @@ const otherAccountName = computed(() => {
 }
 .filter-pill.is-active .filter-pill-count {
   color: inherit;
+}
+
+.import-batch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.import-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: 14px;
+}
+.import-batch {
+  position: sticky;
+  top: 72px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent-soft);
+  border-radius: var(--radius-lg);
+}
+.import-batch-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+.import-batch .form-select {
+  width: auto;
+  max-width: 16rem;
+}
+.import-batch-status {
+  width: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .import-summary ul {

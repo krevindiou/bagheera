@@ -217,6 +217,16 @@ export default {
       steps: { label: 'Import steps', file: 'File', review: 'Review', confirm: 'Confirm' },
       next: 'Continue',
       back: 'Back',
+      batch: {
+        label: 'Choices for the selected rows',
+        selected: '{count} selected',
+        category: 'Category for the selection',
+        method: 'Payment method for the selection',
+        choose: 'Choose…',
+        status: 'Applied to {applied} row; {skipped} of the other type skipped. | Applied to {applied} rows; {skipped} of the other type skipped.',
+        statusAll: 'Applied to {applied} row. | Applied to {applied} rows.',
+        selectAll: 'Select the rows on this page',
+      },
       figures: {
         account: 'Account',
         rows: '{count} row | {count} rows',
