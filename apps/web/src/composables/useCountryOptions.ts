@@ -48,11 +48,14 @@ export function getDefaultCountry(
 ): string {
   const offered = (code: string | undefined) =>
     code !== undefined && options.some((option) => option.code === code);
-  const candidates = [
-    options.find((option) => zonesOf(option.code).includes(timeZone))?.code,
-    regionOf(locale),
-    regionOf(navigator.language),
-  ];
+  const regions = [regionOf(locale), regionOf(navigator.language)];
+  const listsZone = (code: string | undefined) =>
+    offered(code) && zonesOf(code!).includes(timeZone);
+  // The likely countries first: listing a country's zones costs ~0.3 ms, so
+  // every one of them is scanned only when neither lists the zone.
+  const byZone =
+    regions.find(listsZone) ??
+    options.find((option) => zonesOf(option.code).includes(timeZone))?.code;
 
-  return candidates.find(offered) ?? FALLBACK_COUNTRY;
+  return [byZone, ...regions].find(offered) ?? FALLBACK_COUNTRY;
 }
