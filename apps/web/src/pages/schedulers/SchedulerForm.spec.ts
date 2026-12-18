@@ -555,4 +555,18 @@ describe('SchedulerForm', () => {
       expect(wrapper.emitted('deleted')).toBeUndefined();
     });
   });
+
+  it('opens in a dialog and asks before discarding a change', async () => {
+    const wrapper = mountForm();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.find('#scheduler-third-party').setValue('Landlord');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    const { state, settle } = useConfirm();
+    expect(state.visible).toBe(true);
+    expect(wrapper.emitted('cancel')).toBeUndefined();
+    settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
 });
