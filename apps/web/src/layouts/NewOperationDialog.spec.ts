@@ -78,10 +78,24 @@ describe('NewOperationDialog', () => {
     wrapper.unmount();
   });
 
-  it('has no default account outside an account page', async () => {
+  it('has no default account outside an account page, with none looked at before', async () => {
+    localStorage.removeItem('bagheera.lastAccountId');
     const { wrapper } = await mountDialog('/home');
     expect(wrapper.getComponent(OperationForm).props('accountId')).toBeUndefined();
     wrapper.unmount();
+  });
+
+  it('defaults outside an account page to the account last looked at, if still active', async () => {
+    localStorage.setItem('bagheera.lastAccountId', 'a2');
+    const active = await mountDialog('/home');
+    expect(active.wrapper.getComponent(OperationForm).props('accountId')).toBe('a2');
+    active.wrapper.unmount();
+
+    localStorage.setItem('bagheera.lastAccountId', 'a3');
+    const closed = await mountDialog('/home');
+    expect(closed.wrapper.getComponent(OperationForm).props('accountId')).toBeUndefined();
+    closed.wrapper.unmount();
+    localStorage.removeItem('bagheera.lastAccountId');
   });
 
   it("refreshes the saved account's data and closes once saved", async () => {
