@@ -10,10 +10,7 @@ import {
   useCategoriesQuery,
   usePaymentMethodsQuery,
 } from '../../composables/useReferenceQueries';
-import {
-  useUpcomingSchedulers,
-  type UpcomingItem,
-} from '../../composables/useUpcomingSchedulers';
+import { useUpcomingSchedulers, type UpcomingItem } from '../../composables/useUpcomingSchedulers';
 import SchedulerForm from './SchedulerForm.vue';
 import UpcomingRow from './UpcomingRow.vue';
 

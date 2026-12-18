@@ -118,18 +118,14 @@ describe('UpcomingPage', () => {
       'Later',
       'Paused or ended',
     ]);
-    expect(page.findAll('[data-testid="upcoming-row"] .upcoming-third-party').map((e) => e.text())).toEqual([
-      'Rent',
-      'Phone',
-      'Gym',
-    ]);
+    expect(
+      page.findAll('[data-testid="upcoming-row"] .upcoming-third-party').map((e) => e.text()),
+    ).toEqual(['Rent', 'Phone', 'Gym']);
   });
 
   it('shows a transfer from one account to the other, and each amount in its currency', async () => {
     serve({
-      a1: [
-        scheduler('Saving', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'a2' }),
-      ],
+      a1: [scheduler('Saving', 'a1', { nextOccurrence: '2026-12-18', transferAccountId: 'a2' })],
       a2: [
         scheduler('Refund', 'a2', {
           nextOccurrence: '2026-12-19',
