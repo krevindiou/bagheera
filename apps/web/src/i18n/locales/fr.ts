@@ -221,6 +221,7 @@ export default {
     unreconciled: 'Non rapproché',
     showUnreconciled: 'Afficher les {amount} à rapprocher',
     dayTotal: 'Total du jour',
+    future: 'À venir',
     badge: { reconciled: 'Rapprochée', scheduled: 'Planifiée' },
     accountTabs: 'Comptes',
     firstOperationTip: 'Vous y êtes ! Ajoutez simplement votre première opération.',

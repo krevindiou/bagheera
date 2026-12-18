@@ -67,8 +67,12 @@ describe('PagerNav', () => {
     });
   });
 
-  it('keeps a single page when the list is empty', () => {
-    expect(pageButtons(mountPager(1, 0)).map((b) => b.number)).toEqual(['1']);
+  it('shows only the count when everything fits on one page', () => {
+    for (const total of [0, 20]) {
+      const wrapper = mountPager(1, total);
+      expect(wrapper.findAll('button')).toHaveLength(0);
+      expect(wrapper.text()).toContain(`${total} items`);
+    }
   });
 
   it('disables Previous on the first page and Next on the last', () => {
@@ -92,13 +96,13 @@ describe('PagerNav', () => {
   });
 
   it('emits nothing when a bounded button is clicked', async () => {
-    const wrapper = mountPager(1, 10);
-    const { previous, next } = buttons(wrapper);
+    const first = mountPager(1, 20, 10);
+    await buttons(first).previous.trigger('click');
+    const last = mountPager(2, 20, 10);
+    await buttons(last).next.trigger('click');
 
-    await previous.trigger('click');
-    await next.trigger('click');
-
-    expect(wrapper.emitted('update:page')).toBeUndefined();
+    expect(first.emitted('update:page')).toBeUndefined();
+    expect(last.emitted('update:page')).toBeUndefined();
   });
 
   it('shows every page number while they fit, the current one marked', () => {

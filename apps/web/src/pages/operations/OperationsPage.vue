@@ -26,7 +26,8 @@ import { useCurrencyColors } from '../../composables/useCurrencyColors';
 import { useOperationSearch } from '../../composables/useOperationSearch';
 import { useSelection } from '../../composables/useSelection';
 import { accountLabel } from '../../domain/accounts';
-import { formatDate, formatMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
+import { formatDate, formatMoney, today, toDisplayBounds, toDisplayPoints } from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
 import { categoryLabel, PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Operation } from '../../domain/referenceData';
 import OperationForm from './OperationForm.vue';
@@ -146,6 +147,9 @@ async function refreshAccountData() {
 }
 
 const days = computed(() => groupByDay(list.value.items));
+const session = useSessionStore();
+// Days after today, recorded ahead of time, get a marker on their header.
+const todayIso = computed(() => today(session.member?.timeZone));
 // A day at either end of a page may go on over the next one: its total
 // here would be only part of it, so it is left out.
 function hasWholeDay(index: number): boolean {
@@ -309,26 +313,32 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
           :class="{ 'is-selecting': selectedIds.size > 0 }"
           data-testid="operations-list"
         >
+          <!-- Its own row above the list, in the rows' checkbox column, so it
+               doesn't read as belonging to the first day. -->
+          <label v-if="isFullyActive" class="select-all">
+            <input
+              type="checkbox"
+              data-testid="select-all"
+              :checked="headerSelectState.checked"
+              :indeterminate="headerSelectState.indeterminate"
+              :disabled="selectableIds.length === 0"
+              @change="toggleAll(selectableIds)"
+            />
+            {{ $t('common.selectAllOnPage') }}
+          </label>
           <section
             v-for="(day, index) in days"
             :key="day.date"
             class="day-group"
             data-testid="day-group"
           >
-            <!-- Over the rows' checkbox column, beside the first day. -->
-            <label v-if="isFullyActive && index === 0" class="select-all">
-              <input
-                type="checkbox"
-                data-testid="select-all"
-                :aria-label="$t('common.selectAllOnPage')"
-                :checked="headerSelectState.checked"
-                :indeterminate="headerSelectState.indeterminate"
-                :disabled="selectableIds.length === 0"
-                @change="toggleAll(selectableIds)"
-              />
-            </label>
             <h2 class="day-head">
-              <span class="day-date">{{ formatDate(day.date) }}</span>
+              <span class="day-date"
+                >{{ formatDate(day.date)
+                }}<span v-if="day.date > todayIso" class="badge-future" data-testid="day-future">{{
+                  $t('operations.future')
+                }}</span></span
+              >
               <span
                 v-if="hasWholeDay(index)"
                 class="day-total"
@@ -412,22 +422,22 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.day-group {
-  position: relative;
-}
 .select-all {
-  position: absolute;
-  top: -4px;
-  left: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 28px;
+  gap: 13px;
+  min-height: 32px;
+  margin-bottom: var(--space-2);
+  padding-left: 13px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .select-all input {
   width: 18px;
   height: 18px;
+  margin: 0;
 }
 .day-group + .day-group {
   margin-top: var(--space-4);
@@ -439,6 +449,14 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
   padding: 0 var(--space-4) 0 44px;
   color: var(--text-muted);
   font-size: 13px;
+  font-weight: 600;
+}
+.badge-future {
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 .day-total {

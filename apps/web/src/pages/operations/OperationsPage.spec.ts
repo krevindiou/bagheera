@@ -462,6 +462,25 @@ describe('OperationsPage', () => {
     expect(days.map((d) => d.findAll('[data-testid="operation-row"]').length)).toEqual([2, 1]);
   });
 
+  it('marks a day after today as upcoming, and no other', async () => {
+    mockGet({
+      operations: {
+        items: [
+          operation({ id: 'o1', valueDate: '2099-01-01' }),
+          operation({ id: 'o2', valueDate: '2026-01-10' }),
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 20,
+      },
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    const days = wrapper.findAll('[data-testid="day-group"]');
+    expect(days.map((d) => d.find('[data-testid="day-future"]').exists())).toEqual([true, false]);
+  });
+
   it('leaves out the total of a day the pages split, at either end of a page', async () => {
     mockGet({
       operations: {
@@ -994,7 +1013,7 @@ describe('OperationsPage', () => {
     await flushPromises();
 
     const headerCheckbox = wrapper.find('[data-testid="select-all"]');
-    expect(headerCheckbox.attributes('aria-label')).toBe('Select all on this page');
+    expect(wrapper.get('label.select-all').text()).toBe('Select all on this page');
 
     await headerCheckbox.setValue(true);
 

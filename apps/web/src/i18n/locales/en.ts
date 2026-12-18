@@ -216,6 +216,7 @@ export default {
     unreconciled: 'Not reconciled',
     showUnreconciled: 'Show the {amount} to reconcile',
     dayTotal: 'Total for the day',
+    future: 'Upcoming',
     badge: { reconciled: 'Reconciled', scheduled: 'Scheduled' },
     accountTabs: 'Accounts',
     firstOperationTip: 'Here you are! Just add your first operation.',

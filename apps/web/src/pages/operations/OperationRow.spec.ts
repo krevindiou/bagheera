@@ -49,11 +49,11 @@ function mountRow(props: Partial<InstanceType<typeof OperationRow>['$props']> = 
 }
 
 describe('OperationRow', () => {
-  it('shows the category initial, its lines, badges and the signed amount', () => {
+  it("shows the third party's initial, its lines, badges and the signed amount", () => {
     const wrapper = mountRow({
       operation: operation({ reconciled: true, schedulerId: 's1', tags: ['flat'] }),
     });
-    expect(wrapper.get('.op-avatar').text()).toBe('H');
+    expect(wrapper.get('.op-avatar').text()).toBe('L');
     expect(wrapper.get('.op-title').text()).toBe('Landlord');
     expect(wrapper.get('.op-meta').text()).toBe('Home > Rent · Check');
     expect(wrapper.get('[data-testid="operation-tags"]').text()).toBe('flat');
