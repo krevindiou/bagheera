@@ -96,6 +96,7 @@ export default {
   },
   nav: {
     label: 'Main navigation',
+    upcoming: 'Upcoming',
     home: 'Home',
     newOperation: 'New operation',
     importStatement: 'Import a statement',
@@ -439,6 +440,22 @@ export default {
         eq: 'Equal to',
       },
     },
+  },
+  upcoming: {
+    title: 'Upcoming',
+    groups: {
+      week: 'This week',
+      month: 'This month',
+      later: 'Later',
+      stopped: 'Paused or ended',
+    },
+    transfer: '{from} → {to}',
+    empty: {
+      title: 'Nothing scheduled',
+      text: "Scheduled operations are set up from an account's operations page.",
+      action: 'Go to my operations',
+    },
+    seeAll: 'See all',
   },
   schedulers: {
     title: 'Scheduled operations',

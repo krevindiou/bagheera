@@ -12,6 +12,7 @@ const ROUTE_NAMES = [
   'operations',
   'import',
   'schedulers',
+  'upcoming',
   'reports',
   'settings-profile',
 ];
@@ -43,13 +44,24 @@ async function itemsOn(name: string): Promise<NavItem[]> {
 const activeKeys = (items: NavItem[]) => items.filter((i) => i.active).map((i) => i.key);
 
 describe('useNavItems', () => {
-  it('lists Home, Operations and Reports in that order', async () => {
-    expect((await itemsOn('home')).map((i) => i.label)).toEqual(['Home', 'Operations', 'Reports']);
+  it('lists Home, Operations, Upcoming and Reports in that order', async () => {
+    expect((await itemsOn('home')).map((i) => i.label)).toEqual([
+      'Home',
+      'Operations',
+      'Upcoming',
+      'Reports',
+    ]);
   });
 
-  it("lights Operations on an account's operations, import and schedulers", async () => {
-    for (const name of ['operations-home', 'operations', 'import', 'schedulers']) {
+  it("lights Operations on an account's operations and import", async () => {
+    for (const name of ['operations-home', 'operations', 'import']) {
       expect(activeKeys(await itemsOn(name))).toEqual(['operations']);
+    }
+  });
+
+  it("lights Upcoming on its page and on an account's schedulers", async () => {
+    for (const name of ['upcoming', 'schedulers']) {
+      expect(activeKeys(await itemsOn(name))).toEqual(['upcoming']);
     }
   });
 

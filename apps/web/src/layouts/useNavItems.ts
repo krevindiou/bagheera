@@ -4,16 +4,17 @@ import { useRoute, type RouteLocationRaw } from 'vue-router';
 import type { IconName } from '../components/appIcons';
 
 export interface NavItem {
-  key: 'home' | 'operations' | 'reports';
+  key: 'home' | 'operations' | 'upcoming' | 'reports';
   label: string;
   to: RouteLocationRaw;
   icon: IconName;
   active: boolean;
 }
 
-// An account's operations, import and schedulers light up Operations.
-// Accounts and Settings live in the avatar menu.
-const OPERATION_ROUTES = ['operations-home', 'operations', 'import', 'schedulers'];
+// An account's operations and import light up Operations, its schedulers
+// Upcoming. Accounts and Settings live in the avatar menu.
+const OPERATION_ROUTES = ['operations-home', 'operations', 'import'];
+const UPCOMING_ROUTES = ['upcoming', 'schedulers'];
 
 /** The destinations shared by the top bar and the phone tab bar. */
 export function useNavItems(): ComputedRef<NavItem[]> {
@@ -35,6 +36,13 @@ export function useNavItems(): ComputedRef<NavItem[]> {
         to: { name: 'operations-home' },
         icon: 'card',
         active: OPERATION_ROUTES.includes(name),
+      },
+      {
+        key: 'upcoming',
+        label: t('nav.upcoming'),
+        to: { name: 'upcoming' },
+        icon: 'clock',
+        active: UPCOMING_ROUTES.includes(name),
       },
       {
         key: 'reports',
