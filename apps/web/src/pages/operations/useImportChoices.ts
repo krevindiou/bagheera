@@ -257,6 +257,21 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
     categoryEdits.value = new Map(categoryEdits.value).set(row.line, categoryId || null);
   }
 
+  // One choice for several rows: only rows of the choice's own entry type
+  // take it (a debit category never goes on a credit), the others are left.
+  function applyCategory(rows: PreviewRow[], categoryId: string) {
+    const type = categories.value.find((c) => c.id === categoryId)?.type;
+    const fits = rows.filter((row) => row.type === type);
+    for (const row of fits) pickCategory(row, categoryId);
+    return { applied: fits.length, skipped: rows.length - fits.length };
+  }
+
+  function applyMethod(rows: PreviewRow[], methodId: string) {
+    const fits = rows.filter((row) => plainMethodsFor(row).some((m) => m.id === methodId));
+    for (const row of fits) pickChoice(row, methodId);
+    return { applied: fits.length, skipped: rows.length - fits.length };
+  }
+
   return {
     // What is sent with a preview and with the confirmation.
     changes: computed(() => ({
@@ -290,6 +305,13 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
     categoryTitle,
     allCategories: () => categories.value,
     pickCategory,
+    applyCategory,
+    applyMethod,
+    // For the batch choices: the methods a row can take, by entry type.
+    plainMethods: computed(() => ({
+      debit: debitMethods.value.filter((m) => !TRANSFER_PAYMENT_METHOD_IDS.includes(m.id)),
+      credit: creditMethods.value.filter((m) => !TRANSFER_PAYMENT_METHOD_IDS.includes(m.id)),
+    })),
     // Whether the Member changed it, so that the row's suggestion mark goes.
     methodPicked: (line: number) => methodEdits.value.has(line),
     transferPicked: (line: number) => transferEdits.value.has(line),

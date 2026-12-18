@@ -222,6 +222,16 @@ export default {
       steps: { label: "Étapes de l'import", file: 'Fichier', review: 'Vérifier', confirm: 'Confirmer' },
       next: 'Continuer',
       back: 'Retour',
+      batch: {
+        label: 'Choix pour les lignes sélectionnées',
+        selected: '{count} sélectionnée | {count} sélectionnées',
+        category: 'Catégorie pour la sélection',
+        method: 'Moyen de paiement pour la sélection',
+        choose: 'Choisir…',
+        status: "Appliqué à {applied} ligne ; d'un autre type, ignorées : {skipped}. | Appliqué à {applied} lignes ; d'un autre type, ignorées : {skipped}.",
+        statusAll: 'Appliqué à {applied} ligne. | Appliqué à {applied} lignes.',
+        selectAll: 'Sélectionner les lignes de cette page',
+      },
       figures: {
         account: 'Compte',
         rows: '{count} ligne | {count} lignes',

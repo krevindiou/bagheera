@@ -24,6 +24,10 @@ const props = defineProps<{
   reconciles: boolean;
   // Whether the label of the row is being edited.
   editing: boolean;
+  // Whether the row can be picked for the batch choices (it will be
+  // imported), and whether it is.
+  selectable?: boolean;
+  selected?: boolean;
 }>();
 
 const transfers = computed(() => props.choices.transferOptions(props.row));
@@ -34,6 +38,7 @@ const emit = defineEmits<{
   'start-edit': [line: number];
   keep: [change: { thirdParty: string; remember: boolean }];
   cancel: [];
+  'toggle-select': [line: number];
 }>();
 
 const amountLabel = computed(() => {
@@ -54,6 +59,19 @@ const amountLabel = computed(() => {
       :class="{ 'import-status-cell--wide': row.status !== 'import' }"
       :data-label="$t('operations.import.preview.status')"
     >
+      <input
+        v-if="selectable"
+        type="checkbox"
+        class="import-select form-check-input"
+        :checked="selected"
+        :aria-label="
+          $t('common.selectRow', {
+            name: `${row.thirdParty ?? ''} – ${row.valueDate ? formatDate(row.valueDate) : ''}`,
+          })
+        "
+        data-testid="import-select"
+        @change="emit('toggle-select', row.line)"
+      />
       <template v-if="row.status === 'skipped'">
         <label class="d-flex align-items-center gap-2 mb-0 text-nowrap">
           <input
@@ -258,6 +276,11 @@ const amountLabel = computed(() => {
 </template>
 
 <style scoped>
+.import-select {
+  float: left;
+  margin: 0.2rem var(--space-2) 0 0;
+}
+
 /* The name takes what the other columns leave, and the larger share of it:
    their selects would otherwise take it all. The label of the file below it
    keeps to one line. */

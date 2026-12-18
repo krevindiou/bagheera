@@ -1532,6 +1532,81 @@ describe('ImportPage', () => {
       });
     });
 
+    describe('choosing for several rows at once', () => {
+      const income: Preview['rows'][number] = {
+        ...preview.rows[0],
+        line: 4,
+        type: 'credit',
+        thirdParty: 'Employeur',
+        paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
+        categoryId: null,
+        categoryOrigin: null,
+      };
+      const mixed: Preview = {
+        ...preview,
+        importCount: 2,
+        rows: [preview.rows[0], income, preview.rows[1], preview.rows[2]],
+      };
+      const rowOf = (wrapper: VueWrapper, line: number) =>
+        wrapper
+          .findAll('[data-testid="import-rows"] > li')
+          .find((li) => li.find('[data-testid="import-line"]').text().endsWith(String(line)))!;
+      const selectRow = (wrapper: VueWrapper, line: number) =>
+        rowOf(wrapper, line).get('[data-testid="import-select"]').setValue(true);
+
+      it('offers a selection on the rows that will be imported only', async () => {
+        const wrapper = await startWith(mixed);
+        expect(wrapper.findAll('[data-testid="import-select"]')).toHaveLength(2);
+        expect(wrapper.find('[data-testid="import-batch"]').exists()).toBe(false);
+      });
+
+      it('gives the selected rows of the matching type a category, and says how many', async () => {
+        const wrapper = await startWith(mixed);
+        await selectRow(wrapper, 1);
+        await selectRow(wrapper, 4);
+        expect(wrapper.get('[data-testid="import-batch"]').text()).toContain('2 selected');
+
+        await wrapper.get('#import-batch-category').setValue('cat-gift');
+        await flushPromises();
+
+        const category = (line: number) =>
+          (rowOf(wrapper, line).get('[data-testid="import-row-category"]').element as HTMLSelectElement)
+            .value;
+        expect(category(1)).toBe('cat-gift');
+        expect(category(4)).toBe('');
+        expect(rowOf(wrapper, 1).find('[data-testid="import-category-suggested"]').exists()).toBe(
+          false,
+        );
+        expect(wrapper.get('[data-testid="import-batch-status"]').text()).toBe(
+          'Applied to 1 row; 1 of the other type skipped.',
+        );
+        expect((wrapper.get('#import-batch-category').element as HTMLSelectElement).value).toBe('');
+      });
+
+      it('gives the selected rows of the matching type a payment method', async () => {
+        const wrapper = await startWith(mixed);
+        await wrapper.get('[data-testid="import-select-all"]').setValue(true);
+
+        await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
+
+        expect(
+          (rowOf(wrapper, 1).get('[data-testid="import-row-payment-method"]').element as HTMLSelectElement)
+            .value,
+        ).toBe(PAYMENT_METHOD_ID.CHECK_DEBIT);
+        expect(
+          (rowOf(wrapper, 4).get('[data-testid="import-row-payment-method"]').element as HTMLSelectElement)
+            .value,
+        ).toBe(PAYMENT_METHOD_ID.DEPOSIT);
+      });
+
+      it('starts the selection over on a new preview', async () => {
+        const wrapper = await startWith(mixed);
+        await selectRow(wrapper, 1);
+        await chooseFile(wrapper);
+        expect(wrapper.find('[data-testid="import-batch"]').exists()).toBe(false);
+      });
+    });
+
     describe('rows without a category', () => {
       const uncategorized = (wrapper: VueWrapper) => count(wrapper, 'uncategorized');
 
