@@ -243,7 +243,10 @@ describe('CreateAccountForm', () => {
   });
 
   it('opens in a dialog that asks before discarding a change', async () => {
-    const wrapper = mount(CreateAccountForm, { ...withGlobalPlugins(), props: { banks, bankId: 'b1' } });
+    const wrapper = mount(CreateAccountForm, {
+      ...withGlobalPlugins(),
+      props: { banks, bankId: 'b1' },
+    });
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
     await wrapper.get('#account-name').setValue('Savings draft');
     await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');

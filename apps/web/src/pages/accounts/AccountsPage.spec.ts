@@ -213,7 +213,7 @@ describe('AccountsPage', () => {
   it('puts every action behind a menu named for its bank or account, deletion last', async () => {
     mockData([bank('b1', 'Chase')], [account('a1', 'b1', 'Checking')]);
     await router.push({ name: 'accounts' });
-    const wrapper = mount(AccountsPage, withGlobalPlugins(router), );
+    const wrapper = mount(AccountsPage, withGlobalPlugins(router));
     await flushPromises();
 
     expect(wrapper.find('.btn-outline-danger').exists()).toBe(false);
@@ -240,12 +240,9 @@ describe('AccountsPage', () => {
     const closed = wrapper.get<HTMLDetailsElement>('[data-testid="accounts-closed"]');
     expect(closed.element.open).toBe(false);
     expect(closed.get('summary').text()).toBe('Closed (4)');
-    expect(closed.findAll('[data-testid="closed-row"]').map((r) => r.get('.closed-name').text())).toEqual([
-      'Old savings',
-      'Old Bank',
-      'Old checking',
-      'Gone Bank',
-    ]);
+    expect(
+      closed.findAll('[data-testid="closed-row"]').map((r) => r.get('.closed-name').text()),
+    ).toEqual(['Old savings', 'Old Bank', 'Old checking', 'Gone Bank']);
     expect(await menuOf(wrapper, 'Old savings')).toEqual(['Delete']);
     expect(await menuOf(wrapper, 'Old Bank')).toEqual(['Delete']);
     expect(await menuOf(wrapper, 'Old checking')).toEqual(['Delete']);
@@ -261,7 +258,6 @@ describe('AccountsPage', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="accounts-closed"]').exists()).toBe(false);
   });
-
 
   it('shows the bank-choice step, then account creation scoped to the chosen bank; cancel returns to the button', async () => {
     mockData([bank('b1', 'Chase')], []);
@@ -717,7 +713,6 @@ describe('AccountsPage', () => {
     expect(queuedToastText()).toContain('Something went wrong. Please try again.');
   });
 
-
   it('deletes a closed bank and a closed account from the closed section', async () => {
     mockData(
       [bank('b1', 'Chase'), bank('b2', 'Old Bank', true)],
@@ -741,7 +736,9 @@ describe('AccountsPage', () => {
     useConfirm().settle(true);
     await flushPromises();
 
-    expect(apiClient.DELETE).toHaveBeenCalledWith('/banks/{id}', { params: { path: { id: 'b2' } } });
+    expect(apiClient.DELETE).toHaveBeenCalledWith('/banks/{id}', {
+      params: { path: { id: 'b2' } },
+    });
     expect(apiClient.DELETE).toHaveBeenCalledWith('/accounts/{id}', {
       params: { path: { id: 'a2' } },
     });

@@ -94,15 +94,13 @@ watch(
   { immediate: true },
 );
 
-
 const isOpenAccount = (account: Account) => !account.closed && !account.deleted;
 function openAccountsOf(bankId: string) {
   return accounts.value.filter((account) => account.bankId === bankId && isOpenAccount(account));
 }
 
 // What the balance still holds that the bank has not confirmed yet.
-const toReconcile = (account: Account) =>
-  (account.balance ?? 0) - (account.reconciledBalance ?? 0);
+const toReconcile = (account: Account) => (account.balance ?? 0) - (account.reconciledBalance ?? 0);
 
 // Closed and deleted ones, kept apart: first the closed accounts of open
 // banks, then each closed bank followed by its accounts, in the API's order.
