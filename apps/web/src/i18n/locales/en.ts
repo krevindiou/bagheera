@@ -5,6 +5,11 @@ export default {
     brand: 'Bagheera',
     skipToContent: 'Skip to content',
   },
+  notFound: {
+    title: 'Page not found',
+    text: "This address doesn't lead to any page.",
+    home: 'Back to home',
+  },
   common: {
     discardTitle: 'Discard your changes?',
     discardBody: "What you entered won't be saved.",
@@ -204,6 +209,7 @@ export default {
     paymentMethod: 'Payment method',
     choosePaymentMethod: 'Choose a payment method…',
     transferAccount: 'Transfer to account',
+    transferFromAccount: 'Transfer from account',
     externalAccount: 'External account',
     transferCurrencyHint: 'Only other {currency} accounts can be picked.',
     transferTo: '→ {name}',

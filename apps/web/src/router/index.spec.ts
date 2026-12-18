@@ -260,6 +260,23 @@ describe('router locale segment', () => {
     expect(i18n.global.locale.value).toBe('en');
   });
 
+  it('shows the not-found page for an unknown path, in its locale', async () => {
+    await router.push('/fr/no/such/page');
+    expect(router.currentRoute.value.name).toBeUndefined();
+    expect(router.currentRoute.value.meta.titleKey).toBe('notFound.title');
+    expect(router.currentRoute.value.params.locale).toBe('fr');
+  });
+
+  it('sends /settings to its first tab and a bare locale home', async () => {
+    apiClient.GET.mockResolvedValue(signedOut());
+    await router.push('/en/settings');
+    expect(router.currentRoute.value.query.redirect).toBe('/en/settings/profile');
+
+    await router.push('/fr');
+    expect(router.currentRoute.value.name).toBe('sign-in');
+    expect(router.currentRoute.value.query.redirect).toBeUndefined();
+  });
+
   it('keeps an authenticated redirect in the same locale it was denied in', async () => {
     await router.push({ name: 'home', params: { locale: 'fr' } });
     expect(router.currentRoute.value.name).toBe('sign-in');
@@ -318,5 +335,23 @@ describe('router lazy pages', () => {
       const page = (await (load as () => Promise<{ default: unknown }>)()).default;
       expect(page).toBeTruthy();
     }
+  });
+});
+
+describe('router scroll behavior', () => {
+  const scroll = router.options.scrollBehavior!;
+  const at = (path: string) => router.resolve(path);
+
+  it('starts a new page at the top', () => {
+    expect(scroll(at('/en/upcoming'), at('/en/operations'), null)).toEqual({ top: 0 });
+  });
+
+  it('keeps the position when only the query changes', () => {
+    expect(scroll(at('/en/reports?report=b'), at('/en/reports?report=a'), null)).toBe(false);
+  });
+
+  it('restores the saved position on back/forward', () => {
+    const saved = { left: 0, top: 640 };
+    expect(scroll(at('/en/home'), at('/en/reports'), saved)).toBe(saved);
   });
 });
