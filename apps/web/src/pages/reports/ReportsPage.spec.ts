@@ -117,7 +117,8 @@ describe('ReportsPage', () => {
   it('shows the empty state when there are no reports', async () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.text()).toContain('No reports yet.');
+    expect(wrapper.get('[data-testid="reports-empty"]').text()).toContain('No reports yet.');
+    expect(wrapper.find('[data-testid="report-detail"]').exists()).toBe(false);
   });
 
   it('shows an error message instead of the empty state when the list fails to load', async () => {
@@ -157,233 +158,6 @@ describe('ReportsPage', () => {
     expect(wrapper.text()).toContain('No reports yet.');
   });
 
-  it('lists reports with a type badge and a homepage badge when applicable', async () => {
-    mockGet([
-      report({ id: 'r1', type: 'sum', title: 'Rent' }),
-      report({ id: 'r2', homepage: true }),
-    ]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const rows = wrapper.findAll('[data-testid="report-row"]');
-    expect(rows).toHaveLength(2);
-    expect(rows[0].text()).toContain('Sum');
-    expect(rows[0].text()).toContain('Rent');
-    expect(rows[0].text()).not.toContain('Shown on the homepage');
-    expect(rows[1].find('.pill-accent').exists()).toBe(true);
-  });
-
-  it('names each row action button for its own report, not just the action', async () => {
-    mockGet([report({ id: 'r1', title: 'Rent' })]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const buttons = wrapper.findAll('[data-testid="report-row"] button');
-    expect(buttons.map((b) => b.attributes('aria-label'))).toEqual([
-      'View chart Rent',
-      'Edit Rent',
-      'Delete Rent',
-    ]);
-  });
-
-  it('toggles the chart when View chart is clicked, showing debit and credit as separate series', async () => {
-    mockGet([report()], {
-      hidden: false,
-      axisBounds: null,
-      series: [
-        {
-          currency: 'USD',
-          debit: [{ period: '2026-01', value: m(10) }],
-          credit: [{ period: '2026-01', value: m(5) }],
-        },
-      ],
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const rowButton = () =>
-      wrapper!.find('[data-testid="report-row"] button.btn-outline-secondary');
-    await rowButton().trigger('click');
-    await flushPromises();
-    expect(rowButton().attributes('aria-label')).toBe('Hide chart Rent');
-    expect(wrapper.find('.synthesis-chart').exists()).toBe(true);
-    // The mocked member holds a single currency, so the chart takes the accent.
-    const usdColor = ACCENT_COLOR;
-    expect(wrapper.findComponent(SynthesisChart).props('series')).toEqual([
-      {
-        label: 'USD Debit',
-        color: usdColor,
-        dash: [8, 4],
-        points: [{ period: '2026-01', value: 10 }],
-      },
-      { label: 'USD Credit', color: usdColor, points: [{ period: '2026-01', value: 5 }] },
-    ]);
-
-    await rowButton().trigger('click');
-    expect(rowButton().attributes('aria-label')).toBe('View chart Rent');
-  });
-
-  it('toggles the chart by clicking the row itself', async () => {
-    mockGet([report()]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"]').trigger('click');
-    const rowButton = wrapper.find('[data-testid="report-row"] button.btn-outline-secondary');
-    expect(rowButton.attributes('aria-label')).toBe('Hide chart Rent');
-  });
-
-  it('shows a no-data message when the viewed report matches no operations', async () => {
-    mockGet([report()], { hidden: true, axisBounds: null, series: [] });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"]').trigger('click');
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="report-chart-empty"]').text()).toBe(
-      'No operations match this report yet.',
-    );
-  });
-
-  it('shows a loading status while the viewed report chart is still loading', async () => {
-    let resolveSeries!: (value: unknown) => void;
-    apiClient.GET.mockImplementation(async (path: string) => {
-      if (path === '/reports')
-        return { data: [report()], error: undefined, response: new Response() };
-      if (path === '/accounts')
-        return { data: accounts, error: undefined, response: new Response() };
-      if (path === '/banks') return { data: banks, error: undefined, response: new Response() };
-      if (path === '/reference-data/categories')
-        return { data: [], error: undefined, response: new Response() };
-      if (path === '/reports/{id}/series') {
-        return new Promise((resolve) => (resolveSeries = resolve));
-      }
-      return { data: undefined, error: undefined, response: new Response() };
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"]').trigger('click');
-    await flushPromises();
-
-    expect(wrapper.find('[role="status"]').text()).toBe('Loading…');
-
-    resolveSeries({
-      data: {
-        hidden: false,
-        axisBounds: null,
-        series: [{ currency: 'USD', debit: [{ period: '2026-01', value: m(10) }], credit: [] }],
-      },
-      error: undefined,
-      response: new Response(),
-    });
-    await flushPromises();
-
-    expect(wrapper.find('[role="status"]').exists()).toBe(false);
-    expect(wrapper.find('.synthesis-chart').exists()).toBe(true);
-    // Named for assistive tech with the viewed report's own title.
-    expect(wrapper.findComponent(SynthesisChart).props('label')).toBe('Rent (USD)');
-  });
-
-  it('shows a load error when the viewed report chart fails to load', async () => {
-    apiClient.GET.mockImplementation(async (path: string) => {
-      if (path === '/reports')
-        return { data: [report()], error: undefined, response: new Response() };
-      if (path === '/accounts')
-        return { data: accounts, error: undefined, response: new Response() };
-      if (path === '/banks') return { data: banks, error: undefined, response: new Response() };
-      if (path === '/reference-data/categories')
-        return { data: [], error: undefined, response: new Response() };
-      if (path === '/reports/{id}/series') {
-        return {
-          data: undefined,
-          error: { message: 'Internal error' },
-          response: new Response(null, { status: 500 }),
-        };
-      }
-      return { data: undefined, error: undefined, response: new Response() };
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"]').trigger('click');
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="report-chart-error"]').exists()).toBe(true);
-  });
-
-  it('shows batch actions once a report is selected, and reloads after a batch delete', async () => {
-    mockGet([report()]);
-    apiClient.POST.mockResolvedValueOnce({
-      data: { deletedCount: 1 },
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-checkbox"]').setValue(true);
-    expect(wrapper.find('[data-testid="report-batch-actions"]').exists()).toBe(true);
-
-    const getCallsBefore = apiClient.GET.mock.calls.length;
-    await wrapper.find('[data-testid="report-batch-delete"]').trigger('click');
-    useConfirm().settle(true);
-    await flushPromises();
-
-    expect(apiClient.GET.mock.calls.length).toBeGreaterThan(getCallsBefore);
-  });
-
-  it('hides batch actions again once the report is deselected', async () => {
-    mockGet([report()]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const checkbox = wrapper.find('[data-testid="report-checkbox"]');
-    await checkbox.setValue(true);
-    expect(wrapper.find('[data-testid="report-batch-actions"]').exists()).toBe(true);
-
-    await checkbox.setValue(false);
-    expect(wrapper.find('[data-testid="report-batch-actions"]').exists()).toBe(false);
-  });
-
-  it('names the row checkbox after its title', async () => {
-    mockGet([report()]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const checkbox = wrapper.find('[data-testid="report-checkbox"]');
-    expect(checkbox.attributes('aria-label')).toBe('Select Rent');
-  });
-
-  it('selects every report via the header checkbox, and clears them again when toggled off', async () => {
-    mockGet([report({ id: 'r1' }), report({ id: 'r2', title: 'Groceries' })]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    const headerCheckbox = () => wrapper!.find('thead input[type="checkbox"]');
-    expect(headerCheckbox().attributes('aria-label')).toBe('Select all on this page');
-
-    await headerCheckbox().setValue(true);
-    const rowCheckboxes = wrapper.findAll('[data-testid="report-checkbox"]');
-    expect(rowCheckboxes.every((c) => (c.element as HTMLInputElement).checked)).toBe(true);
-    expect(wrapper.find('[data-testid="report-batch-actions"]').exists()).toBe(true);
-
-    await headerCheckbox().setValue(false);
-    expect(wrapper.find('[data-testid="report-batch-actions"]').exists()).toBe(false);
-  });
-
-  it('marks the header checkbox indeterminate when only some reports are selected', async () => {
-    mockGet([report({ id: 'r1' }), report({ id: 'r2', title: 'Groceries' })]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.findAll('[data-testid="report-checkbox"]')[0].setValue(true);
-
-    const headerCheckbox = wrapper.find('thead input[type="checkbox"]').element as HTMLInputElement;
-    expect(headerCheckbox.indeterminate).toBe(true);
-    expect(headerCheckbox.checked).toBe(false);
-  });
 
   it('offers every report type behind a single New report button', async () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
@@ -408,7 +182,7 @@ describe('ReportsPage', () => {
 
     await startNewReport(wrapper, 'Sum');
     expect(createOptions(wrapper)).toHaveLength(0);
-    expect(wrapper.find('h2').text()).toBe('New report');
+    expect(wrapper.find('[role="dialog"] h2').text()).toBe('New report');
     expect(wrapper.find('#report-title').exists()).toBe(true);
     // The member's tags are offered as a filter.
     expect(wrapper.find('#report-tags-Kitchen').exists()).toBe(true);
@@ -457,89 +231,6 @@ describe('ReportsPage', () => {
     );
   });
 
-  it('deletes a single report once the confirmation is accepted', async () => {
-    mockGet([report({ id: 'r1', title: 'Rent' })]);
-    apiClient.DELETE.mockResolvedValueOnce({
-      data: undefined,
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"] button.btn-outline-danger').trigger('click');
-    expect(useConfirm().state.options).toEqual({
-      body: "Delete report “Rent”? This can't be undone.",
-      confirmLabel: 'Delete',
-      danger: true,
-    });
-    useConfirm().settle(true);
-    await flushPromises();
-
-    expect(apiClient.DELETE).toHaveBeenCalledWith('/reports/{id}', {
-      params: { path: { id: 'r1' } },
-    });
-    expect(queuedToastText()).toContain('Report deleted');
-  });
-
-  it("doesn't delete a report when the confirmation is cancelled", async () => {
-    mockGet([report()]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"] button.btn-outline-danger').trigger('click');
-    useConfirm().settle(false);
-    await flushPromises();
-
-    expect(apiClient.DELETE).not.toHaveBeenCalled();
-  });
-
-  it("shows the API's error message when deleting a report fails", async () => {
-    mockGet([report()]);
-    apiClient.DELETE.mockResolvedValueOnce({
-      data: undefined,
-      error: { code: 'bank_already_deleted', message: 'This bank is already deleted.' },
-      response: new Response(null, { status: 409 }),
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"] button.btn-outline-danger').trigger('click');
-    useConfirm().settle(true);
-    await flushPromises();
-
-    expect(queuedToastText()).toContain('This bank is already deleted.');
-  });
-
-  it('falls back to a generic error toast when deleting a report fails without a code', async () => {
-    mockGet([report()]);
-    apiClient.DELETE.mockResolvedValueOnce({
-      data: undefined,
-      error: undefined,
-      response: new Response(null, { status: 500 }),
-    });
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"] button.btn-outline-danger').trigger('click');
-    useConfirm().settle(true);
-    await flushPromises();
-
-    expect(queuedToastText()).toContain('Something went wrong. Please try again.');
-  });
-
-  it("doesn't toggle the row's chart when its delete button is clicked", async () => {
-    mockGet([report()]);
-    wrapper = mount(ReportsPage, withGlobalPlugins(router));
-    await flushPromises();
-
-    await wrapper.find('[data-testid="report-row"] button.btn-outline-danger').trigger('click');
-    useConfirm().settle(false);
-    await flushPromises();
-
-    expect(wrapper.text()).not.toContain('Hide chart');
-  });
-
   it("opens a new distribution report form, submitting with type 'distribution'", async () => {
     apiClient.POST.mockResolvedValueOnce({
       data: { message: 'ok', report: report() },
@@ -584,8 +275,6 @@ describe('ReportsPage', () => {
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    await wrapper.find('[data-testid="report-row"]').trigger('click');
-    await flushPromises();
 
     expect(wrapper.find('.synthesis-chart').exists()).toBe(false);
     expect(wrapper.findComponent(RankedChart).props('facets')).toMatchObject([
@@ -601,50 +290,177 @@ describe('ReportsPage', () => {
     expect(wrapper.findComponent(RankedChart).props('reportTitle')).toBe('Rent');
   });
 
-  it("loads the open chart's series again when its report is saved", async () => {
-    mockGet([report({ title: 'Rent', periodGrouping: 'year' })]);
-    apiClient.PATCH.mockResolvedValueOnce({
-      data: { message: 'ok', report: report() },
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
+  it('lists the reports, marks those on Home, and shows the first one', async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food', type: 'distribution', homepage: true })]);
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
-    const rowButtons = () =>
-      wrapper!.findAll('[data-testid="report-row"] button.btn-outline-secondary');
-    await rowButtons()[0].trigger('click');
-    await flushPromises();
-    const seriesFetches = () =>
-      apiClient.GET.mock.calls.filter(([path]) => path === '/reports/{id}/series').length;
-    expect(seriesFetches()).toBe(1);
 
-    await rowButtons()[1].trigger('click');
-    await wrapper.find('#report-title').setValue('Rent updated');
-    await submitAndSettle(wrapper);
-    await flushPromises();
-
-    expect(seriesFetches()).toBe(2);
+    const items = wrapper.findAll('[data-testid="report-item"]');
+    expect(items.map((i) => i.get('.report-item-title').text())).toEqual(['Rent', 'Food']);
+    expect(items[1].text()).toContain('On Home');
+    expect(items[0].attributes('aria-current')).toBe('true');
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('Rent');
+    expect(wrapper.get('[data-testid="report-detail"]').text()).toContain(
+      'How much did I spend and earn in each period?',
+    );
   });
 
-  it('opens the edit form for a report and reloads once saved', async () => {
-    mockGet([report({ title: 'Rent' })]);
+  it('shows the report named in the address, and puts the one chosen there', async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food' })]);
+    await router.push({ name: 'reports', query: { report: 'r2' } });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('Food');
+
+    await wrapper.findAll('[data-testid="report-item"]')[0].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query.report).toBe('r1');
+    expect(wrapper.get('[data-testid="report-detail"] h2').text()).toBe('Rent');
+  });
+
+  it('shows the key figures above the chart, debit and credit as separate series', async () => {
+    mockGet([report()], {
+      hidden: false,
+      axisBounds: null,
+      series: [
+        {
+          currency: 'USD',
+          debit: [{ period: '2026-01', value: m(10) }],
+          credit: [{ period: '2026-01', value: m(5) }],
+        },
+      ],
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findAll('[data-testid="report-figure"]')
+        .map((f) => `${f.get('dt').text()} ${f.get('dd').text()}`),
+    ).toEqual(['Expenses $10.00', 'Income $5.00', 'Net −$5.00']);
+    expect(wrapper.findComponent(SynthesisChart).props('series')).toEqual([
+      {
+        label: 'USD Debit',
+        color: ACCENT_COLOR,
+        dash: [8, 4],
+        points: [{ period: '2026-01', value: 10 }],
+      },
+      { label: 'USD Credit', color: ACCENT_COLOR, points: [{ period: '2026-01', value: 5 }] },
+    ]);
+  });
+
+  it('says when the shown report matches no operation', async () => {
+    mockGet([report()], { hidden: true, axisBounds: null, series: [] });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="report-chart-empty"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="report-figure"]').exists()).toBe(false);
+  });
+
+  it("says when the shown report's chart could not be read", async () => {
+    mockGet([report()]);
+    const served = apiClient.GET.getMockImplementation()!;
+    apiClient.GET.mockImplementation(async (path: string, ...rest: unknown[]) =>
+      path === '/reports/{id}/series'
+        ? { data: undefined, error: {}, response: new Response(null, { status: 500 }) }
+        : served(path, ...rest),
+    );
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="report-chart-error"]').exists()).toBe(true);
+  });
+
+  it('edits the shown report and reads its chart again once saved', async () => {
+    mockGet([report()]);
     apiClient.PATCH.mockResolvedValueOnce({
-      data: { message: 'ok', report: report() },
+      data: { message: 'ok' },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });
     wrapper = mount(ReportsPage, withGlobalPlugins(router));
     await flushPromises();
+    const seriesReads = () =>
+      apiClient.GET.mock.calls.filter(([path]) => path === '/reports/{id}/series').length;
+    const before = seriesReads();
 
-    // Second outline-secondary button in the row: [View chart, Edit].
-    await wrapper
-      .findAll('[data-testid="report-row"] button.btn-outline-secondary')[1]
-      .trigger('click');
-    expect((wrapper.find('#report-title').element as HTMLInputElement).value).toBe('Rent');
-
-    await wrapper.find('#report-title').setValue('Rent updated');
+    await wrapper.get('[data-testid="report-edit"]').trigger('click');
+    expect(wrapper.get<HTMLInputElement>('#report-title').element.value).toBe('Rent');
+    await wrapper.get('#report-title').setValue('Rent updated');
     await submitAndSettle(wrapper);
 
     expect(wrapper.find('#report-title').exists()).toBe(false);
+    expect(seriesReads()).toBeGreaterThan(before);
+  });
+
+  it('shows a new report once it is saved', async () => {
+    mockGet([report()]);
+    apiClient.POST.mockResolvedValueOnce({
+      data: { message: 'ok', report: report({ id: 'r9', title: 'New' }) },
+      error: undefined,
+      response: new Response(),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await startNewReport(wrapper, 'Sum');
+    await wrapper.get('#report-title').setValue('New');
+    await submitAndSettle(wrapper);
+    expect(router.currentRoute.value.query.report).toBe('r9');
+  });
+
+  it('deletes the shown report once confirmed, naming it, then shows the first left', async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Food' })]);
+    await router.push({ name: 'reports', query: { report: 'r2' } });
+    apiClient.DELETE.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await wrapper.get('[data-testid="report-delete"]').trigger('click');
+    const { state, settle } = useConfirm();
+    expect(state.options?.body).toContain('Food');
+    settle(true);
+    await flushPromises();
+
+    expect(apiClient.DELETE).toHaveBeenCalledWith('/reports/{id}', {
+      params: { path: { id: 'r2' } },
+    });
+    expect(queuedToastText()).toContain('Report deleted');
+    expect(router.currentRoute.value.query.report).toBeUndefined();
+  });
+
+  it("keeps the report when the deletion isn't confirmed", async () => {
+    mockGet([report()]);
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    await wrapper.get('[data-testid="report-delete"]').trigger('click');
+    useConfirm().settle(false);
+    await flushPromises();
+    expect(apiClient.DELETE).not.toHaveBeenCalled();
+  });
+
+  it("says why a deletion failed, else that it did", async () => {
+    mockGet([report()]);
+    apiClient.DELETE.mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Report is busy' },
+      response: new Response(null, { status: 409 }),
+    });
+    apiClient.DELETE.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 500 }),
+    });
+    wrapper = mount(ReportsPage, withGlobalPlugins(router));
+    await flushPromises();
+    for (const expected of ['Report is busy', 'Something went wrong. Please try again.']) {
+      await wrapper.get('[data-testid="report-delete"]').trigger('click');
+      useConfirm().settle(true);
+      await flushPromises();
+      expect(queuedToastText()).toContain(expected);
+      useToast().toasts.splice(0);
+    }
   });
 });
