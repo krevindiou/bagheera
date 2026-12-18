@@ -9,7 +9,7 @@ import { unwrap } from '../../api/unwrap';
 import { completeStepUp } from '../../api/stepUp';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
-import IconButton from '../../components/IconButton.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
 import ListState from '../../components/ListState.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { formatTimestampDateTime } from '../../domain/money';
@@ -89,12 +89,11 @@ async function signOutOthers() {
 <template>
   <div>
     <SettingsTabs />
-    <p class="text-muted" style="max-width: 560px">{{ $t('settings.sessions.intro') }}</p>
-    <p class="text-muted" style="max-width: 560px; font-size: 13.5px">
-      {{ $t('settings.sessions.stepUpHint') }}
-    </p>
-
-    <div style="max-width: 760px">
+    <SettingsSection
+      :title="$t('settings.sessions.title')"
+      :description="$t('settings.sessions.intro')"
+    >
+      <p class="settings-hint">{{ $t('settings.sessions.stepUpHint') }}</p>
       <ListState
         :error="sessionsError"
         :loading="sessionsPending"
@@ -144,11 +143,10 @@ async function signOutOthers() {
                   }}
                 </td>
                 <td class="text-end">
-                  <IconButton
+                  <button
                     v-if="!session.current"
-                    icon="logout"
-                    danger
-                    :label="$t('settings.sessions.signOut')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary text-nowrap"
                     :aria-label="
                       $t('common.actionOn', {
                         action: $t('settings.sessions.signOut'),
@@ -156,13 +154,15 @@ async function signOutOthers() {
                       })
                     "
                     @click="signOut(session)"
-                  />
+                  >
+                    {{ $t('settings.sessions.signOut') }}
+                  </button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-if="!hasOtherSessions" class="text-muted mt-2" style="font-size: 13.5px">
+        <p v-if="!hasOtherSessions" class="settings-hint mt-2">
           {{ $t('settings.sessions.noOtherSession') }}
         </p>
         <button
@@ -176,6 +176,6 @@ async function signOutOthers() {
           {{ $t('settings.sessions.signOutOthers') }}
         </button>
       </ListState>
-    </div>
+    </SettingsSection>
   </div>
 </template>

@@ -65,8 +65,24 @@ function postedPaths(): string[] {
   return apiClient.POST.mock.calls.map((call) => call[0] as string);
 }
 
+// Opens the row menu of the `index`th passkey and picks `label`.
+async function chooseAction(wrapper: ReturnType<typeof mount>, label: string, index = 0) {
+  await wrapper.findAll('.row-actions button.btn-icon')[index].trigger('click');
+  await wrapper
+    .findAll('button.row-action')
+    .find((b) => b.text() === label)!
+    .trigger('click');
+}
+
+async function menuOf(wrapper: ReturnType<typeof mount>, index = 0): Promise<string[]> {
+  await wrapper.findAll('.row-actions button.btn-icon')[index].trigger('click');
+  const items = wrapper.findAll('button.row-action').map((b) => b.text());
+  await wrapper.findAll('.row-actions button.btn-icon')[index].trigger('click');
+  return items;
+}
+
 async function clickRemoveAndConfirm(wrapper: ReturnType<typeof mount>) {
-  await wrapper.find('button.btn-outline-danger').trigger('click');
+  await chooseAction(wrapper, 'Remove');
   useConfirm().settle(true);
   await flushPromises();
 }
@@ -180,7 +196,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     const input = wrapper.find('tbody input');
     expect((input.element as HTMLInputElement).value).toBe('MacBook');
     await input.setValue('  Bitwarden ');
@@ -206,7 +222,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     await wrapper.find('tbody input').setValue('Bitwarden');
     await wrapper.find('tbody form').trigger('submit');
     await flushPromises();
@@ -225,7 +241,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     await wrapper.find('tbody input').setValue('Bitwarden');
     mockCredentials([TWO_PASSKEYS[1]]);
     await wrapper.find('tbody form').trigger('submit');
@@ -240,11 +256,11 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     await wrapper.find('tbody form').trigger('keydown.esc');
     expect(wrapper.find('tbody input').exists()).toBe(false);
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     await wrapper.find('tbody form button[title="Cancel"]').trigger('click');
     expect(wrapper.find('tbody input').exists()).toBe(false);
     expect(apiClient.PATCH).not.toHaveBeenCalled();
@@ -255,7 +271,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button[title="Rename"]').trigger('click');
+    await chooseAction(wrapper, 'Rename');
     const input = wrapper.get('tbody input');
     expect((input.element as HTMLInputElement).value).toBe('');
     await input.setValue('   ');
@@ -274,11 +290,10 @@ describe('PasskeysPage', () => {
       const wrapper = mount(PasskeysPage, withGlobalPlugins());
       await flushPromises();
 
-      const renameButtons = () => wrapper.findAll('button[title="Rename"]');
-      await renameButtons()[0].trigger('click');
+      await chooseAction(wrapper, 'Rename', 0);
       await wrapper.find('tbody form').trigger('submit');
       await wrapper.find('tbody form button[title="Cancel"]').trigger('click');
-      await renameButtons()[1].trigger('click');
+      await chooseAction(wrapper, 'Rename', 1);
       await wrapper.get('tbody input').setValue('Typed meanwhile');
 
       answer({ data: {}, error: undefined, response: new Response(null, { status }) });
@@ -448,7 +463,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button.btn-outline-danger').trigger('click');
+    await chooseAction(wrapper, 'Remove');
 
     expect(useConfirm().state.options).toEqual({
       body: "Remove passkey “MacBook”? You won't be able to sign in with it anymore, and your other sessions will be signed out.",
@@ -462,7 +477,7 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button.btn-outline-danger').trigger('click');
+    await chooseAction(wrapper, 'Remove');
 
     expect(useConfirm().state.options?.body).toBe(
       "Remove passkey “Unnamed passkey”? You won't be able to sign in with it anymore, and your other sessions will be signed out.",
@@ -503,45 +518,20 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    expect(wrapper.find('button.btn-outline-danger').attributes('disabled')).toBeDefined();
+    expect(await menuOf(wrapper)).toEqual(['Rename']);
     expect(wrapper.text()).toContain('Add another passkey before removing this one.');
   });
 
-  it('leaves the remove button enabled and hides the hint when there are several passkeys', async () => {
+  it('offers removal behind each row menu and hides the hint when there are several passkeys', async () => {
     mockCredentials(TWO_PASSKEYS);
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    expect(wrapper.find('button.btn-outline-danger').attributes('disabled')).toBeUndefined();
+    expect(await menuOf(wrapper)).toEqual(['Rename', 'Remove']);
+    expect(wrapper.find('button.btn-outline-danger').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Add another passkey before removing this one.');
   });
 
-  // The button is already disabled in this case, so a real click can't reach
-  // the handler; this exercises the in-function guard directly, as a safety
-  // net for a stale list (e.g. another tab removed a passkey meanwhile).
-  it('refuses to remove the only passkey without prompting for a step-up', async () => {
-    mockCredentials([
-      { id: 'p1', deviceName: 'Only one', createdAt: '2026-01-01', lastUsedAt: null },
-    ]);
-    const wrapper = mount(PasskeysPage, withGlobalPlugins());
-    await flushPromises();
-
-    const button = wrapper.find('button.btn-outline-danger');
-    (button.element as HTMLButtonElement).disabled = false;
-    await button.trigger('click');
-    await flushPromises();
-
-    expect(startAuthentication).not.toHaveBeenCalled();
-    expect(apiClient.DELETE).not.toHaveBeenCalled();
-    expect(useToast().toasts[0]?.text).toBe(
-      "This is your last passkey — you can't remove it, or you'd be permanently locked out.",
-    );
-  });
-
-  // The client-side check above works off a possibly stale list (another
-  // tab may have removed a passkey since) — the API's error stays the
-  // authority, translated from its business code rather than shown as the
-  // generic toast.
   it('shows the translated last-passkey error, not the generic toast, on that business code', async () => {
     mockCredentials(TWO_PASSKEYS);
     mockPost();
@@ -577,11 +567,18 @@ describe('PasskeysPage', () => {
     const wrapper = mount(PasskeysPage, withGlobalPlugins());
     await flushPromises();
 
-    await wrapper.find('button.btn-outline-danger').trigger('click');
+    await chooseAction(wrapper, 'Remove');
     useConfirm().settle(false);
     await flushPromises();
 
     expect(startAuthentication).not.toHaveBeenCalled();
     expect(apiClient.DELETE).not.toHaveBeenCalled();
+  });
+
+  it('lists the passkeys in one section', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Passkeys']);
   });
 });

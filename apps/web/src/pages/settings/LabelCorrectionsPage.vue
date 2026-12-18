@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys';
 import { unwrap } from '../../api/unwrap';
 import BatchBar, { type BatchAction } from '../../components/BatchBar.vue';
 import ListState from '../../components/ListState.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
 import { useSelection } from '../../composables/useSelection';
 import SettingsTabs from './SettingsTabs.vue';
 
@@ -58,7 +59,10 @@ async function reload() {
 <template>
   <div>
     <SettingsTabs />
-    <p class="text-muted">{{ $t('settings.labelCorrections.intro') }}</p>
+    <SettingsSection
+      :title="$t('settings.labelCorrections.title')"
+      :description="$t('settings.labelCorrections.intro')"
+    >
 
     <BatchBar
       :selected-ids="selectedIdList"
@@ -117,5 +121,6 @@ async function reload() {
         </table>
       </div>
     </ListState>
+    </SettingsSection>
   </div>
 </template>

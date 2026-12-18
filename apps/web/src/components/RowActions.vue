@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue';
-import IconButton from '../../components/IconButton.vue';
-import MenuPopover from '../../components/MenuPopover.vue';
+import IconButton from './IconButton.vue';
+import MenuPopover from './MenuPopover.vue';
 
 // A row's actions behind one "⋯" button named after its object, so
 // destructive ones never sit as a red icon on every row; the danger one

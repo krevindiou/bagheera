@@ -192,4 +192,12 @@ describe('ProfilePage', () => {
     expect(apiClient.POST).not.toHaveBeenCalled();
     expect(startAuthentication).not.toHaveBeenCalled();
   });
+
+  it('saves the email address and the time zone each in its own section', () => {
+    const wrapper = mountWithSession('a@b.c');
+    expect(wrapper.findAll('.settings-section h2').map((h) => h.text())).toEqual(['Email address', 'Time zone']);
+    expect(
+      wrapper.findAll('.settings-section-actions button').map((b) => b.text()),
+    ).toEqual(['Save email address', 'Save time zone']);
+  });
 });

@@ -616,7 +616,7 @@ export default {
     profile: {
       title: 'Profile',
       email: 'Email address',
-      submit: 'Save',
+      submit: 'Save email address',
       stepUpHint: "You'll be asked to confirm with one of your passkeys before this is saved.",
       stepUpFailed: 'Passkey confirmation failed. Please try again.',
       success:

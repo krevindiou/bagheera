@@ -12,6 +12,7 @@ import { useToast } from '../../composables/useToast';
 import { profileSchema, type ProfileForm } from './settings.schemas';
 import SettingsTabs from './SettingsTabs.vue';
 import FormField from '../../components/FormField.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
 import TimeZoneForm from './TimeZoneForm.vue';
 
 const session = useSessionStore();
@@ -61,7 +62,9 @@ const onSubmit = handleSubmit(async (values) => {
   <div>
     <SettingsTabs />
 
-    <form novalidate style="max-width: 380px" @submit="onSubmit">
+    <div class="settings-stack">
+      <form novalidate @submit="onSubmit">
+        <SettingsSection :title="$t('settings.profile.email')">
       <FormField
         :label="$t('settings.profile.email')"
         for="profile-email"
@@ -80,13 +83,16 @@ const onSubmit = handleSubmit(async (values) => {
         />
       </FormField>
 
-      <p class="text-muted" style="font-size: 13.5px">{{ $t('settings.profile.stepUpHint') }}</p>
+      <p class="settings-hint">{{ $t('settings.profile.stepUpHint') }}</p>
+          <template #actions>
+            <button type="submit" class="btn btn-primary" :disabled="isSubmitting || isUnchanged">
+              {{ $t('settings.profile.submit') }}
+            </button>
+          </template>
+        </SettingsSection>
+      </form>
 
-      <button type="submit" class="btn btn-primary w-100" :disabled="isSubmitting || isUnchanged">
-        {{ $t('settings.profile.submit') }}
-      </button>
-    </form>
-
-    <TimeZoneForm />
+      <TimeZoneForm />
+    </div>
   </div>
 </template>
