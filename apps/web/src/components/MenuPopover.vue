@@ -51,6 +51,12 @@ useDismissable(open, root);
   right: 0;
   min-width: 132px;
 }
+/* A row's "⋯" menu, hanging from its trigger's right edge. */
+.row-actions-panel {
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 180px;
+}
 /* Hangs from its trigger's right edge, wide enough for each type's question,
    never past a phone's screen. */
 .new-report-list {
