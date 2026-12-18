@@ -221,6 +221,20 @@ describe('SynthesisChart', () => {
     expect(two.props('options')).toMatchObject({ plugins: { legend: { display: true } } });
   });
 
+  it('still draws every series when all of them are flat at zero', () => {
+    const wrapper = mount(SynthesisChart, {
+      ...withGlobalPlugins(),
+      props: {
+        label: 'Report chart',
+        series: [
+          { label: 'Expense', color: '#000', points: [{ period: '2026-01', value: 0 }] },
+          { label: 'Income', color: '#111', points: [{ period: '2026-01', value: 0 }] },
+        ],
+      },
+    });
+    expect(wrapper.findComponent(Line).props('data').datasets).toHaveLength(2);
+  });
+
   it('takes its labels from the first non-empty series', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),
