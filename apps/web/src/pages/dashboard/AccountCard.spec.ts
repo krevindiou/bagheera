@@ -40,6 +40,11 @@ describe('AccountCard', () => {
     });
   });
 
+  it('shows a negative balance in red, as the account page does', () => {
+    expect(mountCard({ balance: m(-5) }).get('.account-balance').classes()).toContain('text-danger');
+    expect(mountCard().get('.account-balance').classes()).not.toContain('text-danger');
+  });
+
   it("links to the account's operations", () => {
     const card = mountCard();
     expect(card.get('a').attributes('href')).toBe('/en/accounts/a1/operations');

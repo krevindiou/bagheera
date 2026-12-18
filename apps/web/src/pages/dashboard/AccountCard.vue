@@ -23,7 +23,9 @@ const change = computed(() => {
   >
     <span class="account-bank" :title="bankName">{{ bankName }}</span>
     <span class="account-name" :title="account.name">{{ account.name }}</span>
-    <span class="account-balance">{{ formatBalance(account.balance, account.currency) }}</span>
+    <span class="account-balance" :class="{ 'text-danger': account.balance < 0 }">{{
+      formatBalance(account.balance, account.currency)
+    }}</span>
     <AccountSparkline :values="account.history" :color="color" />
     <span v-if="change !== null" class="account-change" :class="{ 'is-up': change > 0 }">
       {{

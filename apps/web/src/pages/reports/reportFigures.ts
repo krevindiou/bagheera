@@ -73,12 +73,12 @@ export function reportFigures(
           {
             key: 'expenses',
             label: t('reports.figures.expenses'),
-            value: formatMoney(expenses, currency),
+            value: formatSignedMoney(-expenses, currency),
           },
           {
             key: 'income',
             label: t('reports.figures.income'),
-            value: formatMoney(income, currency),
+            value: formatSignedMoney(income, currency),
           },
           {
             key: 'net',
