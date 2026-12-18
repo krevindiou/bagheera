@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { asMockedApiClient, mockApiClient } from '../test-support/mockApiClient';
+import type { RouteLocationNormalized } from 'vue-router';
 
 vi.mock('../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -323,7 +324,9 @@ describe('router lazy pages', () => {
 
 describe('router scroll behavior', () => {
   const scroll = router.options.scrollBehavior!;
-  const at = (path: string) => router.resolve(path);
+  // scrollBehavior takes normalized locations; a resolved one only differs
+  // by allowing a null name, which none of these paths has.
+  const at = (path: string) => router.resolve(path) as RouteLocationNormalized;
 
   it('starts a new page at the top', () => {
     expect(scroll(at('/en/upcoming'), at('/en/operations'), null)).toEqual({ top: 0 });

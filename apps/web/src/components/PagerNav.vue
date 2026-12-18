@@ -70,36 +70,36 @@ watch(
         </select>
       </label>
       <template v-if="pageCount > 1">
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-secondary"
-        :disabled="page <= 1"
-        @click="goTo(page - 1)"
-      >
-        {{ $t('common.pager.previous') }}
-      </button>
-      <template v-for="(item, index) in items" :key="item === 'gap' ? `gap-${index}` : item">
-        <span v-if="item === 'gap'" class="pager-gap" aria-hidden="true">…</span>
         <button
-          v-else
           type="button"
-          class="btn btn-sm pager-page"
-          :class="item === page ? 'btn-primary' : 'btn-outline-secondary'"
-          :aria-label="$t('common.pager.goTo', { page: item })"
-          :aria-current="item === page ? 'page' : undefined"
-          @click="goTo(item)"
+          class="btn btn-sm btn-outline-secondary"
+          :disabled="page <= 1"
+          @click="goTo(page - 1)"
         >
-          {{ item }}
+          {{ $t('common.pager.previous') }}
         </button>
-      </template>
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-secondary"
-        :disabled="page >= pageCount"
-        @click="goTo(page + 1)"
-      >
-        {{ $t('common.pager.next') }}
-      </button>
+        <template v-for="(item, index) in items" :key="item === 'gap' ? `gap-${index}` : item">
+          <span v-if="item === 'gap'" class="pager-gap" aria-hidden="true">…</span>
+          <button
+            v-else
+            type="button"
+            class="btn btn-sm pager-page"
+            :class="item === page ? 'btn-primary' : 'btn-outline-secondary'"
+            :aria-label="$t('common.pager.goTo', { page: item })"
+            :aria-current="item === page ? 'page' : undefined"
+            @click="goTo(item)"
+          >
+            {{ item }}
+          </button>
+        </template>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          :disabled="page >= pageCount"
+          @click="goTo(page + 1)"
+        >
+          {{ $t('common.pager.next') }}
+        </button>
       </template>
     </div>
   </nav>

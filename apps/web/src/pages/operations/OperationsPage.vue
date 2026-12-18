@@ -26,7 +26,13 @@ import { useCurrencyColors } from '../../composables/useCurrencyColors';
 import { useOperationSearch } from '../../composables/useOperationSearch';
 import { useSelection } from '../../composables/useSelection';
 import { accountLabel } from '../../domain/accounts';
-import { formatDate, formatMoney, today, toDisplayBounds, toDisplayPoints } from '../../domain/money';
+import {
+  formatDate,
+  formatMoney,
+  today,
+  toDisplayBounds,
+  toDisplayPoints,
+} from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import { categoryLabel, PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Operation } from '../../domain/referenceData';

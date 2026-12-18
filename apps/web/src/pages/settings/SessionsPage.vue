@@ -140,7 +140,11 @@ function displayIp(address: string): string {
                     class="text-muted"
                     style="font-size: 13.5px"
                   >
-                    {{ $t('settings.sessions.signInAddress', { address: displayIp(session.ipAddress) }) }}
+                    {{
+                      $t('settings.sessions.signInAddress', {
+                        address: displayIp(session.ipAddress),
+                      })
+                    }}
                   </div>
                 </td>
                 <td class="text-nowrap">{{ formatTimestampDateTime(session.signedInAt) }}</td>
