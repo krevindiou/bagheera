@@ -305,42 +305,30 @@ const otherAccountName = computed(() => {
               <span class="spinner-border spinner-border-sm" />
               {{ $t('operations.import.preview.busy') }}
             </div>
-            <div
-              class="table-responsive"
+            <ul
+              class="import-rows"
               :class="{ 'import-rows--busy': previewing }"
               :aria-busy="previewing"
+              :aria-label="$t('operations.import.preview.rows')"
+              data-testid="import-rows"
             >
-              <table class="table import-rows" data-testid="import-rows">
-                <thead>
-                  <tr>
-                    <th>{{ $t('operations.import.preview.status') }}</th>
-                    <th>{{ $t('operations.valueDate') }}</th>
-                    <th>{{ $t('operations.thirdParty') }}</th>
-                    <th class="text-end">{{ $t('operations.amount') }}</th>
-                    <th>{{ $t('operations.paymentMethod') }}</th>
-                    <th>{{ $t('operations.category') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <ImportPreviewRow
-                    v-for="row in pageRows"
-                    :key="row.line"
-                    :row="row"
-                    :currency="currency"
-                    :choices="choices"
-                    :included="draft.included.has(row.line)"
-                    :will-import="willImport(draft, row)"
-                    :reconciles="reconcilesRecorded(row.line)"
-                    :editing="editingLine === row.line"
-                    @toggle-included="toggleIncluded"
-                    @toggle-reconcile="toggleReconcileRecorded"
-                    @start-edit="editingLine = $event"
-                    @keep="keepEdit(row, $event)"
-                    @cancel="editingLine = null"
-                  />
-                </tbody>
-              </table>
-            </div>
+              <ImportPreviewRow
+                v-for="row in pageRows"
+                :key="row.line"
+                :row="row"
+                :currency="currency"
+                :choices="choices"
+                :included="draft.included.has(row.line)"
+                :will-import="willImport(draft, row)"
+                :reconciles="reconcilesRecorded(row.line)"
+                :editing="editingLine === row.line"
+                @toggle-included="toggleIncluded"
+                @toggle-reconcile="toggleReconcileRecorded"
+                @start-edit="editingLine = $event"
+                @keep="keepEdit(row, $event)"
+                @cancel="editingLine = null"
+              />
+            </ul>
           </div>
           <PagerNav
             :page="page"
@@ -484,17 +472,21 @@ const otherAccountName = computed(() => {
   container: import-rows-box / inline-size;
 }
 
-/* Where the page gives the table less room than it needs (a narrow window
-   beside the menu) each row is a compact card: see ImportPreviewRow. */
-@container import-rows-box (max-width: 60rem) {
-  .import-rows,
-  .import-rows tbody {
-    display: block;
-    width: 100%;
-  }
+.import-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
 
-  .import-rows thead {
-    display: none;
+/* Narrower than the list's columns, each row is its own card (see
+   ImportPreviewRow): the box around them goes. */
+@container import-rows-box (max-width: 60rem) {
+  .import-rows {
+    background: none;
+    border: 0;
   }
 }
 </style>

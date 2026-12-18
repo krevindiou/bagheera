@@ -44,12 +44,13 @@ const amountLabel = computed(() => {
 </script>
 
 <template>
-  <tr
+  <li
+    class="import-row"
     :data-testid="`import-row-${row.status}`"
     :class="{ 'text-muted': row.status === 'skipped' && !included }"
   >
-    <td
-      class="import-status-cell"
+    <div
+      class="import-cell import-status-cell"
       :class="{ 'import-status-cell--wide': row.status !== 'import' }"
       :data-label="$t('operations.import.preview.status')"
     >
@@ -87,9 +88,9 @@ const amountLabel = computed(() => {
       <div class="small text-muted" data-testid="import-line">
         {{ $t('operations.import.preview.line', { line: row.line }) }}
       </div>
-    </td>
+    </div>
     <template v-if="row.status === 'invalid'">
-      <td class="import-detail-cell" colspan="5">
+      <div class="import-cell import-detail-cell">
         <ImportLabelEditor
           v-if="editing"
           :line="row.line"
@@ -118,13 +119,13 @@ const amountLabel = computed(() => {
             <AppIcon name="edit" :size="14" />
           </button>
         </template>
-      </td>
+      </div>
     </template>
     <template v-else>
-      <td class="import-date-cell text-nowrap" :data-label="$t('operations.valueDate')">
+      <div class="import-cell import-date-cell text-nowrap" :data-label="$t('operations.valueDate')">
         {{ row.valueDate ? formatDate(row.valueDate) : '' }}
-      </td>
-      <td class="import-third-party-cell" :data-label="$t('operations.thirdParty')">
+      </div>
+      <div class="import-cell import-third-party-cell" :data-label="$t('operations.thirdParty')">
         <ImportLabelEditor
           v-if="editing"
           :line="row.line"
@@ -172,15 +173,15 @@ const amountLabel = computed(() => {
             </span>
           </div>
         </template>
-      </td>
-      <td
-        class="import-amount-cell text-end text-nowrap"
+      </div>
+      <div
+        class="import-cell import-amount-cell text-end text-nowrap"
         :class="{ 'text-success': row.type !== 'debit' }"
         :data-label="$t('operations.amount')"
       >
         {{ amountLabel }}
-      </td>
-      <td class="import-method-cell" :data-label="$t('operations.paymentMethod')">
+      </div>
+      <div class="import-cell import-method-cell" :data-label="$t('operations.paymentMethod')">
         <div v-if="row.paymentMethodId" class="d-flex align-items-center gap-1">
           <select
             class="form-select form-select-sm"
@@ -231,8 +232,8 @@ const amountLabel = computed(() => {
             })
           }}
         </div>
-      </td>
-      <td class="import-category-cell" :data-label="$t('operations.category')">
+      </div>
+      <div class="import-cell import-category-cell" :data-label="$t('operations.category')">
         <div v-if="row.paymentMethodId" class="d-flex align-items-center gap-1">
           <CategorySelect
             class="form-select-sm"
@@ -251,20 +252,15 @@ const amountLabel = computed(() => {
             data-testid="import-category-suggested"
           />
         </div>
-      </td>
+      </div>
     </template>
-  </tr>
+  </li>
 </template>
 
 <style scoped>
 /* The name takes what the other columns leave, and the larger share of it:
    their selects would otherwise take it all. The label of the file below it
    keeps to one line. */
-.import-third-party-cell {
-  min-width: 9rem;
-  width: 32%;
-}
-
 /* The label of the file is cut to the width the column has; its length must
    not widen the column. */
 .import-source-label {
@@ -282,31 +278,52 @@ const amountLabel = computed(() => {
 
 /* A select shows only what fits: keep the payment method and the category
    readable, "Parent > Child" included. */
-.import-method-cell select {
-  min-width: 11.5rem;
-}
-
+.import-method-cell select,
 .import-category-cell select {
-  min-width: 9.5rem;
+  min-width: 0;
 }
 
-/* The table needs about 57rem. Where the page gives it less each row is a
+/* One row of the list: status, date, third party (its label from the file
+   under it), amount, payment method, category. */
+.import-row {
+  display: grid;
+  grid-template-columns: 10rem 7rem minmax(9rem, 1fr) 8rem 12rem 11rem;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.import-row:first-child {
+  border-top: 0;
+}
+.import-row > .import-detail-cell {
+  grid-column: 2 / -1;
+}
+.import-amount-cell {
+  font-variant-numeric: tabular-nums;
+}
+.import-method-cell select,
+.import-category-cell select {
+  width: 100%;
+}
+
+/* The list needs about 57rem. Where the page gives it less each row is a
    compact card on a grid of six parts: status, date and amount on top, the
    third party across, the payment method and the category side by side. On a
    phone the parts stack. */
 @container import-rows-box (max-width: 60rem) {
-  .import-rows tr {
+  .import-row {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.25rem 0.75rem;
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--bs-border-color);
-    border-radius: var(--bs-border-radius);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
   }
 
-  .import-rows td,
-  .import-rows td.import-status-cell {
+  .import-row > .import-cell,
+  .import-row > .import-cell.import-status-cell {
     width: auto;
     min-width: 0;
     max-width: none;
@@ -315,47 +332,47 @@ const amountLabel = computed(() => {
     border: 0;
   }
 
-  .import-rows td.import-status-cell,
-  .import-rows td.import-date-cell,
-  .import-rows td.import-amount-cell {
+  .import-row > .import-cell.import-status-cell,
+  .import-row > .import-cell.import-date-cell,
+  .import-row > .import-cell.import-amount-cell {
     grid-column: span 2;
   }
 
   /* Status, date and amount on top, then the third party, then the two
      choices: the order of the columns would put the third party second. */
-  .import-rows td.import-status-cell {
+  .import-row > .import-cell.import-status-cell {
     order: 1;
   }
 
-  .import-rows td.import-date-cell {
+  .import-row > .import-cell.import-date-cell {
     order: 2;
   }
 
-  .import-rows td.import-amount-cell {
+  .import-row > .import-cell.import-amount-cell {
     order: 3;
   }
 
-  .import-rows td.import-third-party-cell,
-  .import-rows td.import-detail-cell {
+  .import-row > .import-cell.import-third-party-cell,
+  .import-row > .import-cell.import-detail-cell {
     order: 4;
   }
 
-  .import-rows td.import-method-cell {
+  .import-row > .import-cell.import-method-cell {
     order: 5;
   }
 
-  .import-rows td.import-category-cell {
+  .import-row > .import-cell.import-category-cell {
     order: 6;
   }
 
-  .import-rows td.import-status-cell--wide,
-  .import-rows td.import-third-party-cell,
-  .import-rows td.import-detail-cell {
+  .import-row > .import-cell.import-status-cell--wide,
+  .import-row > .import-cell.import-third-party-cell,
+  .import-row > .import-cell.import-detail-cell {
     grid-column: 1 / -1;
   }
 
-  .import-rows td.import-method-cell,
-  .import-rows td.import-category-cell {
+  .import-row > .import-cell.import-method-cell,
+  .import-row > .import-cell.import-category-cell {
     grid-column: span 3;
   }
 
@@ -364,20 +381,20 @@ const amountLabel = computed(() => {
     min-width: 0;
   }
 
-  .import-rows td[data-label]::before {
+  .import-row > .import-cell[data-label]::before {
     display: block;
-    font-size: 0.75rem;
-    color: var(--bs-secondary-color);
+    font-size: 13px;
+    color: var(--text-muted);
     content: attr(data-label);
   }
 }
 
 @container import-rows-box (max-width: 36rem) {
-  .import-rows td.import-status-cell,
-  .import-rows td.import-date-cell,
-  .import-rows td.import-amount-cell,
-  .import-rows td.import-method-cell,
-  .import-rows td.import-category-cell {
+  .import-row > .import-cell.import-status-cell,
+  .import-row > .import-cell.import-date-cell,
+  .import-row > .import-cell.import-amount-cell,
+  .import-row > .import-cell.import-method-cell,
+  .import-row > .import-cell.import-category-cell {
     grid-column: 1 / -1;
   }
 }

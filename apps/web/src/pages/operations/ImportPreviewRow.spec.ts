@@ -75,8 +75,8 @@ describe('ImportPreviewRow', () => {
       false,
     );
 
-    expect(wrapper.find('td.import-date-cell').text()).toBe('');
-    expect(wrapper.find('td.import-amount-cell').text()).toBe('');
+    expect(wrapper.find('.import-date-cell').text()).toBe('');
+    expect(wrapper.find('.import-amount-cell').text()).toBe('');
     expect(wrapper.find('[data-testid="import-row-payment-method"]').exists()).toBe(false);
   });
 });
