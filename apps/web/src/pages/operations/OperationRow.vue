@@ -28,6 +28,8 @@ const { t } = useI18n();
 const title = computed(() =>
   thirdPartyLabel(props.operation.thirdParty, props.operation.paymentMethodId),
 );
+// The first character, not code unit: an emoji stays whole.
+const initial = computed(() => Array.from(title.value.trim())[0]?.toUpperCase());
 const isCredit = computed(() => props.operation.debit === null);
 // A zero debit is still a debit, hence the sign from the column, not the value.
 const amount = computed(
@@ -66,7 +68,7 @@ const date = computed(() => formatDate(props.operation.valueDate));
       <!-- The button's name is its content: what, how, its status, how much. -->
       <span v-if="editable" class="visually-hidden">{{ t('operations.edit') }}</span>
       <span class="op-avatar" aria-hidden="true">
-        <template v-if="categoryName">{{ title.charAt(0).toUpperCase() }}</template>
+        <template v-if="initial">{{ initial }}</template>
         <PaymentMethodIcon v-else :id="operation.paymentMethodId" :payment-methods="[]" />
       </span>
       <span class="op-text">

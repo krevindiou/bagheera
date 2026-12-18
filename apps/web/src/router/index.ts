@@ -144,7 +144,9 @@ const routes: RouteRecordRaw[] = [
         // Unnamed, like the catch-all below, so safeRedirect never lands here.
         path: ':pathMatch(.*)*',
         component: () => import('../pages/NotFoundPage.vue'),
-        meta: { titleKey: 'notFound.title' },
+        // Open to anyone, but a signed-in member reloading a mistyped URL
+        // still gets their top bar.
+        meta: { restoresSession: true, titleKey: 'notFound.title' },
       },
     ],
   },

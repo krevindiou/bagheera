@@ -59,9 +59,11 @@ const props = defineProps<{
   label: string;
   // Bucket size of the points' periods; monthly unless a report says otherwise.
   periodGrouping?: PeriodGrouping;
-  // For a chart whose series the page already names; a single drawn series
-  // never gets a legend.
+  // For a chart whose single series the page already names.
   hideLegend?: boolean;
+  // Leave out a series flat at zero (a report's expense side with no
+  // expense); a balance at zero is still worth drawing, so not by default.
+  dropZeroSeries?: boolean;
   // Canvas height in px; 300 unless the page needs it shorter.
   height?: number;
 }>();
@@ -83,9 +85,9 @@ const labels = computed(() => {
     : [];
 });
 
-// A series flat at zero (a report's debit side with no expense) only adds a
-// line along the axis: drawn only when every series is.
+// With dropZeroSeries, a series flat at zero is left out, unless all are.
 const drawn = computed(() => {
+  if (!props.dropZeroSeries) return props.series;
   const nonZero = props.series.filter((series) => series.points.some((p) => p.value !== 0));
   return nonZero.length > 0 ? nonZero : props.series;
 });
@@ -141,7 +143,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
   },
   plugins: {
     legend: {
-      display: !props.hideLegend && drawn.value.length > 1,
+      display: !props.hideLegend && props.series.length > 1,
       labels: { color: palette.value.text },
     },
     tooltip: {
