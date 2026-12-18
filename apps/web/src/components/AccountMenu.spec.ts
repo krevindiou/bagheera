@@ -107,11 +107,11 @@ describe('AccountMenu', () => {
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('true');
     expect(
-      wrapper.get('[aria-label="Language"]').findAll('.menu-option').map((o) => o.text().trim()),
-    ).toEqual([
-      'English',
-      'Français',
-    ]);
+      wrapper
+        .get('[aria-label="Language"]')
+        .findAll('.menu-option')
+        .map((o) => o.text().trim()),
+    ).toEqual(['English', 'Français']);
     expect(wrapper.get('.account-logout').text()).toContain('Logout');
 
     // The language options sit in a labelled listbox, so `role="option"`
