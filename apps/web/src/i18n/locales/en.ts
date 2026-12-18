@@ -214,6 +214,17 @@ export default {
     accountLabel: 'Account',
     chooseAccount: 'Choose the account to import into.',
       notSaved: 'Nothing is saved until you confirm.',
+      steps: { label: 'Import steps', file: 'File', review: 'Review', confirm: 'Confirm' },
+      next: 'Continue',
+      back: 'Back',
+      summary: {
+        title: 'Ready to import',
+        into: 'Into {account}',
+        toImport: '{count} operation to import | {count} operations to import',
+        toReconcile:
+          '{count} recorded operation to reconcile | {count} recorded operations to reconcile',
+        balanceAfter: 'Balance after the import: {amount}',
+      },
       file: 'Bank file (OFX)',
       fileHint: 'Up to {size} MB and {rows} rows, one account at a time.',
       dropHint: 'Choose a file, or drop it here.',

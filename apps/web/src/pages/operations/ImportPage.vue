@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import BottomBar from '../../components/BottomBar.vue';
 import PagerNav from '../../components/PagerNav.vue';
+import StepIndicator from '../../components/StepIndicator.vue';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
 import { accountLabel, fullyActiveAccounts } from '../../domain/accounts';
+import { formatMoney } from '../../domain/money';
 import ImportDropZone from './ImportDropZone.vue';
 import ImportPreviewRow from './ImportPreviewRow.vue';
 import ImportAccountBalances from './ImportAccountBalances.vue';
@@ -25,7 +27,7 @@ const { t } = useI18n();
 const router = useRouter();
 // Empty until the member chooses the account, when opened from elsewhere.
 const accountId = computed(() => (route.params.accountId as string | undefined) ?? '');
-const { account, bank, isFullyActive, currency } = useAccountContext(accountId);
+const { account, isFullyActive, currency } = useAccountContext(accountId);
 const { accounts } = useAccountsQuery();
 const { banks } = useBanksQuery();
 const choices = useImportChoices(accountId);
@@ -65,6 +67,25 @@ const { filter, page, editingLine, filterCounts, filteredRows, pageRows } = useI
   choices.rowEdits,
   viewReset,
 );
+
+// Fichier until a file is read, then Vérifier; Confirmer shows what the
+// import will do, and only its button writes. A new preview (a label change,
+// a stale one refreshed) goes back to Vérifier.
+const confirming = ref(false);
+watch(preview, () => {
+  confirming.value = false;
+});
+type Step = 'file' | 'review' | 'confirm';
+const step = computed<Step>(() =>
+  !preview.value ? 'file' : confirming.value ? 'confirm' : 'review',
+);
+const steps = computed(() =>
+  (['file', 'review', 'confirm'] as const).map((key) => ({
+    key,
+    label: t(`operations.import.steps.${key}`),
+  })),
+);
+const accountName = computed(() => (account.value ? accountLabel(account.value, banks.value) : ''));
 
 function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boolean }) {
   keepLabel(row, change);
@@ -116,7 +137,12 @@ const otherAccountName = computed(() => {
         {{ $t('operations.import.preview.manageCorrections') }}
       </router-link>
     </div>
-    <p v-if="account" class="text-muted mb-3">{{ bank?.name }} — {{ account.name }}</p>
+    <StepIndicator
+      :steps="steps"
+      :current="step"
+      :label="$t('operations.import.steps.label')"
+      data-testid="import-steps"
+    />
     <p v-if="!upload" class="mb-3" data-testid="import-intro">
       {{ $t('operations.import.intro') }} {{ $t('operations.import.notSaved') }}
     </p>
@@ -126,7 +152,7 @@ const otherAccountName = computed(() => {
     </div>
 
     <template v-else>
-      <section class="mb-4">
+      <section v-show="step !== 'confirm'" class="mb-4">
         <div class="import-account mb-3">
           <label for="import-account" class="form-label">
             {{ $t('operations.import.accountLabel') }}
@@ -158,7 +184,36 @@ const otherAccountName = computed(() => {
       </section>
 
       <template v-if="upload">
-        <section v-if="preview" data-testid="import-preview-section">
+        <section
+          v-if="preview && step === 'confirm'"
+          class="import-summary"
+          data-testid="import-summary"
+        >
+          <h2 class="h5">{{ $t('operations.import.summary.title') }}</h2>
+          <ul>
+            <li>{{ $t('operations.import.summary.into', { account: accountName }) }}</li>
+            <li v-if="toImportCount > 0">
+              {{ $t('operations.import.summary.toImport', { count: toImportCount }, toImportCount) }}
+            </li>
+            <li v-if="reconcileCount > 0">
+              {{
+                $t(
+                  'operations.import.summary.toReconcile',
+                  { count: reconcileCount },
+                  reconcileCount,
+                )
+              }}
+            </li>
+            <li v-if="accountAfter">
+              {{
+                $t('operations.import.summary.balanceAfter', {
+                  amount: formatMoney(accountAfter.balance, currency),
+                })
+              }}
+            </li>
+          </ul>
+        </section>
+        <section v-else-if="preview" data-testid="import-preview-section">
           <ImportStatementSummary
             v-model:accepted="acceptMismatch"
             :statement="preview.statement"
@@ -296,13 +351,37 @@ const otherAccountName = computed(() => {
     </template>
 
     <BottomBar v-if="preview" data-testid="import-actions">
-      <p v-if="confirmBlocker === 'nothing'" class="text-muted mb-0" data-testid="import-nothing">
+      <p
+        v-if="step === 'review' && confirmBlocker === 'nothing'"
+        class="text-muted mb-0"
+        data-testid="import-nothing"
+      >
         {{ $t('operations.import.nothingToImport') }}
       </p>
       <p v-else class="text-muted small mb-0" data-testid="import-not-saved">
         {{ $t('operations.import.notSaved') }}
       </p>
-      <div class="d-flex flex-wrap gap-2 ms-auto">
+      <div v-if="step === 'review'" class="d-flex flex-wrap gap-2 ms-auto">
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="!canConfirm"
+          data-testid="import-next"
+          @click="confirming = true"
+        >
+          {{ $t('operations.import.next') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+          data-testid="import-cancel"
+          @click="cancel"
+        >
+          <AppIcon name="close" :size="16" />
+          {{ $t('common.cancel') }}
+        </button>
+      </div>
+      <div v-else class="d-flex flex-wrap gap-2 ms-auto">
         <button
           type="button"
           class="btn btn-primary d-inline-flex align-items-center gap-2"
@@ -319,12 +398,11 @@ const otherAccountName = computed(() => {
         </button>
         <button
           type="button"
-          class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-          data-testid="import-cancel"
-          @click="cancel"
+          class="btn btn-outline-secondary"
+          data-testid="import-back"
+          @click="confirming = false"
         >
-          <AppIcon name="close" :size="16" />
-          {{ $t('common.cancel') }}
+          {{ $t('operations.import.back') }}
         </button>
       </div>
     </BottomBar>
@@ -335,6 +413,13 @@ const otherAccountName = computed(() => {
 /* The bar is fixed, so keep the end of the page clear of it. */
 .import-page {
   padding-bottom: var(--bottom-bar-height, 0px);
+}
+
+.import-summary ul {
+  margin: 0 0 var(--space-5);
+  padding-left: 1.25rem;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .import-account {
