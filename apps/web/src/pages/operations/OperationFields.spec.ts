@@ -32,6 +32,7 @@ const paymentMethods: PaymentMethod[] = [
   { id: PAYMENT_METHOD_ID.CHECK_DEBIT, name: 'Check', type: 'debit' },
   { id: PAYMENT_METHOD_ID.DEPOSIT, name: 'Deposit', type: 'credit' },
   { id: PAYMENT_METHOD_ID.TRANSFER_DEBIT, name: 'Transfer debit', type: 'debit' },
+  { id: PAYMENT_METHOD_ID.TRANSFER_CREDIT, name: 'Transfer credit', type: 'credit' },
 ];
 const accounts: Account[] = [
   {
@@ -287,6 +288,18 @@ describe('OperationFields', () => {
     const transfer = wrapper.get('#x-transfer-account');
     expect(optionLabels(transfer)).toEqual(['External account', 'Chase — Savings']);
     expect(selectedLabel(transfer)).toBe('External account');
+    wrapper.unmount();
+  });
+
+  it('labels the transfer target by direction: to for an expense, from for an income', async () => {
+    const { wrapper } = mountFields();
+    await wrapper.get('#x-payment-method').setValue(PAYMENT_METHOD_ID.TRANSFER_DEBIT);
+    expect(wrapper.text()).toContain('Transfer to account');
+
+    await wrapper.get('#x-type-credit').setValue(true);
+    await flushPromises();
+    await wrapper.get('#x-payment-method').setValue(PAYMENT_METHOD_ID.TRANSFER_CREDIT);
+    expect(wrapper.text()).toContain('Transfer from account');
     wrapper.unmount();
   });
 

@@ -4,6 +4,11 @@ export default {
     brand: 'Bagheera',
     skipToContent: 'Aller au contenu',
   },
+  notFound: {
+    title: 'Page introuvable',
+    text: "Cette adresse ne mène à aucune page.",
+    home: "Retour à l'accueil",
+  },
   common: {
     discardTitle: 'Abandonner vos modifications ?',
     discardBody: 'Ce que vous avez saisi ne sera pas enregistré.',
@@ -209,6 +214,7 @@ export default {
     paymentMethod: 'Moyen de paiement',
     choosePaymentMethod: 'Choisir un moyen de paiement…',
     transferAccount: 'Virement vers le compte',
+    transferFromAccount: 'Virement depuis le compte',
     externalAccount: 'Compte externe',
     transferCurrencyHint: 'Seuls les autres comptes en {currency} peuvent être choisis.',
     transferTo: '→ {name}',

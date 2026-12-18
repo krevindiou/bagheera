@@ -261,7 +261,7 @@ function onThirdPartyChange() {
   <FormField
     v-if="showTransferAccount"
     class="transfer-accent"
-    :label="$t('operations.transferAccount')"
+    :label="$t(type === 'credit' ? 'operations.transferFromAccount' : 'operations.transferAccount')"
     :for="`${idPrefix}-transfer-account`"
     :hint="sourceCurrency && $t('operations.transferCurrencyHint', { currency: sourceCurrency })"
   >

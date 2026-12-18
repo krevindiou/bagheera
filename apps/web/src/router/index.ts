@@ -31,6 +31,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: `/:locale(${localePattern})`,
     children: [
+      { path: '', redirect: (to) => ({ name: 'home', params: to.params }) },
       {
         path: 'sign-in',
         name: 'sign-in',
@@ -115,6 +116,10 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, titleKey: 'reports.title' },
       },
       {
+        path: 'settings',
+        redirect: (to) => ({ name: 'settings-profile', params: to.params }),
+      },
+      {
         path: 'settings/profile',
         name: 'settings-profile',
         component: () => import('../pages/settings/ProfilePage.vue'),
@@ -138,6 +143,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../pages/settings/LabelCorrectionsPage.vue'),
         meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title', width: 'reading' },
       },
+      {
+        // Unnamed, like the catch-all below, so safeRedirect never lands here.
+        path: ':pathMatch(.*)*',
+        component: () => import('../pages/NotFoundPage.vue'),
+        meta: { titleKey: 'notFound.title' },
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: () => `/${detectLocale()}/home` },
@@ -146,6 +157,9 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
+  // Back/forward restores the position; a new page starts at the top; a
+  // query change on the same page (filters, the chosen report) stays put.
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
 });
 
 // Call sites navigate by name only, so `push`/`replace`/`resolve` fill in

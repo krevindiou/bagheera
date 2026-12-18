@@ -522,6 +522,18 @@ a.account-link:hover {
 .closed-section[open] .closed-chevron {
   transform: none;
 }
+/* Here .account-link is a column (name over meta), not the open rows' row. */
+.closed-section .account-link {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.closed-name {
+  text-decoration: none;
+}
+a.closed-name:hover {
+  text-decoration: underline;
+}
 .closed-section .account-list {
   padding: 0 var(--space-5);
   background: var(--surface);
