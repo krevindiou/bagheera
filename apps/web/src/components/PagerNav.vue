@@ -4,7 +4,7 @@ import { pagerItems } from './pagerItems';
 
 // The item count (`countLabel`, already worded by the parent), then Previous,
 // the page numbers (a window around the current page, with gaps), Next, for a
-// server-paginated list. `page` is the page currently shown; `update:page`
+// server-paginated list; with a single page, the count alone. `page` is the page currently shown; `update:page`
 // asks the parent to load another one. Given `pageSizeOptions`, a rows-per-page
 // picker shows once there is more than the smallest size to page through, and
 // `update:pageSize` asks the parent to switch.
@@ -69,6 +69,7 @@ watch(
           <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }}</option>
         </select>
       </label>
+      <template v-if="pageCount > 1">
       <button
         type="button"
         class="btn btn-sm btn-outline-secondary"
@@ -99,6 +100,7 @@ watch(
       >
         {{ $t('common.pager.next') }}
       </button>
+      </template>
     </div>
   </nav>
 </template>

@@ -6,7 +6,7 @@ import { formatDate, formatMoney } from '../../domain/money';
 import { paymentMethodName, thirdPartyLabel } from '../../domain/referenceData';
 import type { Operation, PaymentMethod } from '../../domain/referenceData';
 
-// One operation in the day-grouped list: its category's initial, third
+// One operation in the day-grouped list: its third party's initial, third
 // party, "category · payment method" (and a transfer's other account),
 // tags, badges and signed amount. The whole row opens the edit; its
 // checkbox shows on hover or focus, and while any row is selected.
@@ -66,7 +66,7 @@ const date = computed(() => formatDate(props.operation.valueDate));
       <!-- The button's name is its content: what, how, its status, how much. -->
       <span v-if="editable" class="visually-hidden">{{ t('operations.edit') }}</span>
       <span class="op-avatar" aria-hidden="true">
-        <template v-if="categoryName">{{ categoryName.charAt(0).toUpperCase() }}</template>
+        <template v-if="categoryName">{{ title.charAt(0).toUpperCase() }}</template>
         <PaymentMethodIcon v-else :id="operation.paymentMethodId" :payment-methods="[]" />
       </span>
       <span class="op-text">

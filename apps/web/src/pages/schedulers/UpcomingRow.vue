@@ -90,6 +90,7 @@ const amount = computed(
 }
 .upcoming-amount {
   color: var(--text);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
