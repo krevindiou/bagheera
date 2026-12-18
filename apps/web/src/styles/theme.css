@@ -89,8 +89,8 @@
   --dur-panel: 200ms;
 
   /* ---- components.css variables (--ui-*) ---- */
-  --ui-font-sans-serif: 'Host Grotesk Variable', system-ui, sans-serif;
-  --ui-body-font-family: 'Host Grotesk Variable', system-ui, sans-serif;
+  --ui-font-sans-serif: 'Host Grotesk Variable', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --ui-body-font-family: 'Host Grotesk Variable', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   --ui-body-color: var(--text);
   --ui-body-bg: var(--bg);
   --ui-emphasis-color: var(--text);
