@@ -1,14 +1,13 @@
 import { computed, readonly, ref } from 'vue';
 
-type ThemePreference = 'light' | 'dark' | 'system';
+export type ThemePreference = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'bagheera.theme';
 
 const PREFERENCES: readonly string[] = ['light', 'dark', 'system'];
-// Light until every page is redesigned: an unredesigned page is not checked
-// in dark, so nobody lands there without asking for it.
-const DEFAULT_PREFERENCE: ThemePreference = 'light';
+// The system's choice until the member picks one in the account menu.
+const DEFAULT_PREFERENCE: ThemePreference = 'system';
 
 // Shared app-wide: one preference, one <html>.
 const preference = ref<ThemePreference>(DEFAULT_PREFERENCE);

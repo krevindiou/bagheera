@@ -10,6 +10,7 @@ import { useSessionStore } from '../stores/session.store';
 import AppIcon from './AppIcon.vue';
 import LocaleOptions from './LocaleOptions.vue';
 import MenuPopover from './MenuPopover.vue';
+import ThemeOptions from './ThemeOptions.vue';
 
 // The top bar's account button: the initials avatar opens the menu.
 const session = useSessionStore();
@@ -90,6 +91,10 @@ async function signOut(): Promise<void> {
     <div class="account-divider"></div>
     <div class="account-section-label">{{ t('language.label') }}</div>
     <LocaleOptions :current="current" @pick="pickLocale" />
+
+    <div class="account-divider"></div>
+    <div class="account-section-label">{{ t('theme.label') }}</div>
+    <ThemeOptions />
 
     <div class="account-divider"></div>
     <button type="button" class="account-logout" @click="signOut">

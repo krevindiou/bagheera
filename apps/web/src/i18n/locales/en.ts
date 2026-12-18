@@ -904,4 +904,10 @@ export default {
     success: 'Language updated.',
     genericError: 'Something went wrong. Please try again.',
   },
+  theme: {
+    label: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'System',
+  },
 };
