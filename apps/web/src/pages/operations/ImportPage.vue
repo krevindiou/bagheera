@@ -13,7 +13,7 @@ import { accountLabel, fullyActiveAccounts } from '../../domain/accounts';
 import { formatMoney } from '../../domain/money';
 import ImportDropZone from './ImportDropZone.vue';
 import ImportPreviewRow from './ImportPreviewRow.vue';
-import ImportAccountBalances from './ImportAccountBalances.vue';
+import ImportFigures from './ImportFigures.vue';
 import ImportStatementSummary from './ImportStatementSummary.vue';
 import type { PreviewRow } from './import.types';
 import { willImport } from './importDraft';
@@ -214,10 +214,18 @@ const otherAccountName = computed(() => {
           </ul>
         </section>
         <section v-else-if="preview" data-testid="import-preview-section">
+          <ImportFigures
+            v-if="accountAfter"
+            :statement="preview.statement"
+            :currency="currency"
+            :account-name="accountName"
+            :row-count="preview.rows.length"
+            :current="preview.account"
+            :projected="accountAfter"
+          />
           <ImportStatementSummary
             v-model:accepted="acceptMismatch"
             :statement="preview.statement"
-            :currency="currency"
             :other-account-name="otherAccountName"
           />
 
@@ -241,12 +249,7 @@ const otherAccountName = computed(() => {
             </p>
           </div>
 
-          <ImportAccountBalances
-            v-if="accountAfter"
-            :current="preview.account"
-            :projected="accountAfter"
-            :currency="currency"
-          />
+
 
           <div
             class="d-flex flex-wrap gap-2 mb-3"
@@ -258,14 +261,14 @@ const otherAccountName = computed(() => {
               v-for="option in ROW_FILTERS"
               :key="option"
               type="button"
-              class="btn btn-sm"
-              :class="filter === option ? 'btn-primary' : 'btn-outline-secondary'"
+              class="filter-pill"
+              :class="{ 'is-active': filter === option }"
               :aria-pressed="filter === option"
               :data-testid="`import-filter-${option}`"
               @click="filter = option"
             >
               {{ $t(`operations.import.preview.filter.${option}`) }}
-              <span class="badge text-bg-light ms-1">{{ filterCounts[option] }}</span>
+              <span class="filter-pill-count">{{ filterCounts[option] }}</span>
             </button>
           </div>
 
@@ -413,6 +416,36 @@ const otherAccountName = computed(() => {
 /* The bar is fixed, so keep the end of the page clear of it. */
 .import-page {
   padding-bottom: var(--bottom-bar-height, 0px);
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.filter-pill:hover {
+  border-color: var(--border-strong);
+}
+.filter-pill.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.filter-pill-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.filter-pill.is-active .filter-pill-count {
+  color: inherit;
 }
 
 .import-summary ul {

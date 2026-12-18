@@ -1,10 +1,10 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import type { PreviewRow } from './import.types';
-import { needsAttention, type ImportDraft, type RowEdits } from './importDraft';
+import { isUncategorized, type ImportDraft, type RowEdits } from './importDraft';
 
-export type RowFilter = 'all' | PreviewRow['status'] | 'attention';
+export type RowFilter = 'all' | PreviewRow['status'] | 'uncategorized';
 
-export const ROW_FILTERS: RowFilter[] = ['all', 'import', 'skipped', 'invalid', 'attention'];
+export const ROW_FILTERS: RowFilter[] = ['all', 'import', 'uncategorized', 'skipped', 'invalid'];
 
 export const PREVIEW_PAGE_SIZE = 50;
 
@@ -33,23 +33,23 @@ export function useImportRows(
   });
 
   const preview = computed(() => draft.value.preview);
-  const attention = (row: PreviewRow) => needsAttention(draft.value, row, rowEdits);
+  const uncategorized = (row: PreviewRow) => isUncategorized(draft.value, row, rowEdits);
 
   const filterCounts = computed<Record<RowFilter, number>>(() => {
     const rows = preview.value?.rows ?? [];
     return {
       all: rows.length,
       import: preview.value?.importCount ?? 0,
+      uncategorized: rows.filter(uncategorized).length,
       skipped: preview.value?.skippedCount ?? 0,
       invalid: preview.value?.invalidCount ?? 0,
-      attention: rows.filter(attention).length,
     };
   });
 
   const filteredRows = computed(() =>
     (preview.value?.rows ?? []).filter((row) => {
       if (filter.value === 'all') return true;
-      return filter.value === 'attention' ? attention(row) : row.status === filter.value;
+      return filter.value === 'uncategorized' ? uncategorized(row) : row.status === filter.value;
     }),
   );
 

@@ -12,9 +12,9 @@ describe('useImportRows', () => {
     expect(rows.filterCounts.value).toEqual({
       all: 0,
       import: 0,
+      uncategorized: 0,
       skipped: 0,
       invalid: 0,
-      attention: 0,
     });
     expect(rows.pageRows.value).toEqual([]);
   });

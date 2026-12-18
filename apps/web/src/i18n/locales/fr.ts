@@ -222,6 +222,16 @@ export default {
       steps: { label: "Étapes de l'import", file: 'Fichier', review: 'Vérifier', confirm: 'Confirmer' },
       next: 'Continuer',
       back: 'Retour',
+      figures: {
+        account: 'Compte',
+        rows: '{count} ligne | {count} lignes',
+        balanceAfter: "Solde après l'import",
+        reconciled: 'Rapproché {amount}',
+        gap: 'Écart avec la banque',
+        gapNote: 'Des lignes manquent ou sont en trop : comparez avec le relevé de la banque.',
+        noBankBalance: 'Pas de solde dans le fichier',
+        bankBalance: 'Solde de la banque au {date}',
+      },
       summary: {
         title: 'Prêt à importer',
         into: 'Dans {account}',
@@ -242,7 +252,7 @@ export default {
           import: 'À importer',
           skipped: 'Déjà enregistrées',
           invalid: 'Invalides',
-          attention: 'À vérifier',
+          uncategorized: 'Sans catégorie',
         },
         filters: 'Afficher les lignes par statut',
         noRows: 'Aucune ligne à afficher.',
@@ -293,21 +303,11 @@ export default {
           'Aperçu mis à jour : {imported} à importer, {skipped} déjà enregistrées, {invalid} invalides.',
       },
       account: {
-        title: 'Compte après import',
         now: 'Actuellement {amount}',
       },
       statement: {
-        title: 'Dans le fichier',
         period: 'Période',
-        debits: 'Débits',
-        credits: 'Crédits',
-        net: 'Variation sur la période',
-        netNote: 'Crédits − débits',
-        closing: 'Solde de clôture',
-        asOf: 'Au {date}',
-        expected: 'Solde du compte après import',
         matches: 'Concordant',
-        differs: 'Écart de {amount} : des lignes manquent ou sont en trop.',
         different:
           "Ce fichier semble provenir d'un autre compte que celui des fichiers précédents de ce compte. Vérifiez que vous avez choisi le bon compte avant d'importer.",
         elsewhere:

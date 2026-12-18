@@ -1464,10 +1464,12 @@ describe('ImportPage', () => {
     });
 
     describe('the statement', () => {
-      it('gives the statement to the summary', async () => {
+      it('gives the statement to the figures', async () => {
         const wrapper = await startWith(preview);
-        expect(wrapper.find('[data-testid="import-period"]').exists()).toBe(true);
-        expect(wrapper.find('[data-testid="import-debits"]').text()).toContain('€12.50');
+        expect(wrapper.find('[data-testid="import-period"]').text()).toContain('3 rows');
+        expect(wrapper.find('[data-testid="import-figure-account"]').text()).toContain(
+          'Chase — Checking',
+        );
         expect(wrapper.find('[data-testid="import-account-warning"]').exists()).toBe(false);
       });
 
@@ -1522,10 +1524,10 @@ describe('ImportPage', () => {
       });
     });
 
-    describe('rows needing attention', () => {
-      const attention = (wrapper: VueWrapper) => count(wrapper, 'attention');
+    describe('rows without a category', () => {
+      const uncategorized = (wrapper: VueWrapper) => count(wrapper, 'uncategorized');
 
-      it('counts the invalid rows and the rows to import without a category', async () => {
+      it('counts the rows to import without a category, not the invalid ones', async () => {
         const wrapper = await startWith({
           ...preview,
           importCount: 2,
@@ -1537,9 +1539,9 @@ describe('ImportPage', () => {
           ],
         });
 
-        expect(attention(wrapper)).toBe('Needs attention 2');
-        await wrapper.find('[data-testid="import-filter-attention"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="import-rows"] tbody tr')).toHaveLength(2);
+        expect(uncategorized(wrapper)).toBe('No category 1');
+        await wrapper.find('[data-testid="import-filter-uncategorized"]').trigger('click');
+        expect(wrapper.findAll('[data-testid="import-rows"] tbody tr')).toHaveLength(1);
       });
 
       it('drops a row once it has a category, and counts it again when the category is removed', async () => {
@@ -1551,16 +1553,16 @@ describe('ImportPage', () => {
             preview.rows[2],
           ],
         });
-        expect(attention(wrapper)).toBe('Needs attention 2');
+        expect(uncategorized(wrapper)).toBe('No category 1');
 
         const select = wrapper.find(
           '[data-testid="import-row-import"] [data-testid="import-row-category"]',
         );
         await select.setValue('cat-gift');
-        expect(attention(wrapper)).toBe('Needs attention 1');
+        expect(uncategorized(wrapper)).toBe('No category 0');
 
         await select.setValue('');
-        expect(attention(wrapper)).toBe('Needs attention 2');
+        expect(uncategorized(wrapper)).toBe('No category 1');
       });
     });
 
@@ -1739,13 +1741,12 @@ describe('ImportPage', () => {
 
         expect(text('import-after-balance')).toBe('€87.50');
         expect(text('import-now-balance')).toBe('Now €100.00');
-        expect(text('import-after-reconciled')).toBe('€1,297.50');
-        expect(text('import-now-reconciled')).toBe('Now €60.00');
+        expect(text('import-after-reconciled')).toBe('Reconciled €1,297.50');
 
         await wrapper.find('[data-testid="import-reconcile"]').setValue(false);
 
         expect(text('import-after-balance')).toBe('€87.50');
-        expect(text('import-after-reconciled')).toBe('€60.00');
+        expect(text('import-after-reconciled')).toBe('Reconciled €60.00');
       });
 
       it('reconciles neither when the Member unticks the switch', async () => {

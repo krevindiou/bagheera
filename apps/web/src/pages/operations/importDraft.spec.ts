@@ -7,7 +7,7 @@ import {
   confirmBlocker,
   confirmFields,
   INITIAL_DRAFT,
-  needsAttention,
+  isUncategorized,
   onNewPreview,
   onNewUpload,
   projectBalances,
@@ -109,21 +109,21 @@ describe('willImport', () => {
   });
 });
 
-describe('needsAttention', () => {
-  it('flags the invalid rows and the rows to import without a category', () => {
+describe('isUncategorized', () => {
+  it('flags the rows to import without a category, not the invalid ones', () => {
     const draft = INITIAL_DRAFT;
     const categorized = edits({ 1: 'cat-food' });
 
-    expect(needsAttention(draft, row({ line: 3, status: 'invalid' }), categorized)).toBe(true);
-    expect(needsAttention(draft, row({ line: 1 }), categorized)).toBe(false);
-    expect(needsAttention(draft, row({ line: 2 }), categorized)).toBe(true);
+    expect(isUncategorized(draft, row({ line: 3, status: 'invalid' }), categorized)).toBe(false);
+    expect(isUncategorized(draft, row({ line: 1 }), categorized)).toBe(false);
+    expect(isUncategorized(draft, row({ line: 2 }), categorized)).toBe(true);
   });
 
   it('leaves out a skipped row, until the Member includes it', () => {
     const skipped = row({ line: 2, status: 'skipped' });
 
-    expect(needsAttention(INITIAL_DRAFT, skipped, edits())).toBe(false);
-    expect(needsAttention(toggleIncluded(INITIAL_DRAFT, 2), skipped, edits())).toBe(true);
+    expect(isUncategorized(INITIAL_DRAFT, skipped, edits())).toBe(false);
+    expect(isUncategorized(toggleIncluded(INITIAL_DRAFT, 2), skipped, edits())).toBe(true);
   });
 });
 

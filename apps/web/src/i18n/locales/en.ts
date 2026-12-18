@@ -217,6 +217,16 @@ export default {
       steps: { label: 'Import steps', file: 'File', review: 'Review', confirm: 'Confirm' },
       next: 'Continue',
       back: 'Back',
+      figures: {
+        account: 'Account',
+        rows: '{count} row | {count} rows',
+        balanceAfter: 'Balance after the import',
+        reconciled: 'Reconciled {amount}',
+        gap: 'Gap with the bank',
+        gapNote: "Rows may be missing or extra: compare with the bank's statement.",
+        noBankBalance: 'No balance in the file',
+        bankBalance: "Bank's balance on {date}",
+      },
       summary: {
         title: 'Ready to import',
         into: 'Into {account}',
@@ -237,7 +247,7 @@ export default {
           import: 'To import',
           skipped: 'Already recorded',
           invalid: 'Invalid',
-          attention: 'Needs attention',
+          uncategorized: 'No category',
         },
         filters: 'Show rows by status',
         noRows: 'No rows to show.',
@@ -287,21 +297,11 @@ export default {
           'Preview updated: {imported} to import, {skipped} already recorded, {invalid} invalid.',
       },
       account: {
-        title: 'Account after the import',
         now: 'Now {amount}',
       },
       statement: {
-        title: 'In the file',
         period: 'Period',
-        debits: 'Debits',
-        credits: 'Credits',
-        net: 'Net movement',
-        netNote: 'Credits − debits',
-        closing: 'Closing balance',
-        asOf: 'On {date}',
-        expected: 'Account balance after the import',
         matches: 'Matches',
-        differs: 'Differs by {amount}: rows may be missing or extra.',
         different:
           'This file seems to come from another account than the one earlier files of this account came from. Check that you chose the right account before importing.',
         elsewhere:
