@@ -338,12 +338,12 @@ describe('ReportsPage', () => {
     ).toEqual(['Expenses $10.00', 'Income $5.00', 'Net −$5.00']);
     expect(wrapper.findComponent(SynthesisChart).props('series')).toEqual([
       {
-        label: 'USD Debit',
+        label: 'USD Expense',
         color: ACCENT_COLOR,
         dash: [8, 4],
         points: [{ period: '2026-01', value: 10 }],
       },
-      { label: 'USD Credit', color: ACCENT_COLOR, points: [{ period: '2026-01', value: 5 }] },
+      { label: 'USD Income', color: ACCENT_COLOR, points: [{ period: '2026-01', value: 5 }] },
     ]);
   });
 

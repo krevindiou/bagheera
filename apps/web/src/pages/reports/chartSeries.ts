@@ -21,7 +21,7 @@ export function toChartSeries(
     const color = colorFor(s.currency);
     if (s.debit.length > 0) {
       series.push({
-        label: `${s.currency} ${t('operations.debit')}`,
+        label: `${s.currency} ${t('operations.expense')}`,
         color,
         dash: DEBIT_DASH,
         points: toDisplayPoints(s.debit, s.currency),
@@ -29,7 +29,7 @@ export function toChartSeries(
     }
     if (s.credit.length > 0) {
       series.push({
-        label: `${s.currency} ${t('operations.credit')}`,
+        label: `${s.currency} ${t('operations.income')}`,
         color,
         points: toDisplayPoints(s.credit, s.currency),
       });

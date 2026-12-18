@@ -93,12 +93,12 @@ describe('SearchPanel', () => {
     const wrapper = mountPanel();
     const headings = () =>
       wrapper.findAll('#search-payment-methods .checkbox-list-group-label').map((h) => h.text());
-    expect(headings()).toEqual(['Debit', 'Credit']);
+    expect(headings()).toEqual(['Expense', 'Income']);
     expect(
       wrapper
         .findAll('#search-payment-methods [role="group"]')
         .map((g) => g.attributes('aria-label')),
-    ).toEqual(['Debit', 'Credit']);
+    ).toEqual(['Expense', 'Income']);
 
     await wrapper.find('#search-type-debit').setValue(true);
     expect(headings()).toEqual([]);
