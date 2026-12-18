@@ -180,6 +180,8 @@ const accountCards = computed(() =>
             :main-currency="heroCurrency"
             :change="heroChange"
             :range="chartRange"
+            :income="dashboard.lastBiggestIncome"
+            :expense="dashboard.lastBiggestExpense"
           />
           <SynthesisChartPanel
             v-if="!dashboard.synthesisChart.hidden"

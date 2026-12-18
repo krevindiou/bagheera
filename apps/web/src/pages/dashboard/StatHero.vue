@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import type { SynthesisChartRange } from '../../components/synthesisChartRange';
 import { formatBalance, formatSignedMoney } from '../../domain/money';
-import type { TotalBalance } from './dashboard.types';
+import type { DashboardIndicator, TotalBalance } from './dashboard.types';
 
 // The home page's headline: the total in the main currency, its change over
 // the chart's range (null when unknown), then the other currencies' totals
@@ -12,10 +12,19 @@ const props = defineProps<{
   mainCurrency: string;
   change: number | null;
   range: SynthesisChartRange;
+  // Last calendar month's biggest entries; each null when there was none.
+  income?: DashboardIndicator | null;
+  expense?: DashboardIndicator | null;
 }>();
 
 // The page passes a main currency that has a total.
 const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency)!);
+const indicators = computed(() =>
+  [
+    { key: 'income', label: 'dashboard.biggestIncome', entry: props.income },
+    { key: 'expense', label: 'dashboard.biggestExpense', entry: props.expense },
+  ].flatMap((i) => (i.entry ? [{ ...i, entry: i.entry }] : [])),
+);
 const others = computed(() => props.totals.filter((t) => t.currency !== props.mainCurrency));
 
 function formatTotal(total: TotalBalance): string {
@@ -32,7 +41,14 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
 <template>
   <section class="hero">
     <div class="hero-main">
-      <div class="hero-label">{{ $t('dashboard.totalBalances') }}</div>
+      <!-- With other currencies around, say which one this total is in. -->
+      <div class="hero-label" data-testid="total-label">
+        {{
+          others.length > 0
+            ? $t('dashboard.totalBalancesIn', { currency: main.currency })
+            : $t('dashboard.totalBalances')
+        }}
+      </div>
       <div class="hero-value" data-testid="total-balance">{{ formatTotal(main) }}</div>
       <div v-if="change !== null" class="hero-change" :class="{ 'is-up': change > 0 }">
         {{ $t(CHANGE_KEYS[range], { amount: formatSignedMoney(change, main.currency) }) }}
@@ -44,7 +60,9 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
     </div>
     <ul v-if="others.length > 0" class="hero-others">
       <li v-for="total in others" :key="total.currency">
+        <span class="hero-label">{{ $t('dashboard.totalIn', { currency: total.currency }) }}</span>
         <span class="hero-other-value">{{ formatTotal(total) }}</span>
+        <span class="hero-note">{{ $t('dashboard.notInTotal') }}</span>
         <span
           v-if="total.includesClosedAccounts"
           class="hero-note"
@@ -52,6 +70,15 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
         >
           {{ $t('dashboard.totalIncludesClosed') }}
         </span>
+      </li>
+    </ul>
+    <ul v-if="indicators.length > 0" class="hero-indicators">
+      <li v-for="i in indicators" :key="i.key" :data-testid="`last-biggest-${i.key}`">
+        <span class="hero-label">{{ $t(i.label) }}</span>
+        <span class="hero-indicator-value" :class="{ 'is-up': i.key === 'income' }">
+          {{ formatSignedMoney(i.key === 'income' ? i.entry.amount : -i.entry.amount, i.entry.currency) }}
+        </span>
+        <span class="hero-note">{{ i.entry.thirdParty }}</span>
       </li>
     </ul>
   </section>
@@ -92,6 +119,27 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   font-size: 13px;
   color: var(--text-muted);
 }
+.hero-indicators {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+.hero-indicators li {
+  display: grid;
+  gap: 2px;
+}
+.hero-indicator-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hero-indicator-value.is-up {
+  color: var(--success);
+}
 .hero-others {
   display: flex;
   flex-wrap: wrap;
@@ -102,10 +150,8 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   border-top: 1px solid var(--border);
 }
 .hero-others li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
+  display: grid;
+  gap: 2px;
 }
 .hero-other-value {
   font-size: 16px;
