@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import ToastContainer from '../components/ToastContainer.vue';
 import { useSessionStore } from '../stores/session.store';
@@ -10,10 +9,8 @@ import NewOperationDialog from './NewOperationDialog.vue';
 import { newOperationOpen } from './useNewOperation';
 
 const session = useSessionStore();
-const route = useRoute();
 
 const isAuthenticated = computed(() => session.isAuthenticated);
-const width = computed(() => route.meta.width ?? 'work');
 
 const mainContent = ref<HTMLElement | null>(null);
 
@@ -34,7 +31,7 @@ function focusMainContent(event: MouseEvent): void {
     <AppTopBar />
 
     <main id="main-content" ref="mainContent" tabindex="-1" class="main">
-      <div class="main-inner" :class="`main-inner--${width}`">
+      <div class="main-inner">
         <router-view />
       </div>
     </main>
@@ -76,16 +73,11 @@ function focusMainContent(event: MouseEvent): void {
   outline: none;
 }
 .main-inner {
+  /* Includes the gutters, as BottomBar's inner row expects. */
+  --content-max: calc(var(--width-work) + 2 * var(--content-gutter));
   max-width: var(--content-max);
   margin: 0 auto;
   padding: 40px var(--content-gutter) 72px;
-}
-/* --content-max includes the gutters, as BottomBar's inner row expects. */
-.main-inner--work {
-  --content-max: calc(var(--width-work) + 2 * var(--content-gutter));
-}
-.main-inner--reading {
-  --content-max: calc(var(--width-reading) + 2 * var(--content-gutter));
 }
 
 @media (max-width: 719.98px) {
