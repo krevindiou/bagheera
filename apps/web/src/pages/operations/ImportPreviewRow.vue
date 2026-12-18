@@ -159,7 +159,7 @@ const amountLabel = computed(() => {
           <span data-testid="import-third-party">{{ row.thirdParty }}</span>
           <span
             v-if="row.labelOrigin && row.labelOrigin !== 'file'"
-            class="badge text-bg-light ms-2"
+            class="pill ms-2"
             data-testid="import-label-origin"
           >
             {{ $t(`operations.import.preview.origin.${row.labelOrigin}`) }}

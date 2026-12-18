@@ -287,6 +287,25 @@ button:focus-visible,
   --ui-btn-active-shadow: none;
 }
 
+.btn-danger {
+  --ui-btn-color: var(--on-accent);
+  --ui-btn-bg: var(--danger);
+  --ui-btn-border-color: var(--danger);
+  --ui-btn-hover-color: var(--on-accent);
+  --ui-btn-hover-bg: var(--danger);
+  --ui-btn-hover-border-color: var(--danger);
+  --ui-btn-active-color: var(--on-accent);
+  --ui-btn-active-bg: var(--danger);
+  --ui-btn-active-border-color: var(--danger);
+  --ui-btn-disabled-color: var(--on-accent);
+  --ui-btn-disabled-bg: var(--danger);
+  --ui-btn-disabled-border-color: var(--danger);
+}
+/* A half-selected "select all" in the accent, like a checked box. */
+.form-check-input[type='checkbox']:indeterminate {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
 .btn-outline-danger {
   --ui-btn-color: var(--danger);
   --ui-btn-bg: var(--surface);
@@ -397,7 +416,7 @@ button:focus-visible,
   margin-left: 1.5rem;
 }
 .checkbox-list-group-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-faint);
   margin: 10px 0 4px;
@@ -498,7 +517,7 @@ button:focus-visible,
   padding-right: 20px;
 }
 .table > thead > tr > th {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-faint);
   text-transform: none;

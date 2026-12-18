@@ -71,7 +71,7 @@ const middle = computed(() => Math.ceil(items.value.length / 2));
     gap: 2px;
     color: var(--text-muted);
     text-decoration: none;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 500;
   }
   .tab-bar-item.active {
