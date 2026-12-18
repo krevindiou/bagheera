@@ -316,7 +316,7 @@ button:focus-visible,
 }
 
 /* White, not Bootstrap's --bs-body-bg: fields sit on white cards and
-   drawers, where the off-white page color would read as disabled. */
+   dialogs, where the off-white page color would read as disabled. */
 .form-control,
 .form-select {
   background-color: var(--surface);
@@ -454,7 +454,7 @@ button:focus-visible,
    action. Its fill barely shows on a white row (1.12:1), so the edge draws
    the shape; the padding gives back the border's pixel. A tag runs up to
    50 characters, so unlike the other pills it wraps rather than widen a
-   table row or the form drawer past the screen. */
+   table row or a dialog past the screen. */
 .pill-tag {
   border: 1px solid var(--border-strong);
   padding: 1px 9px;

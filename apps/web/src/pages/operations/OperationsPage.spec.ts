@@ -856,7 +856,7 @@ describe('OperationsPage', () => {
     await flushPromises();
     await wrapper.find('[data-testid="more-filters"]').trigger('click');
 
-    await wrapper.find('[data-testid="search-form"] button.btn-outline-secondary').trigger('click');
+    await wrapper.find('[data-testid="search-clear"]').trigger('click');
     await flushPromises();
 
     expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/search', {

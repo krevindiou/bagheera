@@ -172,9 +172,23 @@ describe('BatchEditForm', () => {
     expect(wrapper.emitted('done')).toHaveLength(1);
   });
 
-  it('emits close from the drawer', async () => {
+  it('asks before discarding a pending change on close', async () => {
+    const wrapper = await mountForm([operation('o1')]);
+    expect(wrapper.find('.dialog-panel').exists()).toBe(true);
+    await wrapper.find('#batch-edit-change-category').setValue(true);
+    await wrapper.find('[aria-label="Close"]').trigger('click');
+    await flushPromises();
+    expect(useConfirm().state.visible).toBe(true);
+    expect(wrapper.emitted('close')).toBeUndefined();
+    useConfirm().settle(true);
+    await flushPromises();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  it('emits close from the dialog', async () => {
     const wrapper = await mountForm([operation('o1')]);
     await wrapper.find('[aria-label="Close"]').trigger('click');
+    await flushPromises();
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
 });

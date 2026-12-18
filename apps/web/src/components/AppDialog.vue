@@ -9,7 +9,7 @@ import AppIcon from './AppIcon.vue';
 // A centred modal form: titled header with a close button, the <form>, and
 // a footer with Cancel then the #actions buttons. Attributes land on the
 // <form>; the native submit is prevented before `submit` is emitted with
-// its event (see FormDrawer). Backdrop, close button, Cancel and Escape all
+// its event, so a vee-validate `handleSubmit(...)` or a plain handler both work. Backdrop, close button, Cancel and Escape all
 // ask to close: at once, or after a "discard?" confirmation when `dirty`.
 //
 // Not a native <dialog>: showModal() would put it in the top layer, above

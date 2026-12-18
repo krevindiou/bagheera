@@ -32,7 +32,7 @@ test('filtering operations by third-party text narrows the list, and clearing re
   await page.getByTestId('more-filters').click();
   const searchDrawer = page.getByTestId('search-form');
   await page.getByLabel(en.operations.thirdParty, { exact: true }).fill('Coffee');
-  // Scoped to the drawer: its submit shares the toggle button's label.
+  // Scoped to the dialog: its submit shares the toggle button's label.
   await searchDrawer
     .getByRole('button', { name: en.operations.search.submit, exact: true })
     .click();
