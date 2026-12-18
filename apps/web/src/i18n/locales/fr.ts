@@ -99,6 +99,7 @@ export default {
   },
   nav: {
     label: 'Navigation principale',
+    upcoming: 'À venir',
     home: 'Accueil',
     newOperation: 'Nouvelle opération',
     importStatement: 'Importer un relevé',
@@ -451,6 +452,22 @@ export default {
         eq: 'Égal à',
       },
     },
+  },
+  upcoming: {
+    title: 'À venir',
+    groups: {
+      week: 'Cette semaine',
+      month: 'Ce mois-ci',
+      later: 'Plus tard',
+      stopped: 'En pause ou terminées',
+    },
+    transfer: '{from} → {to}',
+    empty: {
+      title: 'Rien de programmé',
+      text: "Les opérations programmées se créent depuis la page des opérations d'un compte.",
+      action: 'Voir mes opérations',
+    },
+    seeAll: 'Voir tout',
   },
   schedulers: {
     title: 'Opérations planifiées',

@@ -28,6 +28,7 @@ function createTestRouter(): Router {
       { path: '/accounts/:accountId/operations', name: 'operations', component: stub },
       { path: '/accounts/:accountId/schedulers', name: 'schedulers', component: stub },
       { path: '/import/:accountId?', name: 'import', component: stub },
+      { path: '/upcoming', name: 'upcoming', component: stub },
       { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
       {
         path: '/settings/profile',
@@ -97,7 +98,7 @@ describe('BaseLayout', () => {
     const tabItems = wrapper
       .findAll('.tab-bar > *')
       .map((el) => el.attributes('data-testid') ?? el.text());
-    expect(tabItems).toEqual(['Home', 'Operations', 'tab-new-operation', 'Reports']);
+    expect(tabItems).toEqual(['Home', 'Operations', 'tab-new-operation', 'Upcoming', 'Reports']);
 
     expect(wrapper.findComponent(NewOperationDialog).exists()).toBe(false);
     await top.trigger('click');
@@ -131,13 +132,14 @@ describe('BaseLayout', () => {
     expect(wrapper.find('[data-testid="tab-new-operation"]').exists()).toBe(false);
   });
 
-  it('shows the top bar once authenticated, with the brand, three destinations and the avatar menu', async () => {
+  it('shows the top bar once authenticated, with the brand, four destinations and the avatar menu', async () => {
     wrapper = await mountSignedIn();
     // Includes the "B" logo-mark glyph alongside the "Bagheera" wordmark.
     expect(wrapper.find('.top-bar .brand').text()).toContain('Bagheera');
     expect(wrapper.findAll('.top-bar nav a').map((a) => a.text())).toEqual([
       'Home',
       'Operations',
+      'Upcoming',
       'Reports',
     ]);
     expect(wrapper.find('.top-bar .account-trigger').exists()).toBe(true);
@@ -150,8 +152,15 @@ describe('BaseLayout', () => {
     expect(brand.get('.logo-mark').attributes('aria-hidden')).toBe('true');
   });
 
-  it("keeps Operations current on an account's operations and schedulers", async () => {
-    for (const name of ['operations', 'schedulers'] as const) {
+  it("keeps Upcoming current on an account's schedulers", async () => {
+    await router.push({ name: 'schedulers', params: { accountId: 'a1' } });
+    wrapper = await mountSignedIn();
+    const current = wrapper.findAll('nav a[aria-current="page"]').map((a) => a.text());
+    expect(current).toEqual(['Upcoming', 'Upcoming']);
+  });
+
+  it("keeps Operations current on an account's operations", async () => {
+    for (const name of ['operations'] as const) {
       await router.push({ name, params: { accountId: 'a1' } });
       wrapper = await mountSignedIn();
       const current = wrapper.findAll('nav a[aria-current="page"]').map((a) => a.text());
@@ -176,6 +185,7 @@ describe('BaseLayout', () => {
     expect(wrapper.findAll('.tab-bar a').map((a) => a.text())).toEqual([
       'Home',
       'Operations',
+      'Upcoming',
       'Reports',
     ]);
   });
