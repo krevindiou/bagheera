@@ -72,3 +72,25 @@ test.describe('navigation', () => {
     await expect(page.locator('.top-bar-title')).toHaveText(en.reports.title);
   });
 });
+
+test.describe('theme', () => {
+  test('follows the system, then keeps the theme picked in the account menu', async ({
+    signedInMember,
+  }) => {
+    const { page } = signedInMember;
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/en/home');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+
+    await page.getByRole('button', { name: en.home.accountMenu }).click();
+    await page
+      .getByRole('listbox', { name: en.theme.label })
+      .getByRole('option', { name: en.theme.light })
+      .click();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+  });
+});
