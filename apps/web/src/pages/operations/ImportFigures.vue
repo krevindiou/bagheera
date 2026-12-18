@@ -63,7 +63,13 @@ const gap = computed(() => {
       </dd>
     </div>
     <div class="figure" :class="{ 'is-gap': gap !== null && gap !== 0 }" data-testid="import-gap">
-      <dt>{{ $t('operations.import.figures.gap') }}</dt>
+      <dt>
+        {{
+          gap === null && statement.closing
+            ? $t('operations.import.figures.bankBalanceTitle')
+            : $t('operations.import.figures.gap')
+        }}
+      </dt>
       <template v-if="gap === null && statement.closing">
         <dd class="figure-value" data-testid="import-gap-value">
           {{ formatBalance(statement.closing.amount, currency) }}

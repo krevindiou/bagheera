@@ -234,6 +234,7 @@ export default {
         method: 'Moyen de paiement pour la sélection',
         categoryPlaceholder: 'Catégorie…',
         methodPlaceholder: 'Moyen de paiement…',
+        apply: 'Appliquer',
         status:
           "Appliqué à {applied} ligne ; d'un autre type, ignorées : {skipped}. | Appliqué à {applied} lignes ; d'un autre type, ignorées : {skipped}.",
         statusAll: 'Appliqué à {applied} ligne. | Appliqué à {applied} lignes.',
@@ -247,6 +248,7 @@ export default {
         gap: 'Écart avec la banque',
         gapNote: 'Des lignes manquent ou sont en trop : comparez avec le relevé de la banque.',
         noBankBalance: 'Pas de solde dans le fichier',
+        bankBalanceTitle: 'Solde de la banque',
         bankBalance: 'Solde de la banque au {date}',
       },
       summary: {

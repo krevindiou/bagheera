@@ -60,6 +60,8 @@ describe('ImportFigures', () => {
       closing: { amount: 800_000, date: '2026-03-31', expected: null },
     });
     expect(text(wrapper, 'import-gap-value')).toBe('€80.00');
+    // Not a gap: titled for what it is.
+    expect(wrapper.get('[data-testid="import-gap"] dt').text()).toBe("Bank's balance");
     expect(text(wrapper, 'import-gap')).toContain("Bank's balance on Mar 31, 2026");
     expect(wrapper.get('[data-testid="import-gap"]').classes()).not.toContain('is-gap');
   });

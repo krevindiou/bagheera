@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
@@ -102,7 +102,11 @@ watch([viewReset, filter, page], () => {
 const selectableLines = computed(() =>
   pageRows.value.filter((row) => willImport(draft.value, row)).map((row) => String(row.line)),
 );
-// Only rows of the preview on screen are ever selected.
+// A row that leaves the page or stops being imported leaves the selection.
+watch(selectableLines, (lines) => {
+  const kept = [...selectedIds.value].filter((id) => lines.includes(id));
+  if (kept.length !== selectedIds.value.size) selectedIds.value = new Set(kept);
+});
 const selectedRows = computed(() =>
   pageRows.value.filter((row) => selectedIds.value.has(String(row.line))),
 );
@@ -114,25 +118,32 @@ const batchCategoryGroups = computed(() =>
 );
 const batchCategory = ref<string | undefined>('');
 const batchMethod = ref('');
-// Each choice applies once: the selects are drawn again, empty, after it
-// (their value comes back to '' before any render would show the change).
-const batchDrawn = ref(0);
-function report({ applied, skipped }: { applied: number; skipped: number }) {
-  batchDrawn.value++;
+// Applied by its button only: a closed select changes on each arrow key.
+function applyBatch() {
+  const rows = selectedRows.value;
+  const results = [
+    batchCategory.value ? choices.applyCategory(rows, batchCategory.value) : null,
+    batchMethod.value ? choices.applyMethod(rows, batchMethod.value) : null,
+  ].filter((result) => result !== null);
+  if (results.length === 0) return;
+  const applied = Math.max(...results.map((result) => result.applied));
+  const skipped = Math.max(...results.map((result) => result.skipped));
   batchStatus.value =
     skipped > 0
       ? t('operations.import.batch.status', { applied, skipped }, applied)
       : t('operations.import.batch.statusAll', { applied }, applied);
-}
-watch(batchCategory, (id) => {
-  if (!id) return;
-  report(choices.applyCategory(selectedRows.value, id));
   batchCategory.value = '';
-});
-watch(batchMethod, (id) => {
-  if (!id) return;
-  report(choices.applyMethod(selectedRows.value, id));
   batchMethod.value = '';
+}
+
+// Continue and Back go with the step they belong to: the focus moves to
+// what the new step is about.
+const summaryHeading = ref<HTMLElement | null>(null);
+const nextButton = ref<HTMLButtonElement | null>(null);
+watch(step, async (now, before) => {
+  await nextTick();
+  if (now === 'confirm') summaryHeading.value?.focus();
+  else if (now === 'review' && before === 'confirm') nextButton.value?.focus();
 });
 
 function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boolean }) {
@@ -236,7 +247,9 @@ const otherAccountName = computed(() => {
           class="import-summary"
           data-testid="import-summary"
         >
-          <h2 class="h5">{{ $t('operations.import.summary.title') }}</h2>
+          <h2 ref="summaryHeading" class="h5" tabindex="-1">
+            {{ $t('operations.import.summary.title') }}
+          </h2>
           <ul>
             <li>{{ $t('operations.import.summary.into', { account: accountName }) }}</li>
             <li v-if="toImportCount > 0">
@@ -375,14 +388,13 @@ const otherAccountName = computed(() => {
                   {{
                     $t(
                       'operations.import.batch.selected',
-                      { count: selectedIds.size },
-                      selectedIds.size,
+                      { count: selectedRows.length },
+                      selectedRows.length,
                     )
                   }}
                 </span>
                 <CategorySelect
                   id="import-batch-category"
-                  :key="`category-${batchDrawn}`"
                   v-model="batchCategory"
                   class="form-select-sm"
                   :groups="batchCategoryGroups"
@@ -392,7 +404,6 @@ const otherAccountName = computed(() => {
                 />
                 <select
                   id="import-batch-method"
-                  :key="`method-${batchDrawn}`"
                   v-model="batchMethod"
                   class="form-select form-select-sm"
                   :aria-label="$t('operations.import.batch.method')"
@@ -413,6 +424,15 @@ const otherAccountName = computed(() => {
                     </option>
                   </optgroup>
                 </select>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-testid="import-batch-apply"
+                  :disabled="!batchCategory && !batchMethod"
+                  @click="applyBatch"
+                >
+                  {{ $t('operations.import.batch.apply') }}
+                </button>
               </div>
               <p
                 v-if="batchStatus && selectedIds.size > 0"
@@ -475,6 +495,7 @@ const otherAccountName = computed(() => {
       </p>
       <div v-if="step === 'review'" class="d-flex flex-wrap gap-2 ms-auto">
         <button
+          ref="nextButton"
           type="button"
           class="btn btn-primary"
           :disabled="!canConfirm"

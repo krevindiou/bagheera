@@ -83,6 +83,20 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
 
   onBeforeUnmount(release);
 
+  // The page stays mounted when the address moves to another account (the
+  // top bar, the menu, Back): a file read for one account never goes on to
+  // another, so the import starts over.
+  function startOver() {
+    release();
+    previewRun++;
+    upload.value = null;
+    fileName.value = null;
+    draft.value = importDraft.INITIAL_DRAFT;
+    choices.reset();
+    viewReset.value++;
+  }
+  watch(accountId, startOver);
+
   async function uploadFile(file: File) {
     if (uploading.value) return;
     if (file.size > IMPORT_LIMITS.MAX_FILE_BYTES) {
@@ -91,6 +105,7 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
     }
 
     uploading.value = true;
+    const forAccount = accountId.value;
     try {
       const { data, error, response } = await apiClient.POST('/operations/import', {
         body: { accountId: accountId.value, file: file as unknown as string },
@@ -103,6 +118,12 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       });
       if (!response.ok || !data) {
         fail(error);
+        return;
+      }
+      if (accountId.value !== forAccount) {
+        // Read for an account the page has left: let it go.
+        heldImportId = data.importId;
+        release();
         return;
       }
       release();

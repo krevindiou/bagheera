@@ -117,7 +117,9 @@ describe('BaseLayout', () => {
     await router.push({ name: 'operations', params: { accountId: 'a1' } });
     await flushPromises();
     const link = wrapper.get('[data-testid="import-statement"]');
-    expect(link.text()).toContain('Import a statement');
+    // Named on its own: on narrower screens the words go, the icon stays.
+    expect(link.attributes('aria-label')).toBe('Import a statement');
+    expect(link.get('.import-statement-label').text()).toBe('Import a statement');
     expect(link.attributes('href')).toBe('/import/a1');
   });
 

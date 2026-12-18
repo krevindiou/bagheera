@@ -264,6 +264,48 @@ describe('ImportPage', () => {
       await chooseFile(wrapper!);
       expect(wrapper!.get('#import-account').attributes('disabled')).toBeDefined();
     });
+
+    it('starts over when the address moves to another account, letting the file go', async () => {
+      mockApi([account, savings]);
+      await mountPage();
+      await chooseFile(wrapper!);
+      expect(wrapper!.find('[data-testid="import-preview-section"]').exists()).toBe(true);
+
+      await router.push({ name: 'import', params: { accountId: 'a-savings' } });
+      await flushPromises();
+
+      expect(wrapper!.find('[data-testid="import-preview-section"]').exists()).toBe(false);
+      expect(wrapper!.find('[data-testid="import-steps"] [aria-current="step"]').text()).toContain(
+        'File',
+      );
+      expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/import/{importId}', {
+        params: { path: { importId: IMPORT_ID } },
+      });
+    });
+
+    it('lets go of a file read for an account the address has left meanwhile', async () => {
+      mockApi([account, savings]);
+      let answer!: (value: unknown) => void;
+      apiClient.POST.mockImplementation(async (path: string) =>
+        path === '/operations/import' ? new Promise((resolve) => (answer = resolve)) : ok(preview),
+      );
+      await mountPage();
+      const input = wrapper!.find('[data-testid="import-file"]');
+      Object.defineProperty(input.element, 'files', {
+        value: [new File(['<OFX>'], 'bank.ofx')],
+        configurable: true,
+      });
+      await input.trigger('change');
+      await router.push({ name: 'import', params: { accountId: 'a-savings' } });
+      await flushPromises();
+      answer(ok(upload));
+      await flushPromises();
+
+      expect(wrapper!.find('[data-testid="import-preview-section"]').exists()).toBe(false);
+      expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/import/{importId}', {
+        params: { path: { importId: IMPORT_ID } },
+      });
+    });
   });
 
   it('introduces the import until a file is read, then keeps the reassurance next to the confirmation', async () => {
@@ -443,6 +485,22 @@ describe('ImportPage', () => {
       expect(
         (wrapper.get('[data-testid="import-include"]').element as HTMLInputElement).checked,
       ).toBe(true);
+    });
+
+    it('takes the focus to the summary on Confirm, and back to Continue on Review', async () => {
+      mockApi();
+      const plugins = withGlobalPlugins(router);
+      wrapper = mount(ImportPage, { ...plugins, attachTo: document.body });
+      await flushPromises();
+      await chooseFile(wrapper);
+
+      await wrapper.get('[data-testid="import-next"]').trigger('click');
+      await flushPromises();
+      expect(document.activeElement).toBe(wrapper.get('[data-testid="import-summary"] h2').element);
+
+      await wrapper.get('[data-testid="import-back"]').trigger('click');
+      await flushPromises();
+      expect(document.activeElement).toBe(wrapper.get('[data-testid="import-next"]').element);
     });
 
     it('counts only the rows that would be imported', async () => {
@@ -1567,6 +1625,12 @@ describe('ImportPage', () => {
         expect(wrapper.get('[data-testid="import-batch"]').text()).toContain('2 selected');
 
         await wrapper.get('#import-batch-category').setValue('cat-gift');
+        // Choosing alone changes nothing: keyboard arrows go through options.
+        expect(
+          (rowOf(wrapper, 1).get('[data-testid="import-row-category"]').element as HTMLSelectElement)
+            .value,
+        ).toBe('cat-food');
+        await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
         await flushPromises();
 
         const category = (line: number) =>
@@ -1596,6 +1660,7 @@ describe('ImportPage', () => {
         expect(offered()).toEqual(['cat-food', 'cat-gift']);
         expect(wrapper.findAll('#import-batch-method optgroup')).toHaveLength(1);
         await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
+        await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
         expect(wrapper.get('[data-testid="import-batch-status"]').text()).toBe('Applied to 1 row.');
 
         await selectRow(wrapper, 4);
@@ -1607,6 +1672,7 @@ describe('ImportPage', () => {
         await wrapper.get('[data-testid="import-select-all"]').setValue(true);
 
         await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
+        await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
 
         expect(
           (
@@ -1620,6 +1686,20 @@ describe('ImportPage', () => {
               .element as HTMLSelectElement
           ).value,
         ).toBe(PAYMENT_METHOD_ID.DEPOSIT);
+      });
+
+      it('counts only the selected rows still shown and still to import', async () => {
+        const wrapper = await startWith(mixed);
+        await wrapper.get('[data-testid="import-filter-uncategorized"]').trigger('click');
+        await selectRow(wrapper, 4);
+        expect(wrapper.get('[data-testid="import-batch"]').text()).toContain('1 selected');
+
+        await wrapper.get('#import-batch-category').setValue('cat-salary');
+        await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
+        await flushPromises();
+
+        // The row has a category now: it left the filter, and the selection.
+        expect(wrapper.find('[data-testid="import-batch"]').exists()).toBe(false);
       });
 
       it('starts the selection over on a new preview', async () => {

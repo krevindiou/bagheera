@@ -224,6 +224,7 @@ export default {
         method: 'Payment method for the selection',
         categoryPlaceholder: 'Category…',
         methodPlaceholder: 'Payment method…',
+        apply: 'Apply',
         status:
           'Applied to {applied} row; {skipped} of the other type skipped. | Applied to {applied} rows; {skipped} of the other type skipped.',
         statusAll: 'Applied to {applied} row. | Applied to {applied} rows.',
@@ -237,6 +238,7 @@ export default {
         gap: 'Gap with the bank',
         gapNote: "Rows may be missing or extra: compare with the bank's statement.",
         noBankBalance: 'No balance in the file',
+        bankBalanceTitle: "Bank's balance",
         bankBalance: "Bank's balance on {date}",
       },
       summary: {
