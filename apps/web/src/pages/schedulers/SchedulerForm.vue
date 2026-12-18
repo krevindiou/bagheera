@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import FormDrawer from '../../components/FormDrawer.vue';
+import AppDialog from '../../components/AppDialog.vue';
 import FormField from '../../components/FormField.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useConfirm } from '../../composables/useConfirm';
@@ -56,7 +56,7 @@ function initialValues(): SchedulerFormValues {
 
 // The fields shared with the operation form live in OperationFields; only
 // the scheduler's own (frequency, limit date, active) are bound here.
-const { defineField, handleSubmit, errors, isSubmitting } = useForm<
+const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<
   SchedulerFormValues,
   SchedulerForm
 >({
@@ -133,8 +133,9 @@ async function onDelete() {
 </script>
 
 <template>
-  <FormDrawer
+  <AppDialog
     :title="$t(props.scheduler ? 'schedulers.editTitle' : 'schedulers.createTitle')"
+    :dirty="meta.dirty"
     novalidate
     @submit="onSubmit"
     @close="emit('cancel')"
@@ -245,5 +246,5 @@ async function onDelete() {
         {{ $t('common.delete') }}
       </button>
     </template>
-  </FormDrawer>
+  </AppDialog>
 </template>
