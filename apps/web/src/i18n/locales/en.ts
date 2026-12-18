@@ -242,6 +242,7 @@ export default {
       replaceFile: 'Replace file',
       uploading: 'Reading the file…',
       preview: {
+        rows: 'Rows of the file',
         filter: {
           all: 'All rows',
           import: 'To import',

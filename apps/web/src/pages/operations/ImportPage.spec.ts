@@ -362,11 +362,19 @@ describe('ImportPage', () => {
       );
       // Only credits are tinted; the invalid row's reason stays red as an error.
       const amountCell = (status: string) =>
-        wrapper.get(`[data-testid="import-row-${status}"] td.import-amount-cell`).classes();
+        wrapper.get(`[data-testid="import-row-${status}"] .import-amount-cell`).classes();
       expect(amountCell('import')).not.toContain('text-danger');
       expect(amountCell('import')).not.toContain('text-success');
       expect(amountCell('skipped')).toContain('text-success');
       expect(wrapper.find('[data-testid="import-row-invalid"] .text-danger').exists()).toBe(true);
+    });
+
+    it('lists the rows rather than tabulating them', async () => {
+      const { wrapper } = await mountPage();
+      await chooseFile(wrapper);
+      expect(wrapper.find('table').exists()).toBe(false);
+      expect(wrapper.get('[data-testid="import-rows"]').element.tagName).toBe('UL');
+      expect(wrapper.findAll('[data-testid="import-rows"] > li')).toHaveLength(3);
     });
 
     it('filters the rows by status', async () => {
@@ -374,7 +382,7 @@ describe('ImportPage', () => {
       await chooseFile(wrapper);
 
       await wrapper.find('[data-testid="import-filter-invalid"]').trigger('click');
-      expect(wrapper.findAll('[data-testid="import-rows"] tbody tr')).toHaveLength(1);
+      expect(wrapper.findAll('[data-testid="import-rows"] > li')).toHaveLength(1);
       expect(wrapper.find('[data-testid="import-row-invalid"]').exists()).toBe(true);
       expect(wrapper.find('[data-testid="import-filter-invalid"]').attributes('aria-pressed')).toBe(
         'true',
@@ -763,7 +771,7 @@ describe('ImportPage', () => {
         { line: 1, thirdParty: 'Bakery', remember: true },
       ]);
       expect(wrapper.find('[data-testid="import-busy"]').exists()).toBe(true);
-      expect(wrapper.find('.table-responsive').attributes('aria-busy')).toBe('true');
+      expect(wrapper.find('[data-testid="import-rows"]').attributes('aria-busy')).toBe('true');
       expect(wrapper.find('[data-testid="import-next"]').attributes('disabled')).toBeDefined();
 
       answer(ok(withRows([changedRow, preview.rows[1], preview.rows[2]])));
@@ -1541,7 +1549,7 @@ describe('ImportPage', () => {
 
         expect(uncategorized(wrapper)).toBe('No category 1');
         await wrapper.find('[data-testid="import-filter-uncategorized"]').trigger('click');
-        expect(wrapper.findAll('[data-testid="import-rows"] tbody tr')).toHaveLength(1);
+        expect(wrapper.findAll('[data-testid="import-rows"] > li')).toHaveLength(1);
       });
 
       it('drops a row once it has a category, and counts it again when the category is removed', async () => {

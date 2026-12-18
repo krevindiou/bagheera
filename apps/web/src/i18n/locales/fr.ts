@@ -247,6 +247,7 @@ export default {
       replaceFile: 'Remplacer le fichier',
       uploading: 'Lecture du fichier…',
       preview: {
+        rows: 'Lignes du fichier',
         filter: {
           all: 'Toutes les lignes',
           import: 'À importer',
