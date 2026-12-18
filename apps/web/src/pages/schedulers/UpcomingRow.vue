@@ -2,13 +2,15 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { UpcomingItem } from '../../composables/useUpcomingSchedulers';
-import { formatMoney } from '../../domain/money';
+import { formatMoney, today } from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
 import SchedulerFrequency from './SchedulerFrequency.vue';
 
 // One scheduled operation: when, who, from which account, how often, how
 // much. The page and the home strip wrap it in their own button or link.
 const props = defineProps<{ item: UpcomingItem }>();
 const { t, locale } = useI18n();
+const session = useSessionStore();
 
 const scheduler = computed(() => props.item.scheduler);
 const isCredit = computed(() => scheduler.value.debit === null);
@@ -20,6 +22,8 @@ const when = computed(() => {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    // A date of another year says which.
+    year: next.slice(0, 4) === today(session.member?.timeZone).slice(0, 4) ? undefined : 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${next}T00:00:00Z`));
 });
