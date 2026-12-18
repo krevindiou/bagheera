@@ -22,15 +22,37 @@ export function getCountryOptions(): CountryOption[] {
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function getDefaultCountry(options: CountryOption[]): string {
-  try {
-    const region = new Intl.Locale(navigator.language).maximize().region;
-    if (region && options.some((option) => option.code === region)) {
-      return region;
-    }
-  } catch {
-    // Unparsable/unsupported locale — fall through to the default.
-  }
+// The zones of a country, where this browser can list them (Intl Locale Info:
+// not in every browser, nor under its older `timeZones` getter name).
+function zonesOf(code: string): string[] {
+  const locale = new Intl.Locale(`und-${code}`) as Intl.Locale & {
+    getTimeZones?: () => string[] | undefined;
+  };
+  return locale.getTimeZones?.() ?? [];
+}
 
-  return FALLBACK_COUNTRY;
+function regionOf(tag: string): string | undefined {
+  try {
+    return new Intl.Locale(tag).maximize().region;
+  } catch {
+    return undefined; // Unparsable/unsupported locale.
+  }
+}
+
+// Sign-up's preselected country: the one whose zones include the browser's
+// time zone, then the app locale's country, then the browser's, then US.
+export function getDefaultCountry(
+  options: CountryOption[],
+  timeZone: string,
+  locale: string,
+): string {
+  const offered = (code: string | undefined) =>
+    code !== undefined && options.some((option) => option.code === code);
+  const candidates = [
+    options.find((option) => zonesOf(option.code).includes(timeZone))?.code,
+    regionOf(locale),
+    regionOf(navigator.language),
+  ];
+
+  return candidates.find(offered) ?? FALLBACK_COUNTRY;
 }

@@ -35,6 +35,16 @@ describe('RegisterPage', () => {
     expect(wrapper.findAll('#register-country option').length).toBeGreaterThan(200);
   });
 
+  it("preselects the country of the browser's time zone", () => {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockReturnValue({ ...resolved, timeZone: 'Asia/Tokyo' });
+    const wrapper = mount(RegisterPage, withGlobalPlugins());
+    spy.mockRestore();
+    expect(wrapper.get<HTMLSelectElement>('#register-country').element.value).toBe('JP');
+  });
+
   // Native `autofocus` only fires on a full page load; reached through a
   // client-side navigation (e.g. the sign-in page's link), focus would stay
   // on the link that was clicked.

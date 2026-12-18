@@ -14,6 +14,13 @@ import FormField from '../../components/FormField.vue';
 const route = useRoute();
 
 const countryOptions = getCountryOptions();
+// Whatever locale this page is currently showing under (`/en/register`,
+// `/fr/register`, …): the member's own future emails and the switcher's
+// preselected value both start from this.
+const locale = isSupportedLocale(route.params.locale) ? route.params.locale : DEFAULT_LOCALE;
+// The browser's zone, so the member's "today" starts out matching their
+// wall clock; changeable afterwards from settings.
+const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
 
 const { defineField, handleSubmit, errors, isSubmitting, resetForm } = useForm<
   RegisterForm,
@@ -22,7 +29,7 @@ const { defineField, handleSubmit, errors, isSubmitting, resetForm } = useForm<
   validationSchema: toTypedSchema(registerSchema),
   initialValues: {
     email: '',
-    country: getDefaultCountry(countryOptions),
+    country: getDefaultCountry(countryOptions, timeZone, locale),
   },
 });
 const [email, emailAttrs] = defineField('email');
@@ -36,13 +43,6 @@ const submittedEmail = ref<string | null>(null);
 const onSubmit = handleSubmit(async (values) => {
   genericError.value = false;
 
-  // Whatever locale this page is currently showing under (`/en/register`,
-  // `/fr/register`, …) — the member's own future emails and the switcher's
-  // preselected value both start from this.
-  const locale = isSupportedLocale(route.params.locale) ? route.params.locale : DEFAULT_LOCALE;
-  // The browser's zone, so the member's "today" starts out matching their
-  // wall clock; changeable afterwards from settings.
-  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
   const { response } = await apiClient.POST('/members/register', {
     body: { ...values, locale, timeZone },
   });
