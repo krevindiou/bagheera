@@ -15,7 +15,7 @@ const apiClient = asMockedApiClient(realApiClient);
 
 // Runs the composable inside a mounted component, since useQueries needs the
 // app's QueryClient.
-function run<T>(composable: () => T): T {
+function run<T>(composable: () => T, plugins = withGlobalPlugins()): T {
   let result!: T;
   mount(
     defineComponent({
@@ -24,7 +24,7 @@ function run<T>(composable: () => T): T {
         return () => h('div');
       },
     }),
-    withGlobalPlugins(),
+    plugins,
   );
   return result;
 }
@@ -141,6 +141,30 @@ describe('useUpcomingSchedulers', () => {
       'a2',
     ]);
     expect([rent.currency, rent.transferAccount]).toEqual(['USD', null]);
+  });
+
+  it('reads each list once for the pages showing it, within a few minutes', async () => {
+    serve([checking], { a1: [] });
+    const plugins = withGlobalPlugins();
+    run(() => useUpcomingSchedulers(), plugins);
+    await flushPromises();
+    run(() => useUpcomingSchedulers(), plugins);
+    await flushPromises();
+
+    const reads = apiClient.GET.mock.calls.filter(([path]) => path === '/schedulers');
+    expect(reads).toHaveLength(1);
+  });
+
+  it('puts a transfer to an account no longer in use with the stopped ones', async () => {
+    serve([checking, { ...savings, closed: true }], {
+      a1: [scheduler('saving', 'a1', { nextOccurrence: '2026-10-01', transferAccountId: 'a2' })],
+    });
+    const upcoming = run(() => useUpcomingSchedulers());
+    await flushPromises();
+
+    expect(upcoming.groups.value.map((g) => g.key)).toEqual(['stopped']);
+    expect(upcoming.upcoming.value).toEqual([]);
+    expect(upcoming.groups.value[0].items[0].held).toBe(true);
   });
 
   it('leaves closed accounts out', async () => {

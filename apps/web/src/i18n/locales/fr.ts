@@ -455,6 +455,7 @@ export default {
   },
   upcoming: {
     title: 'À venir',
+    onHold: 'En attente',
     groups: {
       week: 'Cette semaine',
       month: 'Ce mois-ci',

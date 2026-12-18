@@ -15,6 +15,9 @@ export interface UpcomingItem {
   account: Account;
   transferAccount: Account | null;
   currency: string;
+  // A transfer whose other account is no longer in use: the sweep skips it,
+  // so its next date never moves.
+  held: boolean;
 }
 
 export interface UpcomingGroup {
@@ -73,14 +76,17 @@ export function useUpcomingSchedulers() {
       active.value.map((account) => ({
         queryKey: [...queryKeys.schedulers.all(account.id), 'every'] as const,
         queryFn: () => everySchedulerOf(account.id),
-        // The scheduler sweep advances each next date with no client event.
-        staleTime: 0,
+        // The sweep advances next dates hourly and every client change
+        // invalidates this key; a short cache keeps Home and Upcoming from
+        // spending the member's scheduler reads on each visit.
+        staleTime: 5 * 60 * 1000,
       })),
     ),
   });
 
   const items = computed<UpcomingItem[]>(() => {
     const byId = new Map(accounts.value.map((a) => [a.id, a]));
+    const inUse = new Set(active.value.map((a) => a.id));
     return active.value.flatMap((account, index) =>
       (queries.value[index]?.data ?? []).map((scheduler) => ({
         scheduler,
@@ -89,13 +95,14 @@ export function useUpcomingSchedulers() {
           ? (byId.get(scheduler.transferAccountId) ?? null)
           : null,
         currency: account.currency,
+        held: scheduler.transferAccountId !== null && !inUse.has(scheduler.transferAccountId),
       })),
     );
   });
 
   const upcoming = computed(() =>
     items.value
-      .filter((item) => item.scheduler.nextOccurrence !== null)
+      .filter((item) => item.scheduler.nextOccurrence !== null && !item.held)
       .sort(
         (a, b) =>
           a.scheduler.nextOccurrence!.localeCompare(b.scheduler.nextOccurrence!) ||
@@ -110,7 +117,7 @@ export function useUpcomingSchedulers() {
     const keyOf = (next: string): UpcomingGroup['key'] =>
       next <= weekEnd ? 'week' : next <= monthEnd ? 'month' : 'later';
     const stopped = items.value
-      .filter((item) => item.scheduler.nextOccurrence === null)
+      .filter((item) => item.scheduler.nextOccurrence === null || item.held)
       .sort((a, b) => a.scheduler.thirdParty.localeCompare(b.scheduler.thirdParty));
     const all: UpcomingGroup[] = [
       ...(['week', 'month', 'later'] as const).map((key) => ({

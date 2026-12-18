@@ -443,6 +443,7 @@ export default {
   },
   upcoming: {
     title: 'Upcoming',
+    onHold: 'On hold',
     groups: {
       week: 'This week',
       month: 'This month',
