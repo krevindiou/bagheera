@@ -183,6 +183,28 @@ describe('BatchEditForm', () => {
     expect(wrapper.emitted('done')).toHaveLength(1);
   });
 
+  it('focuses its first field on opening', async () => {
+    const wrapper = mount(BatchEditForm, {
+      ...withGlobalPlugins(),
+      props: { operations: [operation('o1')] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.find('#batch-edit-change-category').element);
+    wrapper.unmount();
+  });
+
+  it('focuses the tags field when a mixed selection disables the category', async () => {
+    const wrapper = mount(BatchEditForm, {
+      ...withGlobalPlugins(),
+      props: { operations: [operation('o1'), operation('o2', { debit: null, credit: 50 })] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.find('#batch-edit-add-tags').element);
+    wrapper.unmount();
+  });
+
   it('asks before discarding a pending change on close', async () => {
     const wrapper = await mountForm([operation('o1')]);
     expect(wrapper.find('.dialog-panel').exists()).toBe(true);

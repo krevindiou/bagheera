@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -35,6 +35,13 @@ const { groupedCategories } = useTypedReferenceData(
   () => categories.value,
   () => [],
 );
+
+// A mixed selection disables the category checkbox: start on the tags.
+onMounted(() => {
+  if (type.value === undefined) {
+    document.getElementById('batch-edit-add-tags')?.focus({ preventScroll: true });
+  }
+});
 
 const changeCategory = ref(false);
 // '' is "No category".
@@ -105,6 +112,7 @@ async function onSubmit() {
       <input
         id="batch-edit-change-category"
         v-model="changeCategory"
+        v-autofocus="type !== undefined"
         class="form-check-input"
         type="checkbox"
         :disabled="type === undefined"
