@@ -214,7 +214,7 @@ describe('DashboardPage', () => {
     expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
   });
 
-  it('shows last month\'s biggest income, and no reconciled total', async () => {
+  it("shows last month's biggest income, and no reconciled total", async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         totalBalances: [

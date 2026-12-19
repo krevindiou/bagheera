@@ -52,7 +52,7 @@ describe('StatHero', () => {
     expect(mountHero().find('.hero-change').exists()).toBe(false);
   });
 
-  it('lists last month\'s biggest income and expense, each only when there was one', () => {
+  it("lists last month's biggest income and expense, each only when there was one", () => {
     const entry = (amount: number, thirdParty: string) => ({
       amount: m(amount),
       currency: 'EUR',
