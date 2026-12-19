@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { balancesByAccount } from '../common/balances.js';
 import { BusinessError } from '../common/filters/business-error.js';
@@ -23,9 +23,9 @@ import { ReportDistributionService } from '../reports/report-distribution.servic
 import { ReportSeriesService } from '../reports/report-series.service.js';
 import {
   AccountsOverviewBankDto,
-  DashboardIndicatorDto,
   DashboardResponseDto,
   DistributionHomepageReportDto,
+  MonthFlowDto,
   SeriesHomepageReportDto,
   TotalBalanceDto,
 } from './dto/dashboard-response.dto.js';
@@ -34,7 +34,7 @@ export type OnboardingTip = DashboardResponseDto['onboarding'];
 
 export type TotalBalance = TotalBalanceDto;
 
-export type DashboardIndicator = DashboardIndicatorDto;
+export type MonthFlow = MonthFlowDto;
 
 export type AccountsOverviewBank = AccountsOverviewBankDto;
 
@@ -64,18 +64,6 @@ const EMPTY_SYNTHESIS_CHART: SynthesisChart = {
   axisBounds: null,
   series: [],
 };
-
-function previousCalendarMonthRange(today: string): { start: string; end: string } {
-  const [year, month] = today.split('-').map(Number);
-  const firstOfCurrentMonth = new Date(Date.UTC(year, month - 1, 1));
-  const start = new Date(
-    Date.UTC(firstOfCurrentMonth.getUTCFullYear(), firstOfCurrentMonth.getUTCMonth() - 1, 1),
-  );
-  const end = new Date(
-    Date.UTC(firstOfCurrentMonth.getUTCFullYear(), firstOfCurrentMonth.getUTCMonth(), 0),
-  );
-  return { start: isoDate(start), end: isoDate(end) };
-}
 
 // 'YYYY-MM-01' of the month `months` before today's.
 function firstOfMonthBefore(today: string, months: number): string {
@@ -161,8 +149,7 @@ export class DashboardService {
       return {
         onboarding: 'no-bank',
         totalBalances: [],
-        lastBiggestIncome: null,
-        lastBiggestExpense: null,
+        monthFlows: [],
         synthesisChart: EMPTY_SYNTHESIS_CHART,
         accountsOverview: [],
         homepageReports: [],
@@ -221,20 +208,12 @@ export class DashboardService {
         includesClosedAccounts: currenciesWithClosedMoney.has(currency),
       }));
 
-    const fullyActiveAccountIds = accounts
-      .filter((a) => isFullyActive(a, bankById.get(a.bankId)!))
-      .map((a) => a.id);
-
     const today = await memberToday(this.db, memberId);
-    const [lastBiggestIncome, lastBiggestExpense, monthly] = await Promise.all([
-      this.getBiggestEntry('credit', fullyActiveAccountIds, accounts, today),
-      this.getBiggestEntry('debit', fullyActiveAccountIds, accounts, today),
+    const accountIds = accounts.map((a) => a.id);
+    const [monthFlows, monthly] = await Promise.all([
+      this.getMonthFlows(accountIds, today),
       // Counts up to today: operations entered ahead of time are plans, not use.
-      monthlyNetByAccount(
-        this.db,
-        accounts.map((a) => a.id),
-        today,
-      ),
+      monthlyNetByAccount(this.db, accountIds, today),
     ]);
     const synthesisChart = this.getSynthesisChart(accounts, monthly, range);
     const histories = this.accountHistories(accounts, monthly);
@@ -280,8 +259,7 @@ export class DashboardService {
     return {
       onboarding,
       totalBalances,
-      lastBiggestIncome,
-      lastBiggestExpense,
+      monthFlows,
       synthesisChart,
       accountsOverview,
       homepageReports,
@@ -306,49 +284,38 @@ export class DashboardService {
     return computeSynthesisChart(rows, latestValueDate(rows), parseSynthesisChartWindow(range));
   }
 
-  // Largest raw stored (minor-unit) amount on one side of the previous
-  // calendar month wins, no currency conversion; deterministic tie-break by
-  // operation id — UUIDv7 ids sort in creation order. Scheduler-generated
-  // occurrences and transfers between the member's own accounts (both legs
-  // carry transferAccountId) don't count.
-  private async getBiggestEntry(
-    side: 'credit' | 'debit',
-    fullyActiveAccountIds: string[],
-    accounts: (typeof account.$inferSelect)[],
-    today: string,
-  ): Promise<DashboardIndicator | null> {
-    if (fullyActiveAccountIds.length === 0) {
-      return null;
+  // Credits and debits from the first of this calendar month to today, per
+  // currency, never converted; currencies with no operation are left out.
+  // Operations entered ahead of time are plans, so they wait for their day.
+  // Transfers between the member's own accounts (both legs carry
+  // transferAccountId) move money without earning or spending it.
+  private async getMonthFlows(accountIds: string[], today: string): Promise<MonthFlow[]> {
+    if (accountIds.length === 0) {
+      return [];
     }
-    const { start, end } = previousCalendarMonthRange(today);
-    const column = operation[side];
-
-    const [winner] = await this.db
-      .select()
+    const rows = await this.db
+      .select({
+        currency: account.currency,
+        income: sql<string>`coalesce(sum(${operation.credit}), 0)`,
+        expense: sql<string>`coalesce(sum(${operation.debit}), 0)`,
+      })
       .from(operation)
+      .innerJoin(account, eq(account.id, operation.accountId))
       .where(
         and(
-          inArray(operation.accountId, fullyActiveAccountIds),
-          isNull(operation.schedulerId),
+          inArray(operation.accountId, accountIds),
           isNull(operation.transferAccountId),
-          isNotNull(column),
-          sql`${operation.valueDate} >= ${start}`,
-          sql`${operation.valueDate} <= ${end}`,
+          sql`${operation.valueDate} >= ${firstOfMonthBefore(today, 0)}`,
+          sql`${operation.valueDate} <= ${today}`,
         ),
       )
-      .orderBy(desc(column), asc(operation.id))
-      .limit(1);
-    if (!winner) {
-      return null;
-    }
-
-    const currency = accounts.find((a) => a.id === winner.accountId)!.currency;
-    return {
-      amount: winner[side]!,
-      currency,
-      valueDate: winner.valueDate,
-      thirdParty: winner.thirdParty,
-    };
+      .groupBy(account.currency)
+      .orderBy(asc(account.currency));
+    return rows.map((row) => ({
+      currency: row.currency,
+      income: Number(row.income) as MinorUnits,
+      expense: Number(row.expense) as MinorUnits,
+    }));
   }
 
   private async getHomepageReports(memberId: string): Promise<HomepageReport[]> {

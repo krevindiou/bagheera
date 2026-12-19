@@ -43,9 +43,9 @@ function reportOf(id: string, type: Report['type']): Report {
   return { id, type, title: id, periodGrouping: 'month' } as Report;
 }
 
-// The accounts select (ending in `.orderBy()`), with accounts the biggest
-// income and expense ones (ending in `.limit()`, finding none), then the
-// homepage reports one (ending in `.where()`).
+// The accounts select (ending in `.orderBy()`), with accounts the month
+// flows one (joined and grouped, finding none), then the homepage reports
+// one (ending in `.where()`).
 function fakeDb(homepageReports: Report[], accountRows: Account[] = []): NodePgDatabase {
   const accounts = {
     from: () => ({
@@ -54,13 +54,16 @@ function fakeDb(homepageReports: Report[], accountRows: Account[] = []): NodePgD
       }),
     }),
   };
-  const biggestEntry = {
-    from: () => ({ where: () => ({ orderBy: () => ({ limit: () => Promise.resolve([]) }) }) }),
+  const monthFlows = {
+    from: () => ({
+      innerJoin: () => ({
+        where: () => ({ groupBy: () => ({ orderBy: () => Promise.resolve([]) }) }),
+      }),
+    }),
   };
   const reports = { from: () => ({ where: () => Promise.resolve(homepageReports) }) };
   const select = vi.fn().mockReturnValueOnce(accounts);
-  if (accountRows.length > 0)
-    select.mockReturnValueOnce(biggestEntry).mockReturnValueOnce(biggestEntry);
+  if (accountRows.length > 0) select.mockReturnValueOnce(monthFlows);
   return { select: select.mockReturnValueOnce(reports) } as unknown as NodePgDatabase;
 }
 

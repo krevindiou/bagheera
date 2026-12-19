@@ -642,8 +642,8 @@ export default {
     totalBalancesIn: 'Solde total ({currency})',
     totalIn: 'Comptes en {currency}',
     notInTotal: 'Non inclus dans le total ci-dessus',
-    biggestIncome: 'Plus gros revenu du mois dernier',
-    biggestExpense: 'Plus grosse dépense du mois dernier',
+    monthIncome: 'Revenus en {month}',
+    monthExpense: 'Dépenses en {month}',
     changeOver: {
       months12: '{amount} sur 12 mois',
       months24: '{amount} sur 24 mois',

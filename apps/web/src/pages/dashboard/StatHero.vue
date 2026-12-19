@@ -1,49 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type { SynthesisChartRange } from '../../components/synthesisChartRange';
 import { formatBalance, formatSignedMoney } from '../../domain/money';
-import type { DashboardIndicator, TotalBalance } from './dashboard.types';
+import type { MonthFlow, TotalBalance } from './dashboard.types';
 
 // The home page's balance card: the total in the main currency and its change
 // over the chart's range (null when unknown), then each other currency's
-// total as a block of its own, then last month's biggest income and expense.
+// total as a block of its own, then this month's income and expenses so far.
 // Totals in different currencies are never added up.
 const props = defineProps<{
   totals: TotalBalance[];
   mainCurrency: string;
   change: number | null;
   range: SynthesisChartRange;
-  // Last calendar month's biggest entries; each null when there was none.
-  income?: DashboardIndicator | null;
-  expense?: DashboardIndicator | null;
+  // This month's income and expenses in the main currency, none when it had no operation.
+  flow?: MonthFlow;
+  // This month's name, e.g. "December".
+  monthName?: string;
 }>();
-
-const { locale } = useI18n();
 
 // The page passes a main currency that has a total.
 const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency)!);
 const others = computed(() => props.totals.filter((t) => t.currency !== props.mainCurrency));
-const indicators = computed(() =>
-  (
-    [
-      { key: 'income', label: 'dashboard.biggestIncome', entry: props.income, sign: 1 },
-      { key: 'expense', label: 'dashboard.biggestExpense', entry: props.expense, sign: -1 },
-    ] as const
-  ).flatMap((i) => (i.entry ? [{ ...i, entry: i.entry }] : [])),
-);
-
 function formatTotal(total: TotalBalance): string {
   return formatBalance(total.amount, total.currency);
-}
-
-// "Nov 3": a calendar day, so read in UTC rather than shifted by the viewer's zone.
-function formatDay(isoDate: string): string {
-  return new Intl.DateTimeFormat(locale.value, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
@@ -76,20 +56,19 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
         <dd class="hero-note">{{ $t('dashboard.notInTotal') }}</dd>
       </dl>
     </div>
-    <div v-if="indicators.length > 0" class="hero-group hero-indicators">
-      <dl
-        v-for="i in indicators"
-        :key="i.key"
-        class="hero-fact"
-        :data-testid="`last-biggest-${i.key}`"
-      >
-        <dt class="hero-label">{{ $t(i.label) }}</dt>
-        <dd class="hero-fact-value" :class="{ 'is-up': i.key === 'income' }">
-          {{ formatSignedMoney(i.sign * i.entry.amount, i.entry.currency) }}
+    <!-- In the main currency only: other currencies are never converted. -->
+    <dl v-if="flow" class="hero-group hero-month">
+      <div class="hero-row" data-testid="month-income">
+        <dt class="hero-label">{{ $t('dashboard.monthIncome', { month: monthName }) }}</dt>
+        <dd class="hero-row-value" :class="{ 'is-up': flow.income > 0 }">
+          {{ formatSignedMoney(flow.income, flow.currency) }}
         </dd>
-        <dd class="hero-who">{{ i.entry.thirdParty }} · {{ formatDay(i.entry.valueDate) }}</dd>
-      </dl>
-    </div>
+      </div>
+      <div class="hero-row" data-testid="month-expense">
+        <dt class="hero-label">{{ $t('dashboard.monthExpense', { month: monthName }) }}</dt>
+        <dd class="hero-row-value">{{ formatSignedMoney(-flow.expense, flow.currency) }}</dd>
+      </div>
+    </dl>
   </section>
 </template>
 
@@ -151,11 +130,30 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.hero-fact-value.is-up {
-  color: var(--success);
+/* A label and its amount on one line. */
+.hero-month {
+  gap: var(--space-2);
 }
-/* The third party is the answer to the label: normal ink, a notch above the notes. */
-.hero-who {
+.hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.hero-row dt {
   font-size: 14px;
+  font-weight: normal;
+}
+.hero-row dd {
+  margin: 0;
+}
+.hero-row-value {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hero-row-value.is-up {
+  color: var(--success);
 }
 </style>

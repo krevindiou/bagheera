@@ -1534,11 +1534,10 @@ export interface components {
             reconciledAmount: number;
             includesClosedAccounts: boolean;
         };
-        DashboardIndicatorDto: {
-            amount: number;
+        MonthFlowDto: {
             currency: string;
-            valueDate: string;
-            thirdParty: string;
+            income: number;
+            expense: number;
         };
         SynthesisChartSeriesDto: {
             currency: string;
@@ -1567,8 +1566,7 @@ export interface components {
             onboarding: "no-bank" | "no-account" | null;
             homepageReports: (components["schemas"]["SeriesHomepageReportDto"] | components["schemas"]["DistributionHomepageReportDto"])[];
             totalBalances: components["schemas"]["TotalBalanceDto"][];
-            lastBiggestIncome: components["schemas"]["DashboardIndicatorDto"] | null;
-            lastBiggestExpense: components["schemas"]["DashboardIndicatorDto"] | null;
+            monthFlows: components["schemas"]["MonthFlowDto"][];
             synthesisChart: components["schemas"]["SynthesisChartDto"];
             accountsOverview: components["schemas"]["AccountsOverviewBankDto"][];
         };
