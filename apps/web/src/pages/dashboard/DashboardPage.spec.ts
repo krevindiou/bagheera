@@ -217,8 +217,18 @@ describe('DashboardPage', () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         totalBalances: [
-          { currency: 'EUR', amount: m(500), reconciledAmount: m(400), includesClosedAccounts: false },
-          { currency: 'USD', amount: m(100), reconciledAmount: m(90), includesClosedAccounts: false },
+          {
+            currency: 'EUR',
+            amount: m(500),
+            reconciledAmount: m(400),
+            includesClosedAccounts: false,
+          },
+          {
+            currency: 'USD',
+            amount: m(100),
+            reconciledAmount: m(90),
+            includesClosedAccounts: false,
+          },
         ],
         monthFlows: [
           { currency: 'EUR', income: m(2500), expense: m(800) },
