@@ -56,7 +56,7 @@ const tableRows = computed(() => {
 </script>
 
 <template>
-  <section class="panel panel-lg p-4">
+  <section class="panel panel-lg p-4 synthesis-panel">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 v-if="title" class="h6 mb-0">{{ title }}</h2>
       <select
@@ -106,6 +106,18 @@ const tableRows = computed(() => {
 </template>
 
 <style scoped>
+/* Taller than its content (a neighbour stretching the row): the chart takes
+   the extra room rather than leaving it empty. Never below 300px, which is
+   all it had before; an explicit `chartHeight` keeps its fixed height. */
+.synthesis-panel {
+  display: flex;
+  flex-direction: column;
+}
+.synthesis-panel :deep(.synthesis-chart:not([style])) {
+  flex: 1 1 300px;
+  height: auto;
+  min-height: 300px;
+}
 .chart-data {
   margin-top: var(--space-3);
   font-size: 13px;

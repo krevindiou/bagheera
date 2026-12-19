@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { SynthesisChartRange } from '../../components/synthesisChartRange';
 import { formatBalance, formatSignedMoney } from '../../domain/money';
 import type { DashboardIndicator, TotalBalance } from './dashboard.types';
 
-// The home page's headline: the total in the main currency, its change over
-// the chart's range (null when unknown), then the other currencies' totals
-// on one quiet line. Totals in different currencies are never added up.
+// The home page's balance card: the total in the main currency and its change
+// over the chart's range (null when unknown), then each other currency's
+// total as a block of its own, then last month's biggest income and expense.
+// Totals in different currencies are never added up.
 const props = defineProps<{
   totals: TotalBalance[];
   mainCurrency: string;
@@ -17,18 +19,31 @@ const props = defineProps<{
   expense?: DashboardIndicator | null;
 }>();
 
+const { locale } = useI18n();
+
 // The page passes a main currency that has a total.
 const main = computed(() => props.totals.find((t) => t.currency === props.mainCurrency)!);
-const indicators = computed(() =>
-  [
-    { key: 'income', label: 'dashboard.biggestIncome', entry: props.income },
-    { key: 'expense', label: 'dashboard.biggestExpense', entry: props.expense },
-  ].flatMap((i) => (i.entry ? [{ ...i, entry: i.entry }] : [])),
-);
 const others = computed(() => props.totals.filter((t) => t.currency !== props.mainCurrency));
+const indicators = computed(() =>
+  (
+    [
+      { key: 'income', label: 'dashboard.biggestIncome', entry: props.income, sign: 1 },
+      { key: 'expense', label: 'dashboard.biggestExpense', entry: props.expense, sign: -1 },
+    ] as const
+  ).flatMap((i) => (i.entry ? [{ ...i, entry: i.entry }] : [])),
+);
 
 function formatTotal(total: TotalBalance): string {
   return formatBalance(total.amount, total.currency);
+}
+
+// "Nov 3": a calendar day, so read in UTC rather than shifted by the viewer's zone.
+function formatDay(isoDate: string): string {
+  return new Intl.DateTimeFormat(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
@@ -53,34 +68,28 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
       <div v-if="change !== null" class="hero-change" :class="{ 'is-up': change > 0 }">
         {{ $t(CHANGE_KEYS[range], { amount: formatSignedMoney(change, main.currency) }) }}
       </div>
-      <!-- Closed accounts have no card below, so say why the cards don't add up. -->
-      <div v-if="main.includesClosedAccounts" class="hero-note" data-testid="total-includes-closed">
-        {{ $t('dashboard.totalIncludesClosed') }}
-      </div>
     </div>
-    <ul v-if="others.length > 0" class="hero-others">
-      <li v-for="total in others" :key="total.currency">
-        <span class="hero-label">{{ $t('dashboard.totalIn', { currency: total.currency }) }}</span>
-        <span class="hero-other-value">{{ formatTotal(total) }}</span>
-        <span class="hero-note">{{ $t('dashboard.notInTotal') }}</span>
-        <span
-          v-if="total.includesClosedAccounts"
-          class="hero-note"
-          data-testid="total-includes-closed"
-        >
-          {{ $t('dashboard.totalIncludesClosed') }}
-        </span>
-      </li>
-    </ul>
-    <ul v-if="indicators.length > 0" class="hero-indicators">
-      <li v-for="i in indicators" :key="i.key" :data-testid="`last-biggest-${i.key}`">
-        <span class="hero-label">{{ $t(i.label) }}</span>
-        <span class="hero-indicator-value" :class="{ 'is-up': i.key === 'income' }">
-          {{ formatSignedMoney(i.key === 'income' ? i.entry.amount : -i.entry.amount, i.entry.currency) }}
-        </span>
-        <span class="hero-note">{{ i.entry.thirdParty }}</span>
-      </li>
-    </ul>
+    <div v-if="others.length > 0" class="hero-group hero-others">
+      <dl v-for="total in others" :key="total.currency" class="hero-fact">
+        <dt class="hero-label">{{ $t('dashboard.totalIn', { currency: total.currency }) }}</dt>
+        <dd class="hero-fact-value">{{ formatTotal(total) }}</dd>
+        <dd class="hero-note">{{ $t('dashboard.notInTotal') }}</dd>
+      </dl>
+    </div>
+    <div v-if="indicators.length > 0" class="hero-group hero-indicators">
+      <dl
+        v-for="i in indicators"
+        :key="i.key"
+        class="hero-fact"
+        :data-testid="`last-biggest-${i.key}`"
+      >
+        <dt class="hero-label">{{ $t(i.label) }}</dt>
+        <dd class="hero-fact-value" :class="{ 'is-up': i.key === 'income' }">
+          {{ formatSignedMoney(i.sign * i.entry.amount, i.entry.currency) }}
+        </dd>
+        <dd class="hero-who">{{ i.entry.thirdParty }} · {{ formatDay(i.entry.valueDate) }}</dd>
+      </dl>
+    </div>
   </section>
 </template>
 
@@ -119,43 +128,34 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   font-size: 13px;
   color: var(--text-muted);
 }
-.hero-indicators {
+/* A rule above each group below the total. */
+.hero-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-4) 0 0;
-  list-style: none;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
-.hero-indicators li {
+/* One labelled amount, with what it is about underneath. */
+.hero-fact {
   display: grid;
   gap: 2px;
+  margin: 0;
 }
-.hero-indicator-value {
+.hero-fact dd {
+  margin: 0;
+}
+.hero-fact-value {
   font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.hero-indicator-value.is-up {
+.hero-fact-value.is-up {
   color: var(--success);
 }
-.hero-others {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding: var(--space-4) 0 0;
-  list-style: none;
-  border-top: 1px solid var(--border);
-}
-.hero-others li {
-  display: grid;
-  gap: 2px;
-}
-.hero-other-value {
-  font-size: 16px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+/* The third party is the answer to the label: normal ink, a notch above the notes. */
+.hero-who {
+  font-size: 14px;
 }
 </style>
