@@ -627,7 +627,6 @@ export default {
     notInTotal: 'Not included in the total above',
     biggestIncome: 'Biggest income last month',
     biggestExpense: 'Biggest expense last month',
-    totalIncludesClosed: 'Includes closed accounts',
     changeOver: {
       months12: '{amount} over 12 months',
       months24: '{amount} over 24 months',

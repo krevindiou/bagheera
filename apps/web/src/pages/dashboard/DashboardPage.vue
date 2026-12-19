@@ -288,8 +288,8 @@ const accountCards = computed(() =>
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-5);
-  /* The hero keeps its own height when the chart's data table opens. */
-  align-items: start;
+  /* Both blocks share the row's height, whichever is taller. */
+  align-items: stretch;
 }
 .hero-row--solo {
   grid-template-columns: minmax(0, 1fr);

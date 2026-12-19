@@ -5,8 +5,8 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 import StatHero from './StatHero.vue';
 import type { TotalBalance } from './dashboard.types';
 
-function total(currency: string, amount: number, includesClosedAccounts = false): TotalBalance {
-  return { currency, amount: m(amount), reconciledAmount: 0, includesClosedAccounts };
+function total(currency: string, amount: number): TotalBalance {
+  return { currency, amount: m(amount), reconciledAmount: 0, includesClosedAccounts: false };
 }
 
 function mountHero(props: Partial<InstanceType<typeof StatHero>['$props']> = {}) {
@@ -52,15 +52,6 @@ describe('StatHero', () => {
     expect(mountHero().find('.hero-change').exists()).toBe(false);
   });
 
-  it('says when closed accounts are in a total', () => {
-    const wrapper = mountHero({ totals: [total('EUR', 10, true), total('USD', 5)] });
-    expect(wrapper.findAll('[data-testid="total-includes-closed"]')).toHaveLength(1);
-    expect(wrapper.get('.hero-main').text()).toContain('Includes closed accounts');
-    const other = mountHero({ totals: [total('EUR', 10), total('USD', 5, true)] });
-    expect(other.findAll('[data-testid="total-includes-closed"]')).toHaveLength(1);
-    expect(other.get('.hero-others').text()).toContain('Includes closed accounts');
-  });
-
   it('lists last month\'s biggest income and expense, each only when there was one', () => {
     const entry = (amount: number, thirdParty: string) => ({
       amount: m(amount),
@@ -71,7 +62,7 @@ describe('StatHero', () => {
     const both = mountHero({ income: entry(2500, 'Acme'), expense: entry(800, 'Landlord') });
     expect(both.get('[data-testid="last-biggest-income"]').text()).toContain('+€2,500.00');
     expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('−€800.00');
-    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('Landlord');
+    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('Landlord · Nov 3');
 
     const none = mountHero({ income: null, expense: entry(1, 'x') });
     expect(none.find('[data-testid="last-biggest-income"]').exists()).toBe(false);
