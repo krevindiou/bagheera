@@ -13,11 +13,12 @@ export class TotalBalanceDto {
   includesClosedAccounts!: boolean;
 }
 
-export class DashboardIndicatorDto {
-  amount!: number;
+// This calendar month so far, in one currency: credits and debits (both
+// positive), transfers between the member's own accounts left out.
+export class MonthFlowDto {
   currency!: string;
-  valueDate!: string;
-  thirdParty!: string;
+  income!: number;
+  expense!: number;
 }
 
 export class AccountsOverviewAccountDto {
@@ -62,8 +63,7 @@ export class DashboardResponseDto {
   @ApiProperty({ enum: ['no-bank', 'no-account'], nullable: true })
   onboarding!: 'no-bank' | 'no-account' | null;
   totalBalances!: TotalBalanceDto[];
-  lastBiggestIncome!: DashboardIndicatorDto | null;
-  lastBiggestExpense!: DashboardIndicatorDto | null;
+  monthFlows!: MonthFlowDto[];
   synthesisChart!: SynthesisChartDto;
   accountsOverview!: AccountsOverviewBankDto[];
   @ApiProperty({

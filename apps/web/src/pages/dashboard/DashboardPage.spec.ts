@@ -24,8 +24,7 @@ function baseDashboard(overrides: Partial<DashboardResponse> = {}): DashboardRes
   return {
     onboarding: null,
     totalBalances: [],
-    lastBiggestIncome: null,
-    lastBiggestExpense: null,
+    monthFlows: [],
     synthesisChart: { hidden: true, axisBounds: null, series: [] },
     accountsOverview: [],
     homepageReports: [],
@@ -214,29 +213,27 @@ describe('DashboardPage', () => {
     expect(wrapper.getComponent(StatHero).props('change')).toBeNull();
   });
 
-  it("shows last month's biggest income, and no reconciled total", async () => {
+  it("shows this month's income and expenses in the main currency only, and no reconciled total", async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         totalBalances: [
-          {
-            currency: 'USD',
-            amount: m(100),
-            reconciledAmount: m(90),
-            includesClosedAccounts: false,
-          },
+          { currency: 'EUR', amount: m(500), reconciledAmount: m(400), includesClosedAccounts: false },
+          { currency: 'USD', amount: m(100), reconciledAmount: m(90), includesClosedAccounts: false },
         ],
-        lastBiggestIncome: {
-          amount: m(2500),
-          currency: 'USD',
-          valueDate: '2026-01-15',
-          thirdParty: 'Acme Corp',
-        },
-        lastBiggestExpense: null,
+        monthFlows: [
+          { currency: 'EUR', income: m(2500), expense: m(800) },
+          { currency: 'USD', income: m(7), expense: m(3) },
+        ],
       }),
     );
     expect(wrapper.find('[data-testid="total-reconciled"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="last-biggest-income"]').text()).toContain('Acme Corp');
-    expect(wrapper.find('[data-testid="last-biggest-expense"]').exists()).toBe(false);
+    expect(wrapper.getComponent(StatHero).props('flow')).toEqual({
+      currency: 'EUR',
+      income: m(2500),
+      expense: m(800),
+    });
+    expect(wrapper.get('[data-testid="month-income"]').text()).toContain('+€2,500.00');
+    expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('−€800.00');
   });
 
   it('never adds two currencies together', async () => {

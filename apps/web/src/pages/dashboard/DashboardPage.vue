@@ -40,6 +40,14 @@ const todayLabel = computed(() =>
   }).format(new Date()),
 );
 
+// This month's name in the member's time zone ("December"), for the balance card.
+const monthName = computed(() =>
+  new Intl.DateTimeFormat(locale.value, {
+    month: 'long',
+    timeZone: session.member?.timeZone,
+  }).format(new Date()),
+);
+
 const chartRange = ref<SynthesisChartRange>(DEFAULT_SYNTHESIS_CHART_RANGE);
 
 // The next three scheduled operations, across accounts.
@@ -180,8 +188,8 @@ const accountCards = computed(() =>
             :main-currency="heroCurrency"
             :change="heroChange"
             :range="chartRange"
-            :income="dashboard.lastBiggestIncome"
-            :expense="dashboard.lastBiggestExpense"
+            :flow="dashboard.monthFlows.find((f) => f.currency === heroCurrency)"
+            :month-name="monthName"
           />
           <SynthesisChartPanel
             v-if="!dashboard.synthesisChart.hidden"

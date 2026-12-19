@@ -52,21 +52,25 @@ describe('StatHero', () => {
     expect(mountHero().find('.hero-change').exists()).toBe(false);
   });
 
-  it("lists last month's biggest income and expense, each only when there was one", () => {
-    const entry = (amount: number, thirdParty: string) => ({
-      amount: m(amount),
-      currency: 'EUR',
-      valueDate: '2026-11-03',
-      thirdParty,
+  it("lists this month's income and expenses on their own lines, when given", () => {
+    const wrapper = mountHero({
+      flow: { currency: 'EUR', income: m(2500), expense: m(800) },
+      monthName: 'December',
     });
-    const both = mountHero({ income: entry(2500, 'Acme'), expense: entry(800, 'Landlord') });
-    expect(both.get('[data-testid="last-biggest-income"]').text()).toContain('+€2,500.00');
-    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('−€800.00');
-    expect(both.get('[data-testid="last-biggest-expense"]').text()).toContain('Landlord · Nov 3');
+    const income = wrapper.get('[data-testid="month-income"]');
+    expect(income.text()).toContain('Income in December');
+    expect(income.text()).toContain('+€2,500.00');
+    expect(income.get('dd').classes()).toContain('is-up');
+    expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('Spending in December');
+    expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('−€800.00');
+    expect(mountHero().find('.hero-month').exists()).toBe(false);
+  });
 
-    const none = mountHero({ income: null, expense: entry(1, 'x') });
-    expect(none.find('[data-testid="last-biggest-income"]').exists()).toBe(false);
-    expect(mountHero().find('.hero-indicators').exists()).toBe(false);
+  it('writes a month with nothing earned or spent as plain zeros', () => {
+    const wrapper = mountHero({ flow: { currency: 'EUR', income: 0, expense: 0 } });
+    expect(wrapper.get('[data-testid="month-income"] dd').text()).toBe('€0.00');
+    expect(wrapper.get('[data-testid="month-income"] dd').classes()).not.toContain('is-up');
+    expect(wrapper.get('[data-testid="month-expense"] dd').text()).toBe('€0.00');
   });
 
   it('names the headline currency only when other currencies are held', () => {

@@ -27,6 +27,13 @@ async function createAccount(
   return (res.body as { account: { id: string } }).account.id;
 }
 
+/** A day `days` from today, in UTC like APP_TIMEZONE in tests. */
+function dayFromToday(days: number): string {
+  const now = new Date();
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days));
+  return d.toISOString().slice(0, 10);
+}
+
 /** A day in the previous calendar month (UTC, like APP_TIMEZONE in tests). */
 function dayInPreviousCalendarMonth(): string {
   const now = new Date();
@@ -42,18 +49,7 @@ interface DashboardBody {
     reconciledAmount: number;
     includesClosedAccounts: boolean;
   }[];
-  lastBiggestIncome: {
-    amount: number;
-    currency: string;
-    valueDate: string;
-    thirdParty: string;
-  } | null;
-  lastBiggestExpense: {
-    amount: number;
-    currency: string;
-    valueDate: string;
-    thirdParty: string;
-  } | null;
+  monthFlows: { currency: string; income: number; expense: number }[];
   synthesisChart: { series: { currency: string; points: { period: string; value: number }[] }[] };
   accountsOverview: {
     id: string;
@@ -304,101 +300,51 @@ describe('GET /dashboard', () => {
     expect(tile.reconciledBalance).toBe(toMinorUnits(250));
   });
 
-  it("reports last month's biggest income, regardless of category", async () => {
-    const { agent, mutate } = await seedSignedInMember(app);
-    const bankId = await createBank(mutate);
-    const accountId = await createAccount(mutate, bankId);
-    const lastMonthDate = dayInPreviousCalendarMonth();
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'credit',
-      thirdParty: 'Small',
-      amount: 20,
-      paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
-      valueDate: lastMonthDate,
-    });
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'credit',
-      thirdParty: 'Employer',
-      amount: 2000,
-      paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
-      valueDate: lastMonthDate,
-    });
-
-    const res = await agent.get('/dashboard').expect(200);
-    const body = res.body as DashboardBody;
-    expect(body.lastBiggestIncome).toEqual({
-      amount: toMinorUnits(2000),
-      currency: 'EUR',
-      valueDate: lastMonthDate,
-      thirdParty: 'Employer',
-    });
-  });
-
-  it("reports last month's biggest non-scheduled expense", async () => {
-    const { agent, mutate } = await seedSignedInMember(app);
-    const bankId = await createBank(mutate);
-    const accountId = await createAccount(mutate, bankId);
-    const lastMonthDate = dayInPreviousCalendarMonth();
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'debit',
-      thirdParty: 'Small',
-      amount: 20,
-      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-      valueDate: lastMonthDate,
-    });
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'debit',
-      thirdParty: 'Big',
-      amount: 500,
-      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-      valueDate: lastMonthDate,
-    });
-
-    const res = await agent.get('/dashboard').expect(200);
-    const body = res.body as DashboardBody;
-    expect(body.lastBiggestExpense).toEqual({
-      amount: toMinorUnits(500),
-      currency: 'EUR',
-      valueDate: lastMonthDate,
-      thirdParty: 'Big',
-    });
-  });
-
-  it("ignores transfers between the member's accounts in the biggest expense and income", async () => {
+  it("sums this month's income and expenses per currency, up to today, without the member's own transfers", async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankId = await createBank(mutate);
     const accountId = await createAccount(mutate, bankId);
     const otherAccountId = await createAccount(mutate, bankId);
-    const lastMonthDate = dayInPreviousCalendarMonth();
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'debit',
-      thirdParty: 'Small',
-      amount: 20,
-      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-      valueDate: lastMonthDate,
-    });
-    await mutate('post', '/operations', {
-      accountId,
-      type: 'debit',
-      thirdParty: 'Savings',
-      amount: 900,
+    const usdAccountId = (
+      (
+        await mutate('post', '/accounts', { bankId, name: 'USD', currency: 'USD' })
+      ).body as { account: { id: string } }
+    ).account.id;
+    const today = dayFromToday(0);
+    const entry = (
+      account: string,
+      type: 'credit' | 'debit',
+      amount: number,
+      valueDate: string,
+      extra: Record<string, unknown> = {},
+    ) =>
+      mutate('post', '/operations', {
+        accountId: account,
+        type,
+        thirdParty: 'Someone',
+        amount,
+        paymentMethodId:
+          type === 'credit' ? PAYMENT_METHOD_ID.DEPOSIT : PAYMENT_METHOD_ID.CREDIT_CARD,
+        valueDate,
+        ...extra,
+      });
+    await entry(accountId, 'credit', 2000, today);
+    await entry(accountId, 'credit', 20, `${today.slice(0, 8)}01`);
+    await entry(accountId, 'debit', 500, today);
+    // Last month's, tomorrow's and a transfer between the member's accounts don't count.
+    await entry(accountId, 'debit', 30, dayInPreviousCalendarMonth());
+    await entry(accountId, 'debit', 70, dayFromToday(1));
+    await entry(accountId, 'debit', 900, today, {
       paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
       transferAccountId: otherAccountId,
-      valueDate: lastMonthDate,
     });
+    await entry(usdAccountId, 'debit', 10, today);
 
     const res = await agent.get('/dashboard').expect(200);
-    const body = res.body as DashboardBody;
-    expect(body.lastBiggestExpense).toMatchObject({
-      amount: toMinorUnits(20),
-      thirdParty: 'Small',
-    });
-    expect(body.lastBiggestIncome).toBeNull();
+    expect((res.body as DashboardBody).monthFlows).toEqual([
+      { currency: 'EUR', income: toMinorUnits(2020), expense: toMinorUnits(500) },
+      { currency: 'USD', income: 0, expense: toMinorUnits(10) },
+    ]);
   });
 
   it('includes a non-empty homepage report and excludes a non-homepage one', async () => {
