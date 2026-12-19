@@ -8,3 +8,6 @@ coverage:
     patch:
       default:
         informational: true
+
+# GitHub emails every PR comment; the statuses already report the coverage.
+comment: false
