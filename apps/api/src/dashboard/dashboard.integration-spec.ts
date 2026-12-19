@@ -306,9 +306,9 @@ describe('GET /dashboard', () => {
     const accountId = await createAccount(mutate, bankId);
     const otherAccountId = await createAccount(mutate, bankId);
     const usdAccountId = (
-      (
-        await mutate('post', '/accounts', { bankId, name: 'USD', currency: 'USD' })
-      ).body as { account: { id: string } }
+      (await mutate('post', '/accounts', { bankId, name: 'USD', currency: 'USD' })).body as {
+        account: { id: string };
+      }
     ).account.id;
     const today = dayFromToday(0);
     const entry = (
