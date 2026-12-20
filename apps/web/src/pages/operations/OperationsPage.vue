@@ -112,8 +112,13 @@ const chartQuery = useQuery({
       }),
     ),
   staleTime: 0,
+  // Picking another range keeps this chart up until the next lands, so the
+  // pills stay put. Another account's chart is never carried over.
+  placeholderData: (previous, previousQuery) =>
+    previousQuery?.queryKey[1] === accountId.value ? previous : undefined,
 });
-const chartFailed = chartQuery.isError;
+// A failed refetch keeps the last good chart on screen.
+const chartFailed = computed(() => chartQuery.isError.value && chartQuery.data.value === undefined);
 const chartSeries = computed<SynthesisChartSeries[]>(() => {
   const chart = chartQuery.data.value;
   if (!chart || chart.points.length === 0) return [];
