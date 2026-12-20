@@ -133,6 +133,8 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
 /* A label and its amount on one line. */
 .hero-month {
   gap: var(--space-2);
+  /* Pinned to the bottom when the card is stretched to the chart's height. */
+  margin-top: auto;
 }
 .hero-row {
   display: flex;
