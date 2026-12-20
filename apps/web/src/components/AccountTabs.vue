@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { fullyActiveAccounts } from '../domain/accounts';
+import { fullyActiveAccounts, groupAccountsByBank } from '../domain/accounts';
 import { formatBalance } from '../domain/money';
 import type { Account, Bank } from '../pages/accounts/accounts.types';
 
 // The accounts an operation can be recorded on, as pills above an account's
-// operations: one click to the next. Hidden with a single account.
+// operations: one click to the next. Each bank's accounts sit under its name,
+// so two accounts called alike at different banks can be told apart.
+// Hidden with a single account.
 const props = defineProps<{ accounts: Account[]; banks: Bank[]; currentId: string }>();
 
 const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
+const groups = computed(() => groupAccountsByBank(tabs.value, props.banks));
 </script>
 
 <template>
@@ -18,19 +21,32 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
     :aria-label="$t('operations.accountTabs')"
     data-testid="account-tabs"
   >
-    <router-link
-      v-for="tab in tabs"
-      :key="tab.id"
-      :to="{ name: 'operations', params: { accountId: tab.id } }"
-      class="account-tab"
-      :class="{ 'is-current': tab.id === currentId }"
-      :aria-current="tab.id === currentId ? 'page' : undefined"
+    <div
+      v-for="group in groups"
+      :key="group.accounts[0].bankId"
+      class="account-group"
+      role="group"
+      :aria-label="group.bank"
     >
-      <span class="account-tab-name">{{ tab.name }}</span>
-      <span v-if="tab.balance != null" class="account-tab-balance">
-        {{ formatBalance(tab.balance, tab.currency) }}
-      </span>
-    </router-link>
+      <span class="account-group-bank" :title="group.bank" aria-hidden="true">{{
+        group.bank
+      }}</span>
+      <div class="account-group-tabs">
+        <router-link
+          v-for="tab in group.accounts"
+          :key="tab.id"
+          :to="{ name: 'operations', params: { accountId: tab.id } }"
+          class="account-tab"
+          :class="{ 'is-current': tab.id === currentId }"
+          :aria-current="tab.id === currentId ? 'page' : undefined"
+        >
+          <span class="account-tab-name">{{ tab.name }}</span>
+          <span v-if="tab.balance != null" class="account-tab-balance">
+            {{ formatBalance(tab.balance, tab.currency) }}
+          </span>
+        </router-link>
+      </div>
+    </div>
   </nav>
 </template>
 
@@ -39,7 +55,8 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
    cut-off pill at the edge reads as a bug and nothing hints at the scroll. */
 .account-tabs {
   display: flex;
-  gap: var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-5);
   overflow-x: auto;
   scrollbar-width: none;
   margin-bottom: var(--space-5);
@@ -49,6 +66,33 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
   .account-tabs {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+}
+.account-group {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+.account-group-bank {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.account-group-tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+@media (min-width: 768px) {
+  .account-group-tabs {
+    flex-wrap: wrap;
   }
 }
 .account-tab {
