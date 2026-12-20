@@ -1995,7 +1995,8 @@ describe('ImportPage', () => {
           'Import anyway',
           'Reconcile existing',
         ]);
-        expect(labels.every((label) => label.classes().includes('text-nowrap'))).toBe(true);
+        // They wrap within the status column rather than run under the date.
+        expect(labels.some((label) => label.classes().includes('text-nowrap'))).toBe(false);
         expect(labels[1].attributes('title')).toBe(
           'Reconcile the recorded operation this row matches, instead of importing it',
         );
