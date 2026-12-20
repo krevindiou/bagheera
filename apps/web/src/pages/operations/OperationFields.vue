@@ -29,8 +29,9 @@ import {
 } from '../../domain/referenceData';
 
 // The fields operations and schedulers share, bound by name to the parent's
-// `useForm` (by injection), in the spec's order: type, amount, third party,
-// date, category, payment method; notes, reconciled and the `end` slot sit
+// `useForm` (by injection), in the spec's order: type, amount, third party
+// and date side by side, category and payment method side by side; notes,
+// reconciled and the `end` slot sit
 // behind "Add a note, tags". `idPrefix` builds the input ids; slots
 // `after-value-date`, `after-payment-method` (kept in view) and `end` (behind
 // the disclosure) add form-specific fields.
@@ -159,11 +160,13 @@ function onThirdPartyChange() {
 </script>
 
 <template>
-  <EntryTypeRadio v-model="type" :id-prefix="`${idPrefix}-type`" />
+  <EntryTypeRadio v-model="type" :id-prefix="`${idPrefix}-type`" block />
 
   <FormField
+    class="amount-field"
     :label="$t('operations.amount')"
     :for="`${idPrefix}-amount`"
+    label-hidden
     :error="amountError && $t(amountErrorKey)"
   >
     <MoneyInput
@@ -176,89 +179,93 @@ function onThirdPartyChange() {
     />
   </FormField>
 
-  <FormField
-    class="position-relative"
-    :label="$t('operations.thirdParty')"
-    :for="`${idPrefix}-third-party`"
-    :error="
-      thirdPartyError === 'tooLong'
-        ? $t('auth.validation.maxLength', { max: FIELD_LIMITS.THIRD_PARTY })
-        : thirdPartyError && $t('auth.validation.required')
-    "
-  >
-    <input
-      :id="`${idPrefix}-third-party`"
-      ref="thirdPartyInput"
-      v-model="thirdParty"
-      type="text"
-      :list="`${idPrefix}-third-party-suggestions`"
-      :maxlength="FIELD_LIMITS.THIRD_PARTY"
-      autocomplete="off"
-      class="form-control"
-      :class="{ 'is-invalid': thirdPartyError }"
-      @change="onThirdPartyChange"
-    />
-    <datalist :id="`${idPrefix}-third-party-suggestions`">
-      <option v-for="s in suggestions" :key="s.thirdParty" :value="s.thirdParty" />
-    </datalist>
-  </FormField>
+  <div class="field-pair">
+    <FormField
+      class="position-relative"
+      :label="$t('operations.thirdParty')"
+      :for="`${idPrefix}-third-party`"
+      :error="
+        thirdPartyError === 'tooLong'
+          ? $t('auth.validation.maxLength', { max: FIELD_LIMITS.THIRD_PARTY })
+          : thirdPartyError && $t('auth.validation.required')
+      "
+    >
+      <input
+        :id="`${idPrefix}-third-party`"
+        ref="thirdPartyInput"
+        v-model="thirdParty"
+        type="text"
+        :list="`${idPrefix}-third-party-suggestions`"
+        :maxlength="FIELD_LIMITS.THIRD_PARTY"
+        autocomplete="off"
+        class="form-control"
+        :class="{ 'is-invalid': thirdPartyError }"
+        @change="onThirdPartyChange"
+      />
+      <datalist :id="`${idPrefix}-third-party-suggestions`">
+        <option v-for="s in suggestions" :key="s.thirdParty" :value="s.thirdParty" />
+      </datalist>
+    </FormField>
 
-  <FormField
-    :label="valueDateLabel"
-    :for="`${idPrefix}-value-date`"
-    :error="valueDateError && $t('operations.validation.valueDate', valueDateRange())"
-    :hint="valueDateHint"
-  >
-    <input
-      :id="`${idPrefix}-value-date`"
-      ref="valueDateInput"
-      v-model="valueDate"
-      type="date"
-      :min="MIN_VALUE_DATE"
-      :max="MAX_VALUE_DATE"
-      :lang="locale"
-      class="form-control"
-      :class="{ 'is-invalid': valueDateError }"
-    />
-    <div class="date-shortcuts">
-      <button type="button" class="date-shortcut" @click="setValueDate(0)">
-        {{ $t('operations.today') }}
-      </button>
-      <button v-if="!hideYesterday" type="button" class="date-shortcut" @click="setValueDate(1)">
-        {{ $t('operations.yesterday') }}
-      </button>
-    </div>
-  </FormField>
+    <FormField
+      :label="valueDateLabel"
+      :for="`${idPrefix}-value-date`"
+      :error="valueDateError && $t('operations.validation.valueDate', valueDateRange())"
+      :hint="valueDateHint"
+    >
+      <input
+        :id="`${idPrefix}-value-date`"
+        ref="valueDateInput"
+        v-model="valueDate"
+        type="date"
+        :min="MIN_VALUE_DATE"
+        :max="MAX_VALUE_DATE"
+        :lang="locale"
+        class="form-control"
+        :class="{ 'is-invalid': valueDateError }"
+      />
+      <div class="date-shortcuts">
+        <button type="button" class="date-shortcut" @click="setValueDate(0)">
+          {{ $t('operations.today') }}
+        </button>
+        <button v-if="!hideYesterday" type="button" class="date-shortcut" @click="setValueDate(1)">
+          {{ $t('operations.yesterday') }}
+        </button>
+      </div>
+    </FormField>
+  </div>
 
   <slot name="after-value-date" />
 
-  <FormField :label="$t('operations.category')" :for="`${idPrefix}-category`">
-    <CategorySelect
-      :id="`${idPrefix}-category`"
-      v-model="categoryModel"
-      :groups="groupedCategories"
-      :all-categories="categories"
-      :empty-label="$t('operations.noCategory')"
-    />
-  </FormField>
+  <div class="field-pair">
+    <FormField :label="$t('operations.category')" :for="`${idPrefix}-category`">
+      <CategorySelect
+        :id="`${idPrefix}-category`"
+        v-model="categoryModel"
+        :groups="groupedCategories"
+        :all-categories="categories"
+        :empty-label="$t('operations.noCategory')"
+      />
+    </FormField>
 
-  <FormField
-    :label="$t('operations.paymentMethod')"
-    :for="`${idPrefix}-payment-method`"
-    :error="paymentMethodError && $t('auth.validation.required')"
-  >
-    <select
-      :id="`${idPrefix}-payment-method`"
-      v-model="paymentMethodModel"
-      class="form-select"
-      :class="{ 'is-invalid': paymentMethodError }"
+    <FormField
+      :label="$t('operations.paymentMethod')"
+      :for="`${idPrefix}-payment-method`"
+      :error="paymentMethodError && $t('auth.validation.required')"
     >
-      <option value="">{{ $t('operations.choosePaymentMethod') }}</option>
-      <option v-for="pm in filteredPaymentMethods" :key="pm.id" :value="pm.id">
-        {{ referenceName('paymentMethods', pm.name) }}
-      </option>
-    </select>
-  </FormField>
+      <select
+        :id="`${idPrefix}-payment-method`"
+        v-model="paymentMethodModel"
+        class="form-select"
+        :class="{ 'is-invalid': paymentMethodError }"
+      >
+        <option value="">{{ $t('operations.choosePaymentMethod') }}</option>
+        <option v-for="pm in filteredPaymentMethods" :key="pm.id" :value="pm.id">
+          {{ referenceName('paymentMethods', pm.name) }}
+        </option>
+      </select>
+    </FormField>
+  </div>
 
   <FormField
     v-if="showTransferAccount"
@@ -307,6 +314,18 @@ function onThirdPartyChange() {
 </template>
 
 <style scoped>
+/* Two fields to a row; one per row on a phone. */
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  align-items: start;
+}
+@media (max-width: 520px) {
+  .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .date-shortcuts {
   display: flex;
   gap: var(--space-2);

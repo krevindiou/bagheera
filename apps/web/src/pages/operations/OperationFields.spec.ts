@@ -131,6 +131,18 @@ describe('OperationFields', () => {
     wrapper.unmount();
   });
 
+  it('pairs the third party with the date, and the category with the payment method', () => {
+    const { wrapper } = mountFields();
+    const pairs = [...wrapper.element.ownerDocument.querySelectorAll('.field-pair')].map((pair) =>
+      [...pair.querySelectorAll('input, select')].map((el) => el.id),
+    );
+    expect(pairs).toEqual([
+      ['x-third-party', 'x-value-date'],
+      ['x-category', 'x-payment-method'],
+    ]);
+    wrapper.unmount();
+  });
+
   it("sets the date to today or yesterday in the member's time zone", async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T23:30:00Z'));

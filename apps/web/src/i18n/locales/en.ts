@@ -638,7 +638,7 @@ export default {
     synthesisChart: 'Balance trend',
     yourAccounts: 'Your accounts',
     addAccount: 'New account',
-    accountChange: '{amount} over {months} months',
+    accountChange: '{amount} · {months} mo',
     noAccounts: 'No active accounts.',
     reportCharts: 'Reports',
   },

@@ -139,7 +139,13 @@ describe('MoneyInput', () => {
     wrapper.unmount();
   });
 
-  it('can be shown large', () => {
-    expect(mountInput({ large: true }).get('.input-group').classes()).toContain('money-large');
+  it('can be shown large, the input as wide as what is typed', async () => {
+    const wrapper = mountInput({ large: true });
+    expect(wrapper.get('.input-group').classes()).toContain('money-large');
+    // Four characters at least, so an empty field stays easy to hit.
+    expect(wrapper.get('input').attributes('style')).toContain('width: 4ch');
+    await wrapper.get('input').setValue('1234,56');
+    expect(wrapper.get('input').attributes('style')).toContain('width: 7ch');
+    expect(mountInput().get('input').attributes('style')).toBeUndefined();
   });
 });

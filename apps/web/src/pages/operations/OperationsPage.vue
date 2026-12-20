@@ -27,7 +27,7 @@ import { useOperationSearch } from '../../composables/useOperationSearch';
 import { useSelection } from '../../composables/useSelection';
 import { accountLabel } from '../../domain/accounts';
 import {
-  formatDate,
+  formatDayLabel,
   formatDisplayMoney,
   formatMoney,
   today,
@@ -139,8 +139,12 @@ const formatChartValue = (value: number, currency: string) => formatDisplayMoney
 
 const chartAriaLabel = computed(() => `${t('operations.balance')}, ${account.value?.name ?? ''}`);
 
+// "Leisure · Games", as the rows read their category and payment method.
 const categoryNames = computed(
-  () => new Map(categories.value.map((c) => [c.id, categoryLabel(c, categories.value)])),
+  () =>
+    new Map(
+      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' · ')]),
+    ),
 );
 
 // Every page of this account's operations, its chart and balance, and the
@@ -321,7 +325,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
           >
             <h2 class="day-head">
               <span class="day-date"
-                >{{ formatDate(day.date)
+                >{{ formatDayLabel(day.date)
                 }}<span v-if="day.date > todayIso" class="badge-future" data-testid="day-future">{{
                   $t('operations.future')
                 }}</span></span
@@ -423,6 +427,10 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+}
+/* "mercredi 16 décembre" starts with a capital, without one on each word. */
+.day-date::first-letter {
+  text-transform: uppercase;
 }
 .badge-future {
   margin-left: var(--space-2);
