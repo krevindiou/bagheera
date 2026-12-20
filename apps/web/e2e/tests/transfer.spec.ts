@@ -31,14 +31,10 @@ test("a transfer between two of the member's own accounts moves money on both si
   await page.getByRole('button', { name: en.operations.submit, exact: true }).click();
   await expect(alertWithText(page, en.operations.saved)).toBeVisible();
 
-  await expect(page.getByTestId('account-balance')).toContainText(
-    formatMoney(8_000_000, currency),
-  );
+  await expect(page.getByTestId('account-balance')).toContainText(formatMoney(8_000_000, currency));
 
   await page.goto(`/en/accounts/${savings.id}/operations`);
-  await expect(page.getByTestId('account-balance')).toContainText(
-    formatMoney(2_000_000, currency),
-  );
+  await expect(page.getByTestId('account-balance')).toContainText(formatMoney(2_000_000, currency));
   // The transfer's paired counterpart operation — whatever third-party text
   // the backend gives it — shows up as a real row on this side too.
   await expect(page.getByTestId('operation-row').first()).toBeVisible();
