@@ -45,7 +45,6 @@ import ListState from '../../components/ListState.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import OperationRow from './OperationRow.vue';
 import { groupByDay } from './groupByDay';
-import AccountSummary from './AccountSummary.vue';
 import AccountTabs from '../../components/AccountTabs.vue';
 import { useLastAccount } from '../../composables/useLastAccount';
 
@@ -96,12 +95,6 @@ watch(
   { immediate: true },
 );
 
-// The amount left to reconcile lists those operations, on top of any
-// filter already applied.
-function showUnreconciled() {
-  runSearch({ ...appliedCriteria.value, reconciled: false });
-}
-
 const { t } = useI18n();
 const colorFor = useCurrencyColors();
 usePageTitle(
@@ -133,11 +126,8 @@ const chartSeries = computed<SynthesisChartSeries[]>(() => {
 });
 const chartAxisBounds = computed(() => toDisplayBounds(chartQuery.data.value?.axisBounds));
 
-// No heading repeats the account name near the chart, so it names itself.
-// The accounts list carries the balances; they are missing until it loads.
-const hasBalances = computed(
-  () => account.value?.balance != null && account.value.reconciledBalance != null,
-);
+// The accounts list carries the balance; it is missing until it loads.
+const balance = computed(() => account.value?.balance ?? null);
 
 const chartAriaLabel = computed(() => `${t('operations.balance')}, ${account.value?.name ?? ''}`);
 
@@ -214,38 +204,36 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
 
 <template>
   <div>
+    <!-- Header: the page, then the account it shows and its balance. Import
+         is the top bar's, like New operation. -->
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+      <div>
+        <h1 class="mb-0" style="font-size: 24px">{{ $t('operations.title') }}</h1>
+        <p v-if="account" class="text-muted mb-0" data-testid="account-subtitle">
+          {{ account.name }}<template v-if="bank"> · {{ bank.name }}</template
+          ><template v-if="balance !== null">
+            ·
+            <span :class="{ 'text-danger': balance < 0 }" data-testid="account-balance">{{
+              $t('operations.balanceAmount', { amount: formatMoney(balance, currency) })
+            }}</span></template
+          >
+        </p>
+      </div>
+      <router-link
+        :to="{ name: 'schedulers', params: { accountId } }"
+        class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+      >
+        <AppIcon name="clock" :size="16" />
+        {{ $t('operations.schedulersLink') }}
+      </router-link>
+    </div>
+
     <AccountTabs :accounts="accounts" :banks="banks" :current-id="accountId" />
     <!-- A closed account has no tab: the way back is Accounts. -->
     <router-link v-if="!isFullyActive" :to="{ name: 'accounts' }" class="back-link">
       <AppIcon name="arrowLeft" :size="12" />
       {{ $t('nav.accounts') }}
     </router-link>
-
-    <!-- Header: the account, Import and Schedulers. New operation is the
-         top bar's and the tab bar's. -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-      <h1 v-if="account" class="mb-0" style="font-size: 24px">
-        {{ bank?.name }} — {{ account.name }}
-      </h1>
-      <h1 v-else class="mb-0" style="font-size: 24px">{{ $t('operations.title') }}</h1>
-      <div class="d-flex flex-wrap gap-2">
-        <router-link
-          v-if="isFullyActive"
-          :to="{ name: 'import', params: { accountId } }"
-          class="btn btn-outline-secondary"
-          data-testid="import-link"
-        >
-          {{ $t('operations.importLink') }}
-        </router-link>
-        <router-link
-          :to="{ name: 'schedulers', params: { accountId } }"
-          class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-        >
-          <AppIcon name="clock" :size="16" />
-          {{ $t('operations.schedulersLink') }}
-        </router-link>
-      </div>
-    </div>
 
     <p
       v-if="
@@ -261,31 +249,18 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       {{ $t('operations.firstOperationTip') }}
     </p>
 
-    <!-- Balances beside the chart, to share the page's width; either one
-         alone takes the full row. -->
-    <div
-      v-if="hasBalances || chartSeries.length > 0"
-      class="account-overview mb-4"
-      :class="{ 'account-overview-split': hasBalances && chartSeries.length > 0 }"
-    >
-      <AccountSummary
-        v-if="hasBalances"
-        :balance="account!.balance!"
-        :reconciled="account!.reconciledBalance!"
-        :currency="currency"
-        @show-unreconciled="showUnreconciled"
-      />
-      <SynthesisChartPanel
-        v-if="chartSeries.length > 0"
-        v-model:range="chartRange"
-        :series="chartSeries"
-        :axis-bounds="chartAxisBounds"
-        :label="chartAriaLabel"
-        :chart-height="240"
-        hide-legend
-        range-testid="account-chart-range"
-      />
-    </div>
+    <SynthesisChartPanel
+      v-if="chartSeries.length > 0"
+      v-model:range="chartRange"
+      class="mb-4"
+      :title="$t('operations.balance')"
+      :series="chartSeries"
+      :axis-bounds="chartAxisBounds"
+      :label="chartAriaLabel"
+      :chart-height="200"
+      hide-legend
+      range-testid="account-chart-range"
+    />
 
     <div>
       <BatchActions
@@ -414,20 +389,6 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
 </template>
 
 <style scoped>
-.account-overview {
-  display: grid;
-  gap: 20px;
-}
-/* Balances in a column as wide as they need, the chart taking the rest. Under
-   900px the two stack, the balances turning into a row. */
-.account-overview-split {
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-}
-@media (max-width: 900px) {
-  .account-overview-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .select-all {
   display: inline-flex;
   align-items: center;

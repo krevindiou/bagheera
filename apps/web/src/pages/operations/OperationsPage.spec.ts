@@ -158,11 +158,23 @@ describe('OperationsPage', () => {
     wrapper = undefined;
   });
 
-  it('shows the account and bank name in the header', async () => {
+  it('titles the page Operations, with the account, bank and balance as its subtitle', async () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('h1').text()).toContain('Chase');
-    expect(wrapper.find('h1').text()).toContain('Checking');
+    expect(wrapper.find('h1').text()).toBe('Operations');
+    expect(wrapper.get('[data-testid="account-subtitle"]').text()).toBe(
+      'Checking · Chase · balance $1,000.00',
+    );
+  });
+
+  it('puts the header before the account tabs, with Scheduled operations as its only button', async () => {
+    mockGet({ accounts: [account, { ...account, id: ACCOUNT_SAVINGS, name: 'Savings' }] });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+    const html = wrapper.html();
+    expect(html.indexOf('<h1')).toBeLessThan(html.indexOf('data-testid="account-tabs"'));
+    expect(wrapper.find('[data-testid="import-link"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Scheduled operations');
   });
 
   it("falls back to a generic title when the account isn't found yet", async () => {
@@ -172,71 +184,20 @@ describe('OperationsPage', () => {
     expect(wrapper.find('h1').text()).toBe('Operations');
   });
 
-  it('shows the balance as the primary figure (red when overdrawn) beside the reconciled and unreconciled parts', async () => {
-    mockGet({ accounts: [{ ...account, balance: m(-500), reconciledBalance: m(100) }] });
+  it('shows the balance in the subtitle, red when overdrawn', async () => {
+    mockGet({ accounts: [{ ...account, balance: m(-500) }] });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    const balances = wrapper.find('[data-testid="account-balances"]');
-    expect(balances.find('[data-testid="account-balance"]').text()).toBe('-$500.00');
-    expect(balances.find('[data-testid="account-reconciled"]').text()).toBe('$100.00');
-    // Balance minus reconciled: what the account holds that isn't ticked off yet.
-    expect(balances.find('[data-testid="account-unreconciled"]').text()).toBe('-$600.00');
-    expect(balances.find('[data-testid="account-balance"]').classes()).toContain('text-danger');
-    // Only the balance gets the red treatment, the other two stay plain.
-    expect(balances.find('[data-testid="account-reconciled"].text-danger').exists()).toBe(false);
-    expect(balances.find('[data-testid="account-unreconciled"].text-danger').exists()).toBe(false);
+    const balance = wrapper.get('[data-testid="account-balance"]');
+    expect(balance.text()).toBe('balance -$500.00');
+    expect(balance.classes()).toContain('text-danger');
   });
 
-  it('applies the not-reconciled filter from the unreconciled amount', async () => {
-    apiClient.POST.mockResolvedValueOnce({
-      data: { items: [], total: 0, page: 1, pageSize: 20 },
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
+  it('leaves the balance out of the subtitle until the accounts list carries it', async () => {
+    mockGet({ accounts: [{ ...account, balance: undefined }] });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    const link = wrapper.get('[data-testid="account-unreconciled"]');
-    expect(link.element.tagName).toBe('BUTTON');
-    expect(link.attributes('aria-label')).toBe('Show the $100.00 to reconcile');
-    await link.trigger('click');
-    await flushPromises();
-    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
-      params: { query: { page: 1, pageSize: 20 } },
-      body: { accountId: ACCOUNT_ID, reconciled: false },
-    });
-  });
-
-  it('keeps the applied search when filtering on what is left to reconcile', async () => {
-    mockGet({
-      operations: {
-        items: [],
-        total: 0,
-        page: 1,
-        pageSize: 20,
-        active: true,
-        criteria: { thirdParty: 'Landlord' },
-      },
-    });
-    apiClient.POST.mockResolvedValueOnce({
-      data: { items: [], total: 0, page: 1, pageSize: 20 },
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
-    wrapper = mount(OperationsPage, withGlobalPlugins(router));
-    await flushPromises();
-    await wrapper.get('[data-testid="account-unreconciled"]').trigger('click');
-    await flushPromises();
-    expect(apiClient.POST).toHaveBeenCalledWith('/operations/search', {
-      params: { query: { page: 1, pageSize: 20 } },
-      body: { accountId: ACCOUNT_ID, thirdParty: 'Landlord', reconciled: false },
-    });
-  });
-
-  it('shows the unreconciled amount as plain text once everything is reconciled', async () => {
-    mockGet({ accounts: [{ ...account, reconciledBalance: m(1000) }] });
-    wrapper = mount(OperationsPage, withGlobalPlugins(router));
-    await flushPromises();
-    expect(wrapper.get('[data-testid="account-unreconciled"]').element.tagName).toBe('DIV');
+    expect(wrapper.get('[data-testid="account-subtitle"]').text()).toBe('Checking · Chase');
   });
 
   it('shows the fully active accounts as tabs and remembers this one', async () => {
@@ -260,7 +221,7 @@ describe('OperationsPage', () => {
     expect(wrapper.get('.back-link').attributes('href')).toBe('/accounts');
   });
 
-  it('puts the balances and the chart side by side, without a legend for the single series', async () => {
+  it('shows the chart full width under the tabs, without a legend for the single series', async () => {
     mockGet({
       chart: {
         currency: 'USD',
@@ -270,24 +231,22 @@ describe('OperationsPage', () => {
     });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('.account-overview').classes()).toContain('account-overview-split');
     expect(wrapper.findComponent(SynthesisChart).props('hideLegend')).toBe(true);
+    expect(wrapper.find('[data-testid="account-chart-range"]').exists()).toBe(true);
   });
 
-  it('lets the balances take the whole row when there is no chart', async () => {
+  it('shows no chart panel when the account has no chart', async () => {
     mockGet({ chart: null });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('.account-overview').classes()).not.toContain('account-overview-split');
-    expect(wrapper.find('[data-testid="account-balances"]').exists()).toBe(true);
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="account-chart-range"]').exists()).toBe(false);
   });
 
-  it("takes the balances from the accounts list instead of requesting the account's balance", async () => {
+  it("takes the balance from the accounts list instead of requesting the account's balance", async () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('[data-testid="account-balances"]').text()).toContain('$1,000.00');
-    expect(wrapper.find('[data-testid="account-balances"]').text()).toContain('$900.00');
+    expect(wrapper.find('[data-testid="account-balance"]').text()).toContain('$1,000.00');
     expect(apiClient.GET.mock.calls.map((call) => call[0])).not.toContain('/accounts/{id}/balance');
   });
 
@@ -300,7 +259,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, { global });
     await flushPromises();
     expect(apiClient.GET).toHaveBeenCalledWith('/accounts');
-    expect(wrapper.find('[data-testid="account-balances"]').text()).toContain('$1,000.00');
+    expect(wrapper.find('[data-testid="account-balance"]').text()).toContain('$1,000.00');
   });
 
   it('shows the onboarding tip only for a fully active account with no operations and no active search', async () => {
