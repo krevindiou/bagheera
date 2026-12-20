@@ -73,7 +73,7 @@ const amountLabel = computed(() => {
         @change="emit('toggle-select', row.line)"
       />
       <template v-if="row.status === 'skipped'">
-        <label class="d-flex align-items-center gap-2 mb-0 text-nowrap">
+        <label class="d-flex align-items-baseline gap-2 mb-0">
           <input
             type="checkbox"
             :checked="included"
@@ -84,7 +84,7 @@ const amountLabel = computed(() => {
         </label>
         <label
           v-if="canReconcileRecorded(row)"
-          class="d-flex align-items-center gap-2 mb-0 small text-nowrap"
+          class="d-flex align-items-baseline gap-2 mb-0 small"
           :title="$t('operations.import.preview.reconcileRecordedTitle')"
         >
           <input
