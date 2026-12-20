@@ -139,11 +139,11 @@ const formatChartValue = (value: number, currency: string) => formatDisplayMoney
 
 const chartAriaLabel = computed(() => `${t('operations.balance')}, ${account.value?.name ?? ''}`);
 
-// "Leisure · Games", as the rows read their category and payment method.
+// "Leisure › Games": a chevron, not the " · " that sets the payment method apart.
 const categoryNames = computed(
   () =>
     new Map(
-      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' · ')]),
+      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' › ')]),
     ),
 );
 
