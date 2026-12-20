@@ -121,7 +121,6 @@ const formatChartValue = (value: number, currency: string) => formatDisplayMoney
 const chartSeries = computed<SynthesisChartSeries[]>(() => {
   const { series } = dashboard.value!.synthesisChart;
   const shown = series.find((s) => s.currency === heroCurrency.value) ?? series[0];
-  if (!shown) return [];
   return [
     {
       label: shown.currency,
