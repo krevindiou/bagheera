@@ -49,11 +49,11 @@ function mountRow(props: Partial<InstanceType<typeof OperationRow>['$props']> = 
 }
 
 describe('OperationRow', () => {
-  it("shows the third party's initial, its lines, badges and the signed amount", () => {
+  it("shows the category's initial, its lines, badges and the signed amount", () => {
     const wrapper = mountRow({
       operation: operation({ reconciled: true, schedulerId: 's1', tags: ['flat'] }),
     });
-    expect(wrapper.get('.op-avatar').text()).toBe('L');
+    expect(wrapper.get('.op-avatar').text()).toBe('H');
     expect(wrapper.get('.op-title').text()).toBe('Landlord');
     expect(wrapper.get('.op-meta').text()).toBe('Home > Rent · Check');
     expect(wrapper.get('[data-testid="operation-tags"]').text()).toBe('flat');
@@ -61,6 +61,17 @@ describe('OperationRow', () => {
     expect(wrapper.get('[data-testid="badge-scheduled"]').text()).toBe('Scheduled');
     expect(wrapper.get('.op-amount').text()).toBe('−$50.00');
     expect(wrapper.get('.op-amount').classes()).not.toContain('is-credit');
+  });
+
+  it('puts the badges in a column of their own, tags staying under the label', () => {
+    const wrapper = mountRow({
+      operation: operation({ reconciled: true, schedulerId: 's1', tags: ['flat'] }),
+    });
+    const badges = wrapper.get('.op-badges');
+    expect(badges.findAll('.op-badge').map((b) => b.text())).toEqual(['Reconciled', 'Scheduled']);
+    expect(wrapper.get('.op-text').find('.op-badge').exists()).toBe(false);
+    expect(wrapper.get('.op-text').find('[data-testid="operation-tags"]').exists()).toBe(true);
+    expect(mountRow().find('.op-badges').exists()).toBe(false);
   });
 
   it('shows a credit with a plus, in the success colour, and the transfer counterpart', () => {
@@ -73,17 +84,20 @@ describe('OperationRow', () => {
     expect(wrapper.get('.op-amount').classes()).toContain('is-credit');
     expect(wrapper.get('.op-meta').text()).toBe('Check · ← Chase — Savings');
     expect(wrapper.get('[data-testid="transfer-counterpart"]').text()).toBe('← Chase — Savings');
-    // No category, still the third party's initial.
+    // No category: the third party's initial.
     expect(wrapper.get('.op-avatar').text()).toBe('L');
   });
 
   it('keeps an emoji whole as the initial, and shows the icon with no third party', () => {
     expect(
-      mountRow({ operation: operation({ thirdParty: '🍕 Pizza' }) })
+      mountRow({ operation: operation({ thirdParty: '🍕 Pizza' }), categoryName: undefined })
         .get('.op-avatar')
         .text(),
     ).toBe('🍕');
-    const blank = mountRow({ operation: operation({ thirdParty: ' ' }) });
+    const blank = mountRow({
+      operation: operation({ thirdParty: ' ' }),
+      categoryName: undefined,
+    });
     expect(blank.get('.op-avatar').text()).toBe('');
     expect(blank.find('.op-avatar svg').exists()).toBe(true);
   });

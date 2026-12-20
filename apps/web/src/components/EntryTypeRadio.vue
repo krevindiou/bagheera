@@ -7,11 +7,12 @@ import type { EntryType } from '@bagheera/reference-data';
 // (/ `<prefix>-any`) and is the radios' shared `name`, so they form one
 // native group: one Tab stop, arrow keys to switch. The checked radio takes
 // focus when the form opens. The legend is visible only when `legend` is
-// given (the search panel), otherwise kept for screen readers. `anyLabel`
+// given (the search panel), otherwise kept for screen readers. `block` makes
+// it as wide as its container, the choices sharing it. `anyLabel`
 // adds a third, leading "any type" (undefined) choice — only the search
 // panel passes it; the operation/scheduler forms omit it and so still
 // require debit or credit.
-defineProps<{ idPrefix: string; legend?: string; anyLabel?: string }>();
+defineProps<{ idPrefix: string; legend?: string; anyLabel?: string; block?: boolean }>();
 const type = defineModel<EntryType | undefined>({ required: true });
 </script>
 
@@ -20,7 +21,7 @@ const type = defineModel<EntryType | undefined>({ required: true });
     <legend :class="legend ? 'form-label' : 'visually-hidden'">
       {{ legend ?? $t('operations.search.type') }}
     </legend>
-    <div class="segmented">
+    <div class="segmented" :class="{ 'is-block': block }">
       <template v-if="anyLabel">
         <input
           :id="`${idPrefix}-any`"
@@ -64,6 +65,14 @@ const type = defineModel<EntryType | undefined>({ required: true });
   padding: 3px;
   background: var(--surface-sunk);
   border-radius: var(--radius-pill);
+}
+.segmented.is-block {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.is-block label {
+  justify-content: center;
 }
 /* Visually hidden, still focusable: the label is the visible segment. */
 .segmented-input {

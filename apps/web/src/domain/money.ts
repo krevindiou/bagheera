@@ -54,6 +54,20 @@ export function formatDate(date: string): string {
   return new Intl.DateTimeFormat(currentLocale(), DATE_FORMAT).format(parsed);
 }
 
+// A day's heading in a list: weekday, day and month spelled out ("Wednesday,
+// December 16", "mercredi 16 décembre"), and the year when it isn't this one.
+export function formatDayLabel(date: string): string {
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  const sameYear = parsed.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(currentLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).format(parsed);
+}
+
 // The accepted value-date range, localized, for validation messages.
 export function valueDateRange(): { min: string; max: string } {
   return { min: formatDate(MIN_VALUE_DATE), max: formatDate(MAX_VALUE_DATE) };

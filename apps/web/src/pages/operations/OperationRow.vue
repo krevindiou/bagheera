@@ -6,10 +6,11 @@ import { formatDate, formatMoney } from '../../domain/money';
 import { paymentMethodName, thirdPartyLabel } from '../../domain/referenceData';
 import type { Operation, PaymentMethod } from '../../domain/referenceData';
 
-// One operation in the day-grouped list: its third party's initial, third
-// party, "category · payment method" (and a transfer's other account),
-// tags, badges and signed amount. The whole row opens the edit; its
-// checkbox shows on hover or focus, and while any row is selected.
+// One operation in the day-grouped list: its category's initial (the third
+// party's without one), third party, "category · payment method" (and a
+// transfer's other account), tags, badges in a column of their own and signed
+// amount. The whole row opens the edit; its checkbox shows on hover or focus,
+// and while any row is selected.
 const props = defineProps<{
   operation: Operation;
   categoryName?: string;
@@ -29,7 +30,9 @@ const title = computed(() =>
   thirdPartyLabel(props.operation.thirdParty, props.operation.paymentMethodId),
 );
 // The first character, not code unit: an emoji stays whole.
-const initial = computed(() => Array.from(title.value.trim())[0]?.toUpperCase());
+const initial = computed(() =>
+  Array.from((props.categoryName || title.value).trim())[0]?.toUpperCase(),
+);
 const isCredit = computed(() => props.operation.debit === null);
 // A zero debit is still a debit, hence the sign from the column, not the value.
 const amount = computed(
@@ -80,23 +83,20 @@ const date = computed(() => formatDate(props.operation.valueDate));
             <span data-testid="transfer-counterpart">{{ transferText }}</span></template
           >
         </span>
+        <span v-if="operation.tags.length" class="op-tags" data-testid="operation-tags">
+          <span v-for="tag in operation.tags" :key="tag" class="pill pill-tag">{{ tag }}</span>
+        </span>
+      </span>
+      <span v-if="operation.reconciled || operation.schedulerId" class="op-badges">
         <span
-          v-if="operation.tags.length || operation.reconciled || operation.schedulerId"
-          class="op-extras"
+          v-if="operation.reconciled"
+          class="op-badge is-reconciled"
+          data-testid="badge-reconciled"
         >
-          <span
-            v-if="operation.reconciled"
-            class="op-badge is-reconciled"
-            data-testid="badge-reconciled"
-          >
-            {{ t('operations.badge.reconciled') }}
-          </span>
-          <span v-if="operation.schedulerId" class="op-badge" data-testid="badge-scheduled">
-            {{ t('operations.badge.scheduled') }}
-          </span>
-          <span v-if="operation.tags.length" class="op-tags" data-testid="operation-tags">
-            <span v-for="tag in operation.tags" :key="tag" class="pill pill-tag">{{ tag }}</span>
-          </span>
+          {{ t('operations.badge.reconciled') }}
+        </span>
+        <span v-if="operation.schedulerId" class="op-badge" data-testid="badge-scheduled">
+          {{ t('operations.badge.scheduled') }}
         </span>
       </span>
       <span class="op-amount" :class="{ 'is-credit': isCredit }">{{ amount }}</span>
@@ -170,11 +170,11 @@ button.op-main:hover .op-title {
   justify-content: center;
   width: 36px;
   height: 36px;
-  color: var(--text-muted);
+  color: var(--accent-strong);
   font-size: 14px;
-  font-weight: 600;
-  background: var(--surface-sunk);
-  border-radius: 50%;
+  font-weight: 700;
+  background: var(--accent-soft);
+  border-radius: 11px;
 }
 .op-text {
   display: flex;
@@ -196,14 +196,30 @@ button.op-main:hover .op-title {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.op-extras,
-.op-tags {
+.op-tags,
+.op-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.op-extras {
+.op-tags {
   margin-top: 2px;
+}
+/* A column of its own between the text and the amount, so the badges line up
+   from one row to the next. */
+.op-badges {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 7rem;
+}
+@media (max-width: 640px) {
+  .op-badges {
+    width: auto;
+  }
+  .op-amount {
+    min-width: 0;
+  }
 }
 .op-badge {
   padding: 1px 8px;
@@ -217,6 +233,8 @@ button.op-main:hover .op-title {
 }
 .op-amount {
   flex: none;
+  min-width: 7.5rem;
+  text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

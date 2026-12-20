@@ -5,8 +5,9 @@ import { formatBalance, formatSignedMoney } from '../../domain/money';
 import type { OverviewAccount } from './dashboard.types';
 
 // One active account on the home page, as a link to its operations: its
-// bank, name, balance, the sparkline of its recent month-end balances and
-// their change (first to last; left out with fewer than two months).
+// bank, name, balance, then on one line their change (first to last, with a
+// green ▲ or a red ▼; left out with fewer than two months) and the sparkline
+// of its recent month-end balances.
 const props = defineProps<{ bankName: string; account: OverviewAccount; color: string }>();
 
 const change = computed(() => {
@@ -26,14 +27,25 @@ const change = computed(() => {
     <span class="account-balance" :class="{ 'text-danger': account.balance < 0 }">{{
       formatBalance(account.balance, account.currency)
     }}</span>
-    <AccountSparkline :values="account.history" :color="color" />
-    <span v-if="change !== null" class="account-change" :class="{ 'is-up': change > 0 }">
-      {{
-        $t('dashboard.accountChange', {
-          amount: formatSignedMoney(change, account.currency),
-          months: account.history.length,
-        })
-      }}
+    <span v-if="change !== null" class="account-foot">
+      <span
+        class="account-change"
+        :class="{ 'is-up': change > 0, 'is-down': change < 0 }"
+        data-testid="account-change"
+      >
+        <span v-if="change !== 0" class="account-arrow" aria-hidden="true">{{
+          change > 0 ? '▲' : '▼'
+        }}</span
+        >{{
+          $t('dashboard.accountChange', {
+            amount: formatSignedMoney(change, account.currency),
+            months: account.history.length,
+          })
+        }}
+      </span>
+      <span class="account-spark"
+        ><AccountSparkline :values="account.history" :color="color"
+      /></span>
     </span>
   </router-link>
 </template>
@@ -84,13 +96,29 @@ const change = computed(() => {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.account-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .account-change {
-  margin-top: var(--space-1);
   font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .account-change.is-up {
   color: var(--success);
+}
+.account-change.is-down {
+  color: var(--danger);
+}
+.account-arrow {
+  margin-right: 4px;
+  font-size: 10px;
+}
+.account-spark {
+  flex: none;
+  width: 70px;
 }
 </style>

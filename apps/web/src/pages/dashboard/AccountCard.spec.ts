@@ -31,7 +31,8 @@ describe('AccountCard', () => {
     expect(card.get('.account-bank').text()).toBe('Chase');
     expect(card.get('.account-name').text()).toBe('Checking');
     expect(card.get('.account-balance').text()).toBe('€150.00');
-    expect(card.get('.account-change').text()).toBe('+€50.00 over 2 months');
+    expect(card.get('.account-change').text()).toBe('▲+€50.00 · 2 mo');
+    expect(card.get('.account-change').classes()).toContain('is-up');
     // The reconciled balance stays off the home page.
     expect(card.text()).not.toContain('€120.00');
     expect(card.getComponent(AccountSparkline).props()).toEqual({
@@ -61,6 +62,16 @@ describe('AccountCard', () => {
         .find('.account-change')
         .exists(),
     ).toBe(false);
+  });
+
+  it('flags a fall with a red ▼, and no arrow when nothing changed', () => {
+    const down = mountCard({ history: [m(150), m(100)] }).get('.account-change');
+    expect(down.text()).toBe('▼−€50.00 · 2 mo');
+    expect(down.classes()).toContain('is-down');
+    const flat = mountCard({ history: [m(100), m(100)] }).get('.account-change');
+    expect(flat.find('.account-arrow').exists()).toBe(false);
+    expect(flat.classes()).not.toContain('is-up');
+    expect(flat.classes()).not.toContain('is-down');
   });
 
   it('writes a negative balance with a true minus', () => {

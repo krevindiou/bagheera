@@ -5,7 +5,8 @@ import { formatAmountInput, parseAmountInput, readPastedAmount } from '../domain
 // A decimal amount input behind a currency-symbol add-on. A text input, so
 // it takes the locale's decimal comma: the field shows what the member
 // types and emits it as a number once it reads as one (parseAmountInput).
-// `large` is the operation form's headline amount. Attributes (`id`,
+// `large` is the operation form's headline amount: centred, unframed and
+// underlined in the accent colour, the symbol beside it. Attributes (`id`,
 // validation handlers) land on the <input>, not the wrapping group.
 defineOptions({ inheritAttrs: false });
 defineProps<{ symbol: string; invalid?: boolean; large?: boolean }>();
@@ -49,6 +50,7 @@ defineExpose({ focus: () => input.value?.focus() });
       v-bind="$attrs"
       ref="input"
       :value="text"
+      :style="large ? { width: `${Math.max(text.length, 4)}ch` } : undefined"
       type="text"
       inputmode="decimal"
       autocomplete="off"
@@ -61,18 +63,45 @@ defineExpose({ focus: () => input.value?.focus() });
 </template>
 
 <style scoped>
-/* The figure is the headline; its currency stays a label. */
+/* The figure is the headline; its currency stays a label. The input is as wide
+   as what is typed (in "0" widths, a little wide with commas), so the pair
+   sits centred. */
+.money-large {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid var(--accent);
+}
+.money-large:focus-within {
+  box-shadow: 0 1px 0 var(--accent);
+}
 .money-large .form-control {
-  font-size: 32px;
-  font-weight: 600;
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  padding: var(--space-2) 0;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.money-large .form-control.is-invalid {
+  color: var(--danger);
+  background-image: none;
 }
 .money-large .input-group-text {
+  padding: 0 var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: 17px;
+  font-size: 28px;
   font-weight: 500;
-}
-.money-large .form-control {
-  padding-block: var(--space-2);
+  background: none;
+  border: none;
 }
 </style>

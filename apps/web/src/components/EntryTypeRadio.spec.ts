@@ -4,7 +4,9 @@ import { mount } from '@vue/test-utils';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import EntryTypeRadio from './EntryTypeRadio.vue';
 
-function mountRadio(props: { modelValue?: EntryType; legend?: string; anyLabel?: string } = {}) {
+function mountRadio(
+  props: { modelValue?: EntryType; legend?: string; anyLabel?: string; block?: boolean } = {},
+) {
   return mount(EntryTypeRadio, {
     ...withGlobalPlugins(),
     props: { idPrefix: 'x-type', modelValue: 'debit', ...props },
@@ -19,6 +21,11 @@ describe('EntryTypeRadio', () => {
     const names = wrapper.findAll('input[type="radio"]').map((r) => r.attributes('name'));
     expect(new Set(names)).toEqual(new Set(['x-type']));
     wrapper.unmount();
+  });
+
+  it('can be as wide as its container', () => {
+    expect(mountRadio().get('.segmented').classes()).not.toContain('is-block');
+    expect(mountRadio({ block: true }).get('.segmented').classes()).toContain('is-block');
   });
 
   it('renders expense and income radios with prefixed ids and their labels', () => {

@@ -3,6 +3,7 @@ import { setLocale } from '../i18n';
 import {
   currencySymbol,
   formatDate,
+  formatDayLabel,
   formatDisplayMoney,
   formatMoney,
   formatAmountInput,
@@ -76,6 +77,31 @@ describe('parseAmountInput / formatAmountInput', () => {
     expect(formatAmountInput(undefined)).toBe('');
     expect(formatAmountInput('')).toBe('');
     expect(formatAmountInput('abc')).toBe('abc');
+  });
+});
+
+describe('formatDayLabel', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 1));
+  });
+  afterEach(async () => {
+    vi.useRealTimers();
+    await setLocale('en');
+  });
+
+  it('spells the weekday, day and month out, in the active locale', async () => {
+    expect(formatDayLabel('2026-12-16')).toBe('Wednesday, December 16');
+    await setLocale('fr');
+    expect(formatDayLabel('2026-12-16')).toBe('mercredi 16 décembre');
+  });
+
+  it("adds the year when it isn't the current one", () => {
+    expect(formatDayLabel('2025-12-16')).toBe('Tuesday, December 16, 2025');
+  });
+
+  it("returns the raw string when it doesn't parse as a date", () => {
+    expect(formatDayLabel('not-a-date')).toBe('not-a-date');
   });
 });
 

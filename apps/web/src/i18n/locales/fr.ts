@@ -655,7 +655,7 @@ export default {
     synthesisChart: 'Évolution du solde',
     yourAccounts: 'Vos comptes',
     addAccount: 'Nouveau compte',
-    accountChange: '{amount} sur {months} mois',
+    accountChange: '{amount} · {months} mois',
     noAccounts: 'Aucun compte actif.',
     reportCharts: 'Rapports',
   },

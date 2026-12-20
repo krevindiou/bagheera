@@ -20,7 +20,7 @@ import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
 import OperationForm from './OperationForm.vue';
 import OperationsPage from './OperationsPage.vue';
-import { formatDate } from '../../domain/money';
+import { formatDate, formatDayLabel } from '../../domain/money';
 import { PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type {
   Category,
@@ -405,8 +405,8 @@ describe('OperationsPage', () => {
 
     const days = wrapper.findAll('[data-testid="day-group"]');
     expect(days.map((d) => d.get('.day-date').text())).toEqual([
-      formatDate('2026-01-15'),
-      formatDate('2026-01-10'),
+      formatDayLabel('2026-01-15'),
+      formatDayLabel('2026-01-10'),
     ]);
     expect(days.map((d) => d.get('.day-total').text())).toEqual(['+$150.00', '\u2212$10.00']);
     expect(days.map((d) => d.findAll('[data-testid="operation-row"]').length)).toEqual([2, 1]);
