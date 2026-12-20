@@ -89,7 +89,10 @@ watch(
 );
 
 const categoryNames = computed(
-  () => new Map(categories.value.map((c) => [c.id, categoryLabel(c, categories.value)])),
+  () =>
+    new Map(
+      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' › ')]),
+    ),
 );
 
 // Every row on this page has a checkbox, so the header one covers all of them.
