@@ -24,6 +24,7 @@ function mountPopover(props: { open?: boolean; panelClass?: string; fixed?: bool
 
 describe('MenuPopover', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     mounted.forEach((wrapper) => wrapper.unmount());
     mounted.clear();
   });
@@ -74,11 +75,13 @@ describe('MenuPopover', () => {
   });
 
   it('pins a fixed panel under the trigger and closes it on scroll', async () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
     const wrapper = mountPopover({ fixed: true });
     const trigger = wrapper.get('.trigger');
     vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue({
+      top: 80,
       bottom: 100,
-      right: window.innerWidth - 20,
+      right: 980,
     } as DOMRect);
 
     await trigger.trigger('click');
@@ -88,6 +91,26 @@ describe('MenuPopover', () => {
     expect(style).toContain('right: 20px');
 
     document.dispatchEvent(new Event('scroll'));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.menu-panel').exists()).toBe(false);
+  });
+
+  it('flips a fixed panel above its trigger near the viewport bottom, and closes on resize', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(140);
+    const wrapper = mountPopover({ fixed: true });
+    const trigger = wrapper.get('.trigger');
+    vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue({
+      top: window.innerHeight - 40,
+      bottom: window.innerHeight - 20,
+      right: 100,
+    } as DOMRect);
+
+    await trigger.trigger('click');
+    expect(wrapper.get('.menu-panel').attributes('style')).toContain(
+      `top: ${window.innerHeight - 40 - 4 - 140}px`,
+    );
+
+    window.dispatchEvent(new Event('resize'));
     await wrapper.vm.$nextTick();
     expect(wrapper.find('.menu-panel').exists()).toBe(false);
   });

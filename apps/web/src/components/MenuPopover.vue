@@ -9,7 +9,7 @@ import { useDismissable } from '../composables/useDismissable';
 // the others downward. Attributes (the consumer's own root class) land on the
 // wrapping element. `fixed` pins the panel under the trigger in viewport
 // coordinates, so an ancestor with `overflow: hidden` (a table card) can't
-// clip it; it closes on scroll instead of following the trigger.
+// clip it.
 const props = defineProps<{ panelClass?: string; fixed?: boolean }>();
 const open = defineModel<boolean>('open', { default: false });
 
@@ -17,17 +17,34 @@ const root = ref<HTMLElement | null>(null);
 useDismissable(open, root);
 
 const panelStyle = ref<Record<string, string>>();
-watch(open, (isOpen) => {
-  const trigger = root.value?.querySelector('button');
-  if (!props.fixed || !isOpen || !trigger) return;
-  const rect = trigger.getBoundingClientRect();
-  panelStyle.value = {
-    position: 'fixed',
-    top: `${rect.bottom + 4}px`,
-    right: `${window.innerWidth - rect.right}px`,
-  };
-  window.addEventListener('scroll', () => (open.value = false), { capture: true, once: true });
-});
+// Post-flush, so the panel is in the DOM to measure; it hangs below the
+// trigger, or above it when it wouldn't fit. Nothing follows a moved
+// trigger, so scrolling or resizing closes it.
+watch(
+  open,
+  (isOpen, _, onCleanup) => {
+    const trigger = root.value?.querySelector('button');
+    const panel = root.value?.querySelector<HTMLElement>('.menu-panel');
+    if (!props.fixed || !isOpen || !trigger || !panel) return;
+    const rect = trigger.getBoundingClientRect();
+    const below = rect.bottom + 4;
+    const fits = below + panel.offsetHeight <= window.innerHeight;
+    panelStyle.value = {
+      position: 'fixed',
+      top: `${fits ? below : Math.max(0, rect.top - 4 - panel.offsetHeight)}px`,
+      // clientWidth, not innerWidth: a fixed box's `right` stops at the scrollbar.
+      right: `${document.documentElement.clientWidth - rect.right}px`,
+    };
+    const close = () => (open.value = false);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    onCleanup(() => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    });
+  },
+  { flush: 'post', immediate: true },
+);
 </script>
 
 <template>
