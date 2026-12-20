@@ -14,7 +14,7 @@ import {
   type SynthesisChartRange,
 } from '../../components/synthesisChartRange';
 import { useCurrencyColors, useMainCurrency } from '../../composables/useCurrencyColors';
-import { formatDisplayMoney, toDisplayBounds, toDisplayPoints } from '../../domain/money';
+import { formatDisplayMoney, toDisplayPoints } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';
@@ -23,7 +23,6 @@ import { useUpcomingSchedulers } from '../../composables/useUpcomingSchedulers';
 import UpcomingRow from '../schedulers/UpcomingRow.vue';
 import AccountCard from './AccountCard.vue';
 import StatHero from './StatHero.vue';
-import type { DashboardSynthesisChart } from './dashboard.types';
 
 const { t, locale } = useI18n();
 const colorFor = useCurrencyColors();
@@ -75,7 +74,7 @@ const { data, isError } = useQuery({
 
 // The last dashboard that loaded. A chart-range change that then fails keeps
 // it on screen, with the error scoped to the chart, rather than blanking the
-// page and taking the range select with it.
+// page and taking the range pills with it.
 const lastLoaded = shallowRef<(typeof data)['value']>();
 watch(
   data,
@@ -117,14 +116,20 @@ const heroChange = computed(() => {
 // A chart value (decimal, the series being named by its currency) as money.
 const formatChartValue = (value: number, currency: string) => formatDisplayMoney(value, currency);
 
-// One line per currency, colored like every other per-currency chart.
-function toSynthesisSeries(chart: DashboardSynthesisChart): SynthesisChartSeries[] {
-  return chart.series.map((s) => ({
-    label: s.currency,
-    color: colorFor(s.currency),
-    points: toDisplayPoints(s.points, s.currency),
-  }));
-}
+// The headline currency alone: another one's amounts would stretch the axis
+// and flatten the line. The first that has operations when it has none.
+const chartSeries = computed<SynthesisChartSeries[]>(() => {
+  const { series } = dashboard.value!.synthesisChart;
+  const shown = series.find((s) => s.currency === heroCurrency.value) ?? series[0];
+  if (!shown) return [];
+  return [
+    {
+      label: shown.currency,
+      color: colorFor(shown.currency),
+      points: toDisplayPoints(shown.points, shown.currency),
+    },
+  ];
+});
 
 // Every active account, in the API's order (busiest bank first).
 const accountCards = computed(() =>
@@ -195,10 +200,8 @@ const accountCards = computed(() =>
             v-if="!dashboard.synthesisChart.hidden"
             v-model:range="chartRange"
             :failed="chartFailed"
-            :title="$t('dashboard.synthesisChart')"
             :label="synthesisChartAriaLabel"
-            :series="toSynthesisSeries(dashboard.synthesisChart)"
-            :axis-bounds="toDisplayBounds(dashboard.synthesisChart.axisBounds)"
+            :series="chartSeries"
             :format-value="formatChartValue"
             range-testid="synthesis-chart-range"
             data-testid="synthesis-chart"

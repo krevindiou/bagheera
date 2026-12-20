@@ -38,14 +38,18 @@ export default {
   chart: {
     seriesSummary:
       '{label} : {start} ({startPeriod}) à {end} ({endPeriod}), au plus bas {low}, au plus haut {high}',
-    showData: 'Voir les données',
     period: 'Période',
   },
   chartRange: {
     label: 'Période',
     months12: '12 mois',
     months24: '24 mois',
-    all: 'Depuis le début',
+    all: 'Tout',
+    title: {
+      months12: 'Évolution sur 12 mois',
+      months24: 'Évolution sur 24 mois',
+      all: 'Évolution depuis le début',
+    },
   },
   auth: {
     public: {

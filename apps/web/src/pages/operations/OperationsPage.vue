@@ -26,13 +26,7 @@ import { useCurrencyColors } from '../../composables/useCurrencyColors';
 import { useOperationSearch } from '../../composables/useOperationSearch';
 import { useSelection } from '../../composables/useSelection';
 import { accountLabel } from '../../domain/accounts';
-import {
-  formatDate,
-  formatMoney,
-  today,
-  toDisplayBounds,
-  toDisplayPoints,
-} from '../../domain/money';
+import { formatDate, formatMoney, today, toDisplayPoints } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import { categoryLabel, PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Operation } from '../../domain/referenceData';
@@ -131,7 +125,6 @@ const chartSeries = computed<SynthesisChartSeries[]>(() => {
     },
   ];
 });
-const chartAxisBounds = computed(() => toDisplayBounds(chartQuery.data.value?.axisBounds));
 
 // No heading repeats the account name near the chart, so it names itself.
 // The accounts list carries the balances; they are missing until it loads.
@@ -279,10 +272,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         v-if="chartSeries.length > 0"
         v-model:range="chartRange"
         :series="chartSeries"
-        :axis-bounds="chartAxisBounds"
         :label="chartAriaLabel"
         :chart-height="240"
-        hide-legend
         range-testid="account-chart-range"
       />
     </div>
