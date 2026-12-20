@@ -569,7 +569,8 @@ export default {
     dateFrom: 'From date',
     dateTo: 'To date',
     accounts: 'Accounts',
-    accountsHint: 'Leave empty to include every account.',
+    accountsHint:
+      'Leave empty to include every account. Transfers between included accounts do not count.',
     categoriesHint: 'Leave empty to include every category.',
     tagsHint:
       'Only operations with one of the ticked tags count. Leave empty to include every operation.',
@@ -594,9 +595,9 @@ export default {
     },
     significantResultsNumber: 'Number of results shown',
     significantResultsNumberHint:
-      'The rest is combined into "Other expenses" and "Other income" buckets, along with any uncategorized operations.',
-    otherExpenses: 'Other expenses',
-    otherIncome: 'Other income',
+      'The rest is combined into "Remaining expenses" and "Remaining income", along with any uncategorized operations.',
+    otherExpenses: 'Remaining expenses',
+    otherIncome: 'Remaining income',
     viewChart: 'View chart',
     hideChart: 'Hide chart',
     saved: 'Report saved',

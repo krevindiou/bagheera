@@ -55,7 +55,7 @@ describe('toDistributionFacets', () => {
     expect(facet.bars.map((b) => b.value)).toEqual([-1000, 500, -5]);
   });
 
-  it('labels a null debit bucket "Other expenses" with a muted, palette-independent color', () => {
+  it('labels a null debit bucket "Remaining expenses" with a muted, palette-independent color', () => {
     const distribution: ReportDistribution = {
       hidden: false,
       dataGrouping: 'category',
@@ -187,7 +187,7 @@ describe('toDistributionFacets', () => {
     ).toEqual([]);
   });
 
-  it('labels the null credit and debit buckets apart, "Other income" and "Other expenses"', () => {
+  it('labels the null credit and debit buckets apart, "Remaining income" and "Remaining expenses"', () => {
     const distribution: ReportDistribution = {
       hidden: false,
       dataGrouping: 'category',
