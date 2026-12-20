@@ -585,7 +585,8 @@ export default {
     dateFrom: 'Date de début',
     dateTo: 'Date de fin',
     accounts: 'Comptes',
-    accountsHint: 'Laissez vide pour inclure tous les comptes.',
+    accountsHint:
+      'Laissez vide pour inclure tous les comptes. Les virements entre comptes inclus ne comptent pas.',
     categoriesHint: 'Laissez vide pour inclure toutes les catégories.',
     tagsHint:
       'Seules les opérations portant l’un des tags cochés comptent. Laissez vide pour inclure toutes les opérations.',
@@ -611,9 +612,9 @@ export default {
     },
     significantResultsNumber: 'Nombre de résultats affichés',
     significantResultsNumberHint:
-      'Le reste est regroupé dans les groupes « Autres dépenses » et « Autres revenus », avec les opérations non catégorisées.',
-    otherExpenses: 'Autres dépenses',
-    otherIncome: 'Autres revenus',
+      'Le reste est regroupé dans « Reste des dépenses » et « Reste des revenus », avec les opérations non catégorisées.',
+    otherExpenses: 'Reste des dépenses',
+    otherIncome: 'Reste des revenus',
     viewChart: 'Voir le graphique',
     hideChart: 'Masquer le graphique',
     saved: 'Rapport enregistré',

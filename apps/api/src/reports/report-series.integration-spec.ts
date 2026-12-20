@@ -176,6 +176,44 @@ describe('GET /reports/:id/series', () => {
     expect(body.series[0].debit).toEqual([{ period: '2026-01-01', value: toMinorUnits(1200) }]);
   });
 
+  it("leaves out transfers between the report's accounts, but counts one leaving them", async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const checking = await createAccount(mutate, bankId);
+    const savings = await createAccount(mutate, bankId);
+    await createOperation(mutate, checking, 'debit', 30, '2026-01-15');
+    const transfer = await mutate('post', '/operations', {
+      accountId: checking,
+      type: 'debit',
+      thirdParty: 'Savings',
+      amount: 500,
+      paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+      transferAccountId: savings,
+      valueDate: '2026-01-20',
+    });
+    expect(transfer.status).toBe(200);
+
+    const seriesOf = async (accountIds: string[]) => {
+      const created = await mutate('post', '/reports', {
+        type: 'sum',
+        title: 'Transfers',
+        periodGrouping: 'month',
+        accountIds,
+      });
+      const { id } = (created.body as { report: { id: string } }).report;
+      const res = await agent.get(`/reports/${id}/series`).expect(200);
+      return (res.body as { series: { debit: { value: number }[]; credit: { value: number }[] }[] })
+        .series[0];
+    };
+
+    const both = await seriesOf([checking, savings]);
+    expect(both.debit).toEqual([{ period: '2026-01-01', value: toMinorUnits(30) }]);
+    expect(both.credit).toEqual([{ period: '2026-01-01', value: 0 }]);
+
+    const checkingOnly = await seriesOf([checking]);
+    expect(checkingOnly.debit).toEqual([{ period: '2026-01-01', value: toMinorUnits(530) }]);
+  });
+
   it("groups everything into a single bucket for 'all'", async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankId = await createBank(mutate);

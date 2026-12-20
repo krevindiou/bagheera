@@ -745,7 +745,7 @@ describe('DashboardPage', () => {
         kind: 'snapshot',
         bars: [
           { label: 'Food', value: -100 },
-          { label: 'Other expenses', value: -10 },
+          { label: 'Remaining expenses', value: -10 },
         ],
       },
     ]);

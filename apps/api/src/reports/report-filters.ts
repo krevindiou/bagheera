@@ -1,4 +1,4 @@
-import { eq, gte, lte, SQL, inArray } from 'drizzle-orm';
+import { eq, gte, isNull, lte, notInArray, or, SQL, inArray } from 'drizzle-orm';
 import { ilikeContains } from '../common/like-pattern.js';
 import { operation, report } from '../db/schema/index.js';
 import { hasAnyTag } from '../operations/tag-filter.js';
@@ -14,7 +14,12 @@ export function reportOperationConditions(
   // Empty = no category filter.
   categoryIds: string[] = [],
 ): SQL[] {
-  const conditions: SQL[] = [inArray(operation.accountId, accountIds)];
+  const conditions: SQL[] = [
+    inArray(operation.accountId, accountIds),
+    // A transfer between two of the report's accounts moves money without
+    // spending or earning it; one to an account outside them still counts.
+    or(isNull(operation.transferAccountId), notInArray(operation.transferAccountId, accountIds))!,
+  ];
   if (rpt.valueDateStart) {
     conditions.push(gte(operation.valueDate, rpt.valueDateStart));
   }
