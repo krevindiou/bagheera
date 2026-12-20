@@ -294,7 +294,8 @@ const accountCards = computed(() =>
 }
 .hero-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  /* A fixed-width balance card; the chart takes the rest. */
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: var(--space-5);
   /* Both blocks share the row's height, whichever is taller. */
   align-items: stretch;

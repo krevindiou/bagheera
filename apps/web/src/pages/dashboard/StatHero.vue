@@ -6,7 +6,8 @@ import type { MonthFlow, TotalBalance } from './dashboard.types';
 
 // The home page's balance card: the total in the main currency and its change
 // over the chart's range (null when unknown), then each other currency's
-// total as a block of its own, then this month's income and expenses so far.
+// total as a block of its own, then this month's income and expenses so far,
+// the blocks after the total pinned to the card's foot.
 // Totals in different currencies are never added up.
 const props = defineProps<{
   totals: TotalBalance[];
@@ -86,12 +87,16 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
   font-size: 13px;
   color: var(--text-muted);
 }
+.hero-main {
+  /* Pushes the blocks below to the bottom when the card is stretched to the chart's height. */
+  margin-bottom: auto;
+}
 .hero-value {
-  /* 40px from a tablet up; smaller on a phone, so an amount keeps one line. */
-  font-size: clamp(28px, 9vw, 40px);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  /* 44px from a tablet up; smaller on a phone, so an amount keeps one line. */
+  font-size: clamp(28px, 9vw, 44px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -133,8 +138,6 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
 /* A label and its amount on one line. */
 .hero-month {
   gap: var(--space-2);
-  /* Pinned to the bottom when the card is stretched to the chart's height. */
-  margin-top: auto;
 }
 .hero-row {
   display: flex;
