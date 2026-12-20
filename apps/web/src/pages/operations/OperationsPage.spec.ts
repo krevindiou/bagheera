@@ -1120,6 +1120,27 @@ describe('OperationsPage', () => {
     expect(wrapper.findAll('[data-testid="account-chart-range"] button')).toHaveLength(3);
   });
 
+  it('keeps the chart and its pills up while another range loads', async () => {
+    const chart = {
+      currency: 'USD',
+      axisBounds: { min: 0, max: m(1000) },
+      points: [{ period: '2026-01', value: m(500) }],
+    };
+    mockGet({ chart });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    const get = apiClient.GET.getMockImplementation()!;
+    apiClient.GET.mockImplementation((path: string, ...rest: unknown[]) =>
+      path === '/accounts/{id}/chart' ? new Promise(() => {}) : get(path, ...rest),
+    );
+    await wrapper.findAll('[data-testid="account-chart-range"] button')[1].trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="account-chart-range"] button')).toHaveLength(3);
+    expect(wrapper.findComponent(SynthesisChart).exists()).toBe(true);
+  });
+
   it('resets to page 1 when navigating to a different account', async () => {
     const ACCOUNT_ID_2 = '00000000-0000-7000-8000-000000000202';
     mockGet({ operations: { items: [operation()], total: 45, page: 1, pageSize: 20 } });
