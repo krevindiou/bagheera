@@ -75,9 +75,9 @@ const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
   font-variant-numeric: tabular-nums;
 }
 .account-tab.is-current {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-color: transparent;
+  color: var(--surface);
+  background: var(--text);
+  border-color: var(--text);
 }
 .account-tab.is-current .account-tab-balance {
   color: inherit;

@@ -27,9 +27,6 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 // (useChartPalette), per chart, so a theme switch redraws them.
 ChartJS.defaults.font.family = "'Host Grotesk Variable', system-ui, sans-serif";
 
-// Past this many periods the point markers touch and merge into a thick band.
-const MAX_POINTS_WITH_MARKERS = 24;
-
 export interface SynthesisChartPoint {
   // Period start as an ISO date string ('YYYY-MM-DD') or any parseable
   // 'YYYY-MM...' string — only the year/month are used for the label.
@@ -59,7 +56,7 @@ const props = defineProps<{
   label: string;
   // Bucket size of the points' periods; monthly unless a report says otherwise.
   periodGrouping?: PeriodGrouping;
-  // For a single balance the page already names: no legend, point markers or
+  // For a single balance the page already names: no legend or
   // vertical lines, and a short-labelled axis fitted to the values rather
   // than starting at 0 (leave `axisBounds` out, they would stretch it).
   clean?: boolean;
@@ -94,10 +91,8 @@ const drawn = computed(() => {
   return nonZero.length > 0 ? nonZero : props.series;
 });
 
-// A clean chart still marks a lone point: there is no line to show it.
-const showMarkers = computed(() =>
-  props.clean ? labels.value.length === 1 : labels.value.length <= MAX_POINTS_WITH_MARKERS,
-);
+// Points are never drawn on a line, except a lone one: there is no line to show it.
+const showMarkers = computed(() => labels.value.length === 1);
 
 const chartData = computed<ChartData<'line'>>(() => ({
   labels: labels.value,

@@ -46,8 +46,15 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
         }}
       </div>
       <div class="hero-value" data-testid="total-balance">{{ formatTotal(main) }}</div>
-      <div v-if="change !== null" class="hero-change" :class="{ 'is-up': change > 0 }">
-        {{ $t(CHANGE_KEYS[range], { amount: formatSignedMoney(change, main.currency) }) }}
+      <div
+        v-if="change !== null"
+        class="hero-change"
+        :class="{ 'is-up': change > 0, 'is-down': change < 0 }"
+      >
+        <span v-if="change !== 0" class="hero-arrow" aria-hidden="true">{{
+          change > 0 ? '▲' : '▼'
+        }}</span
+        >{{ $t(CHANGE_KEYS[range], { amount: formatSignedMoney(change, main.currency) }) }}
       </div>
     </div>
     <div v-if="others.length > 0" class="hero-group hero-others">
@@ -62,12 +69,16 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
       <div class="hero-row" data-testid="month-income">
         <dt class="hero-label">{{ $t('dashboard.monthIncome', { month: monthName }) }}</dt>
         <dd class="hero-row-value" :class="{ 'is-up': flow.income > 0 }">
-          {{ formatSignedMoney(flow.income, flow.currency) }}
+          <span v-if="flow.income > 0" class="hero-arrow" aria-hidden="true">▲</span
+          >{{ formatSignedMoney(flow.income, flow.currency) }}
         </dd>
       </div>
       <div class="hero-row" data-testid="month-expense">
         <dt class="hero-label">{{ $t('dashboard.monthExpense', { month: monthName }) }}</dt>
-        <dd class="hero-row-value">{{ formatSignedMoney(-flow.expense, flow.currency) }}</dd>
+        <dd class="hero-row-value">
+          <span v-if="flow.expense > 0" class="hero-arrow" aria-hidden="true">▼</span
+          >{{ formatSignedMoney(-flow.expense, flow.currency) }}
+        </dd>
       </div>
     </dl>
   </section>
@@ -107,6 +118,13 @@ const CHANGE_KEYS: Record<SynthesisChartRange, string> = {
 }
 .hero-change.is-up {
   color: var(--success);
+}
+.hero-change.is-down {
+  color: var(--danger);
+}
+.hero-arrow {
+  margin-right: 4px;
+  font-size: 10px;
 }
 .hero-note {
   font-size: 13px;
