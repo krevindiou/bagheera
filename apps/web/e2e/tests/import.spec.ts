@@ -41,6 +41,7 @@ test('import a bank file, then find the same file already recorded', async ({
 
   async function uploadAndPreview() {
     await page.goto(`/en/accounts/${accountId}/operations`);
+    await expect(page.getByTestId('account-balance')).toBeVisible();
     await page.getByTestId('import-statement').click();
     await page.getByTestId('import-file').setInputFiles({
       name: 'bank.ofx',
@@ -95,6 +96,7 @@ test('remember a label correction, see it applied, then delete it without duplic
 
   async function uploadAndPreview(content: Buffer) {
     await page.goto(`/en/accounts/${accountId}/operations`);
+    await expect(page.getByTestId('account-balance')).toBeVisible();
     await page.getByTestId('import-statement').click();
     await page.getByTestId('import-file').setInputFiles({
       name: 'bank.ofx',
@@ -152,6 +154,7 @@ test('suggest the category given to an earlier operation of the same third party
 
   async function uploadAndPreview(row: Row) {
     await page.goto(`/en/accounts/${accountId}/operations`);
+    await expect(page.getByTestId('account-balance')).toBeVisible();
     await page.getByTestId('import-statement').click();
     await page.getByTestId('import-file').setInputFiles({
       name: 'bank.ofx',
@@ -197,6 +200,7 @@ test('record a transfer between two of my accounts from the preview', async ({
   const savingsId = ((await created.json()) as { account: { id: string } }).account.id;
 
   await page.goto(`/en/accounts/${accountId}/operations`);
+  await expect(page.getByTestId('account-balance')).toBeVisible();
   await page.getByTestId('import-statement').click();
   await page.getByTestId('import-file').setInputFiles({
     name: 'bank.ofx',
@@ -222,6 +226,7 @@ test('record a transfer between two of my accounts from the preview', async ({
 
   // The next top-up comes with the same account suggested.
   await page.goto(`/en/accounts/${accountId}/operations`);
+  await expect(page.getByTestId('account-balance')).toBeVisible();
   await page.getByTestId('import-statement').click();
   await page.getByTestId('import-file').setInputFiles({
     name: 'bank.ofx',
@@ -252,6 +257,7 @@ test('import without reconciling, then reconcile the recorded operations from th
 
   async function uploadAndPreview() {
     await page.goto(`/en/accounts/${accountId}/operations`);
+    await expect(page.getByTestId('account-balance')).toBeVisible();
     await page.getByTestId('import-statement').click();
     await page.getByTestId('import-file').setInputFiles({
       name: 'bank.ofx',
@@ -291,6 +297,7 @@ test('import from the top bar into the account on screen, a category chosen for 
   const { page, accountId, currency } = accountWithBank;
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/en/accounts/${accountId}/operations`);
+  await expect(page.getByTestId('account-balance')).toBeVisible();
   await page.getByTestId('import-statement').click();
   await expect(page).toHaveURL(new RegExp(`/en/import/${accountId}$`));
   await expect(page.locator('#import-account')).toHaveValue(accountId);
