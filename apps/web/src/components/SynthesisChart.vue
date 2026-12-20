@@ -59,8 +59,10 @@ const props = defineProps<{
   label: string;
   // Bucket size of the points' periods; monthly unless a report says otherwise.
   periodGrouping?: PeriodGrouping;
-  // For a chart whose single series the page already names.
-  hideLegend?: boolean;
+  // For a single balance the page already names: no legend, point markers or
+  // vertical lines, and a short-labelled axis fitted to the values rather
+  // than starting at 0 (leave `axisBounds` out, they would stretch it).
+  clean?: boolean;
   // Leave out a series flat at zero (a report's expense side with no
   // expense); a balance at zero is still worth drawing, so not by default.
   dropZeroSeries?: boolean;
@@ -92,6 +94,11 @@ const drawn = computed(() => {
   return nonZero.length > 0 ? nonZero : props.series;
 });
 
+// A clean chart still marks a lone point: there is no line to show it.
+const showMarkers = computed(() =>
+  props.clean ? labels.value.length === 1 : labels.value.length <= MAX_POINTS_WITH_MARKERS,
+);
+
 const chartData = computed<ChartData<'line'>>(() => ({
   labels: labels.value,
   datasets: drawn.value.map((series) => ({
@@ -104,12 +111,21 @@ const chartData = computed<ChartData<'line'>>(() => ({
     fill: true,
     tension: 0.2,
     cubicInterpolationMode: 'monotone',
-    pointRadius: labels.value.length > MAX_POINTS_WITH_MARKERS ? 0 : 3,
+    pointRadius: showMarkers.value ? 3 : 0,
     pointHoverRadius: 5,
   })),
 }));
 
 const palette = useChartPalette();
+
+// Clean ticks read "30K"; enough decimals that close ones never look equal.
+const formatTick = computed(() => {
+  const format = new Intl.NumberFormat(
+    locale.value,
+    props.clean ? { notation: 'compact', maximumFractionDigits: 6 } : { maximumFractionDigits: 0 },
+  );
+  return (value: string | number) => format.format(value as number);
+});
 
 const chartOptions = computed<ChartOptions<'line'>>(() => ({
   responsive: true,
@@ -119,7 +135,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
   interaction: { mode: 'nearest', intersect: false },
   scales: {
     x: {
-      grid: { color: palette.value.grid },
+      grid: { display: !props.clean, color: palette.value.grid },
       ticks: {
         color: palette.value.text,
         autoSkip: true,
@@ -129,6 +145,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     y: {
       suggestedMin: props.axisBounds?.min,
       suggestedMax: props.axisBounds?.max,
+      border: { display: !props.clean },
       grid: { color: palette.value.grid },
       ticks: {
         color: palette.value.text,
@@ -136,14 +153,13 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
         // rounded ticks.
         maxTicksLimit: 6,
         precision: 0,
-        callback: (value) =>
-          new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format(value as number),
+        callback: formatTick.value,
       },
     },
   },
   plugins: {
     legend: {
-      display: !props.hideLegend && props.series.length > 1,
+      display: !props.clean && props.series.length > 1,
       labels: { color: palette.value.text },
     },
     tooltip: {

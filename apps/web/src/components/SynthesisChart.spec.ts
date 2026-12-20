@@ -249,6 +249,53 @@ describe('SynthesisChart', () => {
     expect(legend(2)).toMatchObject({ plugins: { legend: { display: true } } });
   });
 
+  describe('clean', () => {
+    const mountClean = (values: number[], clean = true) =>
+      mount(SynthesisChart, {
+        ...withGlobalPlugins(),
+        props: {
+          label: 'Balance chart',
+          clean,
+          series: ['EUR', 'USD'].map((label) => ({
+            label,
+            color: '#000',
+            points: values.map((value, i) => ({ period: `2026-${i + 1}`, value })),
+          })),
+        },
+      }).findComponent(Line);
+
+    it('drops the legend, the point markers and the vertical lines, keeping the fill', () => {
+      const chart = mountClean([29_800, 37_500]);
+      expect(chart.props('data').datasets[0]).toMatchObject({
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        fill: true,
+      });
+      expect(chart.props('options')).toMatchObject({
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false } }, y: { border: { display: false } } },
+      });
+    });
+
+    it('still marks a lone point, which has no line', () => {
+      expect(mountClean([100]).props('data').datasets[0]).toMatchObject({ pointRadius: 3 });
+    });
+
+    it('shortens the axis labels without making close ticks look equal', () => {
+      const tick = (value: number, clean?: boolean) => {
+        const callback = mountClean([1, 2], clean).props('options')?.scales?.y?.ticks?.callback;
+        return (callback as (value: number) => string)(value);
+      };
+      expect([30_000, 35_050, 1_234_200, -500].map((v) => tick(v))).toEqual([
+        '30K',
+        '35.05K',
+        '1.2342M',
+        '-500',
+      ]);
+      expect(tick(30_000, false)).toBe('30,000');
+    });
+  });
+
   it('takes its labels from the first non-empty series', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),

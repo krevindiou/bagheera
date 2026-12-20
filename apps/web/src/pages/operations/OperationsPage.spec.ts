@@ -260,7 +260,7 @@ describe('OperationsPage', () => {
     expect(wrapper.get('.back-link').attributes('href')).toBe('/accounts');
   });
 
-  it('puts the balances and the chart side by side, without a legend for the single series', async () => {
+  it('puts the balances and the chart side by side', async () => {
     mockGet({
       chart: {
         currency: 'USD',
@@ -271,7 +271,6 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
     expect(wrapper.find('.account-overview').classes()).toContain('account-overview-split');
-    expect(wrapper.findComponent(SynthesisChart).props('hideLegend')).toBe(true);
   });
 
   it('lets the balances take the whole row when there is no chart', async () => {
@@ -1095,7 +1094,6 @@ describe('OperationsPage', () => {
     expect(chart.props('series')).toEqual([
       { label: 'USD', color: ACCENT_COLOR, points: [{ period: '2026-01', value: 500 }] },
     ]);
-    expect(chart.props('axisBounds')).toEqual({ min: 0, max: 1000 });
     // Named for assistive tech with the account it belongs to.
     expect(chart.props('label')).toBe('Balance, Checking');
   });
@@ -1138,11 +1136,11 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    const select = wrapper.find('[data-testid="account-chart-range"]');
-    expect((select.element as HTMLSelectElement).value).toBe('12');
+    const pills = wrapper.findAll('[data-testid="account-chart-range"] button');
+    expect(pills.map((p) => p.attributes('aria-pressed'))).toEqual(['true', 'false', 'false']);
 
     apiClient.GET.mockClear();
-    await select.setValue('all');
+    await pills[2].trigger('click');
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith(

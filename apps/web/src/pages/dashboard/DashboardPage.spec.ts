@@ -1,6 +1,6 @@
 import { toMinorUnits as m } from '@bagheera/money';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 
@@ -11,6 +11,10 @@ import { readChartPalette } from '../../components/chartColors';
 
 const [ACCENT_COLOR, SECOND_COLOR] = readChartPalette().series;
 import SynthesisChart from '../../components/SynthesisChart.vue';
+import {
+  SYNTHESIS_CHART_RANGES,
+  type SynthesisChartRange,
+} from '../../components/synthesisChartRange';
 import AccountSparkline from '../../components/AccountSparkline.vue';
 import RankedChart from '../../components/RankedChart.vue';
 import { useSessionStore } from '../../stores/session.store';
@@ -60,6 +64,11 @@ async function mountWithDashboard(
   const wrapper = mount(DashboardPage, withGlobalPlugins());
   await flushPromises();
   return wrapper;
+}
+
+async function pickRange(wrapper: VueWrapper, range: SynthesisChartRange) {
+  const pills = wrapper.findAll('[data-testid="synthesis-chart-range"] button');
+  await pills[SYNTHESIS_CHART_RANGES.indexOf(range)].trigger('click');
 }
 
 describe('DashboardPage', () => {
@@ -266,7 +275,7 @@ describe('DashboardPage', () => {
     expect(wrapper.findComponent(StatHero).exists()).toBe(false);
   });
 
-  it('shows the synthesis chart with one series per currency, using its axis bounds', async () => {
+  it('draws the only currency there is, its axis left to fit the values', async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         synthesisChart: {
@@ -281,7 +290,32 @@ describe('DashboardPage', () => {
     expect(chart.props('series')).toEqual([
       { label: 'USD', color: SECOND_COLOR, points: [{ period: '2026-01', value: 100 }] },
     ]);
-    expect(chart.props('axisBounds')).toEqual({ min: 0, max: 1000 });
+    expect(chart.props('axisBounds')).toBeUndefined();
+  });
+
+  it("draws the headline currency's line alone, leaving the others out", async () => {
+    const total = (currency: string, amount: number) => ({
+      currency,
+      amount: m(amount),
+      reconciledAmount: 0,
+      includesClosedAccounts: false,
+    });
+    const wrapper = await mountWithDashboard(
+      baseDashboard({
+        totalBalances: [total('USD', 4000), total('EUR', 300)],
+        synthesisChart: {
+          hidden: false,
+          axisBounds: null,
+          series: [
+            { currency: 'USD', points: [{ period: '2026-01', value: m(4000) }] },
+            { currency: 'EUR', points: [{ period: '2026-01', value: m(300) }] },
+          ],
+        },
+      }),
+    );
+    expect(wrapper.getComponent(StatHero).props('mainCurrency')).toBe('EUR');
+    const chart = wrapper.getComponent(SynthesisChart);
+    expect(chart.props('series').map((s) => s.label)).toEqual(['EUR']);
   });
 
   it('draws the synthesis chart and the tile sparklines in the accent when the member holds a single currency', async () => {
@@ -340,7 +374,7 @@ describe('DashboardPage', () => {
       'Balance trend, 12 months. USD: $100.00 (Jan 2026) to $100.00 (Jan 2026), low $100.00, high $100.00',
     );
 
-    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
+    await pickRange(wrapper, '24');
     await flushPromises();
 
     expect(wrapper.findComponent(SynthesisChart).props('label')).toMatch(
@@ -358,11 +392,12 @@ describe('DashboardPage', () => {
         },
       }),
     );
-    const select = wrapper.find('[data-testid="synthesis-chart-range"]');
-    expect((select.element as HTMLSelectElement).value).toBe('12');
+    expect(wrapper.get('[data-testid="synthesis-chart-range"] [aria-pressed="true"]').text()).toBe(
+      '12 months',
+    );
 
     apiClient.GET.mockClear();
-    await select.setValue('24');
+    await pickRange(wrapper, '24');
     await flushPromises();
 
     expect(apiClient.GET).toHaveBeenCalledWith(
@@ -413,7 +448,7 @@ describe('DashboardPage', () => {
     expect(wrapper.getComponent(StatHero).props('change')).toBe(m(100));
 
     apiClient.GET.mockImplementation(() => new Promise(() => {}));
-    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
+    await pickRange(wrapper, '24');
     await flushPromises();
 
     const hero = wrapper.getComponent(StatHero);
@@ -423,14 +458,14 @@ describe('DashboardPage', () => {
 
   it('counts the whole balance as the change since the start', async () => {
     const wrapper = await mountStubbedChart(heroDashboard());
-    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('all');
+    await pickRange(wrapper, 'all');
     await flushPromises();
     // The first point already holds the first month's movements: since the
     // start, the balance grew from nothing.
     expect(wrapper.getComponent(StatHero).props('change')).toBe(m(1100));
   });
 
-  it('keeps the dashboard and the range select, with the error on the chart only, when a range change fails', async () => {
+  it('keeps the dashboard and the range pills, with the error on the chart only, when a range change fails', async () => {
     const loaded = baseDashboard({
       totalBalances: [
         {
@@ -475,7 +510,7 @@ describe('DashboardPage', () => {
         response: new Response(),
       };
     });
-    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('24');
+    await pickRange(wrapper, '24');
     await flushPromises();
 
     expect(wrapper.find('[data-testid="dashboard-error"]').exists()).toBe(false);
@@ -485,8 +520,8 @@ describe('DashboardPage', () => {
     );
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(false);
 
-    // The way back: the select is still there, and 12 months shows the chart again.
-    await wrapper.find('[data-testid="synthesis-chart-range"]').setValue('12');
+    // The way back: the pills are still there, and 12 months shows the chart again.
+    await pickRange(wrapper, '12');
     await flushPromises();
     expect(wrapper.find('[data-testid="synthesis-chart-error"]').exists()).toBe(false);
     expect(wrapper.findComponent(SynthesisChart).exists()).toBe(true);
@@ -540,7 +575,7 @@ describe('DashboardPage', () => {
     expect(section.find('[data-testid="add-account"]').exists()).toBe(true);
   });
 
-  it("colors each tile's sparkline by currency, matching the synthesis chart's own per-currency colors", async () => {
+  it("colors each tile's sparkline by currency, matching the synthesis chart's", async () => {
     const wrapper = await mountWithDashboard(
       baseDashboard({
         synthesisChart: {
@@ -578,15 +613,11 @@ describe('DashboardPage', () => {
       }),
     );
     const tiles = wrapper.findAll('[data-testid="overview-account"]');
-    // Same per-currency colors as the synthesis chart.
-    const synthesisChart = wrapper.findComponent(SynthesisChart);
-    const colorsByCurrency = new Map(synthesisChart.props('series').map((s) => [s.label, s.color]));
-    expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(
-      colorsByCurrency.get('EUR'),
-    );
-    expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(
-      colorsByCurrency.get('USD'),
-    );
+    // The chart draws EUR, the main currency, in the same color.
+    expect(wrapper.findComponent(SynthesisChart).props('series')[0]).toMatchObject({
+      label: 'EUR',
+      color: ACCENT_COLOR,
+    });
     // Pinned values so a change to the palette doesn't silently pass.
     expect(tiles[0].findComponent(AccountSparkline).props('color')).toBe(ACCENT_COLOR);
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(SECOND_COLOR);

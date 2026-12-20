@@ -39,7 +39,6 @@ export default {
   chart: {
     seriesSummary:
       '{label}: {start} ({startPeriod}) to {end} ({endPeriod}), low {low}, high {high}',
-    showData: 'Show data',
     period: 'Period',
   },
   chartRange: {
@@ -47,6 +46,11 @@ export default {
     months12: '12 months',
     months24: '24 months',
     all: 'All time',
+    title: {
+      months12: 'Trend over 12 months',
+      months24: 'Trend over 24 months',
+      all: 'Trend since the start',
+    },
   },
   auth: {
     public: {

@@ -11,7 +11,6 @@ const series: SynthesisChartSeries[] = [
 
 function mountPanel(
   props: {
-    title?: string;
     label?: string;
     range?: SynthesisChartRange;
     failed?: boolean;
@@ -23,7 +22,6 @@ function mountPanel(
     ...withGlobalPlugins(),
     props: {
       series,
-      axisBounds: { min: 0, max: 10 },
       rangeTestid: 'range',
       range: '12',
       label: 'Balance chart',
@@ -34,47 +32,48 @@ function mountPanel(
 }
 
 describe('SynthesisChartPanel', () => {
-  it('draws the chart with its series and axis bounds', () => {
+  it('draws a clean chart with its series, its axis left to fit them', () => {
     const chart = mountPanel().getComponent(SynthesisChart);
 
     expect(chart.props('series')).toEqual(series);
-    expect(chart.props('axisBounds')).toEqual({ min: 0, max: 10 });
+    expect(chart.props('clean')).toBe(true);
+    expect(chart.props('axisBounds')).toBeUndefined();
   });
 
-  it('shows the title when given, and none otherwise', () => {
-    expect(mountPanel({ title: 'Synthesis' }).get('h2').text()).toBe('Synthesis');
-    expect(mountPanel().find('h2').exists()).toBe(false);
+  it.each([
+    ['12', 'Trend over 12 months'],
+    ['24', 'Trend over 24 months'],
+    ['all', 'Trend since the start'],
+  ] as const)('is titled after the %s range', (range, title) => {
+    expect(mountPanel({ range }).get('h2').text()).toBe(title);
   });
 
   it('passes its aria-label through to the chart, independently of the visible title', () => {
-    const chart = mountPanel({
-      title: 'Synthesis',
-      label: 'Synthesis, 12 months',
-    }).getComponent(SynthesisChart);
+    const chart = mountPanel({ label: 'Synthesis, 12 months' }).getComponent(SynthesisChart);
     expect(chart.props('label')).toBe('Synthesis, 12 months');
   });
 
-  it('offers every range under the given test id, with the current one selected', () => {
-    const select = mountPanel({ range: '24' }).get('[data-testid="range"]');
+  it('offers every range as a pill under the given test id, with the current one pressed', () => {
+    const pills = mountPanel({ range: '24' }).get('[data-testid="range"]');
 
-    expect(select.attributes('aria-label')).toBe('Range');
-    expect(select.findAll('option').map((o) => o.text())).toEqual([
-      '12 months',
-      '24 months',
-      'All time',
+    expect(pills.attributes('role')).toBe('group');
+    expect(pills.attributes('aria-label')).toBe('Range');
+    expect(pills.findAll('button').map((b) => [b.text(), b.attributes('aria-pressed')])).toEqual([
+      ['12 months', 'false'],
+      ['24 months', 'true'],
+      ['All time', 'false'],
     ]);
-    expect((select.element as HTMLSelectElement).value).toBe('24');
   });
 
   it('emits update:range when another range is picked', async () => {
     const wrapper = mountPanel();
 
-    await wrapper.get('[data-testid="range"]').setValue('all');
+    await wrapper.findAll('[data-testid="range"] button')[2].trigger('click');
 
     expect(wrapper.emitted('update:range')).toEqual([['all']]);
   });
 
-  it('swaps the chart for a load error when failed, keeping the range select', () => {
+  it('swaps the chart for a load error when failed, keeping the range pills', () => {
     const wrapper = mountPanel({ failed: true });
 
     expect(wrapper.find('[data-testid="synthesis-chart-error"]').text()).toContain(
@@ -103,9 +102,9 @@ describe('SynthesisChartPanel', () => {
     },
   ];
 
-  it('offers the data as a table', () => {
+  it('lists the data in a table for screen readers only', () => {
     const wrapper = mountPanel({ series: threeMonths, formatValue: (v) => `${v} €` });
-    expect(wrapper.get('details summary').text()).toBe('Show data');
+    expect(wrapper.get('.visually-hidden table').attributes('aria-label')).toBe('Balance chart');
     expect(wrapper.findAll('table thead th').map((th) => th.text())).toEqual(['Period', 'EUR']);
     const rows = wrapper.findAll('table tbody tr');
     expect(rows).toHaveLength(3);
@@ -128,7 +127,7 @@ describe('SynthesisChartPanel', () => {
       formatValue: (v) => `${v} €`,
     });
     expect(wrapper.getComponent(SynthesisChart).props('label')).toBe('Balance chart');
-    expect(wrapper.find('details').exists()).toBe(false);
+    expect(wrapper.find('table').exists()).toBe(false);
   });
 
   it('leaves a cell empty where a series has no point for that period', () => {
@@ -145,6 +144,6 @@ describe('SynthesisChartPanel', () => {
   });
 
   it('offers no table without a value format', () => {
-    expect(mountPanel().find('details').exists()).toBe(false);
+    expect(mountPanel().find('table').exists()).toBe(false);
   });
 });

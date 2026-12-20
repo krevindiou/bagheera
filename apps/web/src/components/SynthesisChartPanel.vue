@@ -8,28 +8,26 @@ import { formatPeriodLabel } from './periodLabel';
 import SynthesisChart, { type SynthesisChartSeries } from './SynthesisChart.vue';
 import {
   SYNTHESIS_CHART_RANGE_LABEL_KEYS,
+  SYNTHESIS_CHART_RANGE_TITLE_KEYS,
   SYNTHESIS_CHART_RANGES,
   type SynthesisChartRange,
 } from './synthesisChartRange';
 
-// A panel around SynthesisChart with the window selector (12 months / 24
-// months / all time) in its header, optionally under a title. `range` is
-// what the page sends to the API; `rangeTestid` names the select for the
-// page's own tests. Attributes (a `data-testid`) land on the root.
-// `label` is the chart's aria-label, independent of the visible `title`.
-// `failed` swaps the chart for a load error but keeps the range select, so
-// the member can pick a range that works. `hideLegend` and `chartHeight` go
-// to the chart. With `formatValue` (a value of the series named `label`, as
-// text), the chart's name also summarises its data and a "Show data" table
-// lists it. The panel has no outer margin of its own: the page spaces it.
+// A panel around a clean SynthesisChart, titled after the window it covers,
+// with that window's pills (12 months / 24 months / all time) in its header.
+// `range` is what the page sends to the API; `rangeTestid` names the pills'
+// group for the page's own tests. Attributes (a `data-testid`) land on the
+// root. `label` is the chart's aria-label, independent of the visible title.
+// `failed` swaps the chart for a load error but keeps the pills, so the
+// member can pick a range that works. `chartHeight` goes to the chart. With
+// `formatValue` (a value of the series named `label`, as text), the chart's
+// name also summarises its data and a table lists it for screen readers.
+// The panel has no outer margin of its own: the page spaces it.
 const props = defineProps<{
   series: SynthesisChartSeries[];
-  axisBounds: { min: number; max: number } | null;
   rangeTestid: string;
-  title?: string;
   label: string;
   failed?: boolean;
-  hideLegend?: boolean;
   chartHeight?: number;
   formatValue?: (value: number, label: string) => string;
 }>();
@@ -57,51 +55,46 @@ const tableRows = computed(() => {
 
 <template>
   <section class="panel panel-lg p-4 synthesis-panel">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 v-if="title" class="h6 mb-0">{{ title }}</h2>
-      <select
-        v-model="range"
-        class="form-select form-select-sm w-auto ms-auto"
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h6 mb-0">{{ $t(SYNTHESIS_CHART_RANGE_TITLE_KEYS[range]) }}</h2>
+      <div
+        class="d-flex flex-wrap gap-2"
+        role="group"
         :aria-label="$t('chartRange.label')"
         :data-testid="rangeTestid"
       >
-        <option v-for="option in SYNTHESIS_CHART_RANGES" :key="option" :value="option">
+        <button
+          v-for="option in SYNTHESIS_CHART_RANGES"
+          :key="option"
+          type="button"
+          class="range-pill"
+          :aria-pressed="range === option"
+          @click="range = option"
+        >
           {{ $t(SYNTHESIS_CHART_RANGE_LABEL_KEYS[option]) }}
-        </option>
-      </select>
+        </button>
+      </div>
     </div>
     <LoadError v-if="failed" data-testid="synthesis-chart-error" />
-    <SynthesisChart
-      v-else
-      :series="series"
-      :axis-bounds="axisBounds"
-      :label="chartLabel"
-      :hide-legend="hideLegend"
-      :height="chartHeight"
-    />
-    <details v-if="formatValue && !failed && tableRows.length > 0" class="chart-data">
-      <summary>{{ $t('chart.showData') }}</summary>
-      <div class="table-responsive">
-        <table class="table table-sm mb-0">
-          <thead>
-            <tr>
-              <th scope="col">{{ $t('chart.period') }}</th>
-              <th v-for="s in series" :key="s.label" scope="col" class="text-end">
-                {{ s.label }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in tableRows" :key="row.period">
-              <th scope="row">{{ row.period }}</th>
-              <td v-for="(value, i) in row.values" :key="series[i].label" class="text-end">
-                {{ value === undefined ? '' : formatValue(value, series[i].label) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <SynthesisChart v-else :series="series" :label="chartLabel" :height="chartHeight" clean />
+    <div v-if="formatValue && !failed && tableRows.length > 0" class="visually-hidden">
+      <table :aria-label="label">
+        <thead>
+          <tr>
+            <th scope="col">{{ $t('chart.period') }}</th>
+            <th v-for="s in series" :key="s.label" scope="col">{{ s.label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in tableRows" :key="row.period">
+            <th scope="row">{{ row.period }}</th>
+            <td v-for="(value, i) in row.values" :key="series[i].label">
+              {{ value === undefined ? '' : formatValue(value, series[i].label) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </template>
 
@@ -118,16 +111,22 @@ const tableRows = computed(() => {
   height: auto;
   min-height: 300px;
 }
-.chart-data {
-  margin-top: var(--space-3);
-  font-size: 13px;
+.range-pill {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
 }
-.chart-data summary {
-  cursor: pointer;
-  color: var(--text-muted);
-  width: max-content;
+.range-pill:hover {
+  border-color: var(--border-strong);
 }
-.chart-data table {
-  margin-top: var(--space-2);
+.range-pill[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
 }
 </style>
