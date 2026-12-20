@@ -3,6 +3,7 @@
 // from assistive technology; fixed sample amounts in the page's locale.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useChartPalette } from '../components/chartColors';
 import { formatBalance } from '../domain/money';
 
 const { t } = useI18n();
@@ -13,8 +14,12 @@ const rows = computed(() => [
   { name: t('auth.public.preview.card'), balance: -312_4500 },
 ]);
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.balance, 0));
-// Twelve months of a total, as bar heights in percent.
-const bars = [52, 58, 55, 63, 61, 68, 66, 72, 70, 78, 83, 88];
+const palette = useChartPalette();
+const lineColor = computed(() => palette.value.series[0]);
+// Twelve months of a total, as heights in percent, drawn as the app's balance
+// line: a thin line over a fill fading out downwards.
+const heights = [52, 58, 55, 63, 61, 68, 66, 72, 70, 78, 83, 88];
+const line = heights.map((h, i) => `${(i / (heights.length - 1)) * 100},${100 - h}`).join(' ');
 </script>
 
 <template>
@@ -26,9 +31,23 @@ const bars = [52, 58, 55, 63, 61, 68, 66, 72, 70, 78, 83, 88];
         {{ formatBalance(total, 'EUR') }}
       </span>
     </div>
-    <div class="public-preview-bars">
-      <span v-for="(height, index) in bars" :key="index" :style="{ height: `${height}%` }" />
-    </div>
+    <svg class="public-preview-chart" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="public-preview-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" :stop-color="lineColor" stop-opacity="0.28" />
+          <stop offset="1" :stop-color="lineColor" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon :points="`0,100 ${line} 100,100`" fill="url(#public-preview-fill)" />
+      <polyline
+        :points="line"
+        fill="none"
+        :stroke="lineColor"
+        stroke-width="1.5"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
     <ul class="public-preview-rows">
       <li v-for="row in rows" :key="row.name" class="public-preview-row">
         <span>{{ row.name }}</span>
@@ -65,18 +84,12 @@ const bars = [52, 58, 55, 63, 61, 68, 66, 72, 70, 78, 83, 88];
   font-size: 13px;
   font-weight: 500;
 }
-.public-preview-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
+.public-preview-chart {
+  display: block;
+  width: 100%;
   height: 72px;
   margin: var(--space-3) 0;
-}
-.public-preview-bars span {
-  flex: 1;
-  border-radius: 4px 4px 0 0;
-  background: var(--accent);
-  opacity: 0.85;
+  overflow: visible;
 }
 .public-preview-rows {
   list-style: none;

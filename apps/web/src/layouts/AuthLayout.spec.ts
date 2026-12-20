@@ -42,6 +42,7 @@ describe('AuthLayout', () => {
     const preview = mountLayout().get('.public-preview');
     expect(preview.attributes('aria-hidden')).toBe('true');
     expect(preview.findAll('.public-preview-row')).toHaveLength(3);
+    expect(preview.findAll('polyline')).toHaveLength(1);
     expect(preview.text()).toContain('−');
   });
 

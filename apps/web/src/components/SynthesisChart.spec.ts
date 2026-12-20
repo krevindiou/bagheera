@@ -131,34 +131,30 @@ describe('SynthesisChart', () => {
     });
   });
 
-  it('draws point markers for a short (12-month) window', () => {
-    const points = Array.from({ length: 12 }, (_, i) => ({ period: `2026-${i + 1}`, value: i }));
-    const wrapper = mount(SynthesisChart, {
-      ...withGlobalPlugins(),
-      props: { label: 'Balance chart', series: [{ label: 'Balance', color: '#000', points }] },
-    });
-    const chart = wrapper.findComponent(Line);
-    expect(chart.props('data').datasets[0]).toMatchObject({ pointRadius: 3 });
+  it('draws no point markers on a line, keeping the hovered one', () => {
+    for (const length of [12, 24, 25]) {
+      const points = Array.from({ length }, (_, i) => ({ period: `2024-${i + 1}`, value: i }));
+      const wrapper = mount(SynthesisChart, {
+        ...withGlobalPlugins(),
+        props: { label: 'Balance chart', series: [{ label: 'Balance', color: '#000', points }] },
+      });
+      const chart = wrapper.findComponent(Line);
+      expect(chart.props('data').datasets[0]).toMatchObject({
+        pointRadius: 0,
+        pointHoverRadius: 5,
+      });
+    }
   });
 
-  it('still draws point markers for a longer (24-month) window', () => {
-    const points = Array.from({ length: 24 }, (_, i) => ({ period: `2024-${i + 1}`, value: i }));
+  it('marks a lone point, which has no line', () => {
     const wrapper = mount(SynthesisChart, {
       ...withGlobalPlugins(),
-      props: { label: 'Balance chart', series: [{ label: 'Balance', color: '#000', points }] },
+      props: {
+        label: 'Balance chart',
+        series: [{ label: 'Balance', color: '#000', points: [{ period: '2026-01', value: 1 }] }],
+      },
     });
-    const chart = wrapper.findComponent(Line);
-    expect(chart.props('data').datasets[0]).toMatchObject({ pointRadius: 3, pointHoverRadius: 5 });
-  });
-
-  it('hides point markers beyond 24 points, keeping the hovered one', () => {
-    const points = Array.from({ length: 25 }, (_, i) => ({ period: `2024-${i + 1}`, value: i }));
-    const wrapper = mount(SynthesisChart, {
-      ...withGlobalPlugins(),
-      props: { label: 'Balance chart', series: [{ label: 'Balance', color: '#000', points }] },
-    });
-    const chart = wrapper.findComponent(Line);
-    expect(chart.props('data').datasets[0]).toMatchObject({ pointRadius: 0, pointHoverRadius: 5 });
+    expect(wrapper.findComponent(Line).props('data').datasets[0]).toMatchObject({ pointRadius: 3 });
   });
 
   it('shows the tooltip for the nearest point without needing to hit the dot', () => {
@@ -264,7 +260,7 @@ describe('SynthesisChart', () => {
         },
       }).findComponent(Line);
 
-    it('drops the legend, the point markers and the vertical lines, keeping the fill', () => {
+    it('drops the legend and the vertical lines, keeping the fill', () => {
       const chart = mountClean([29_800, 37_500]);
       expect(chart.props('data').datasets[0]).toMatchObject({
         pointRadius: 0,

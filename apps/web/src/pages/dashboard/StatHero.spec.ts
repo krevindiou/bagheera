@@ -39,13 +39,18 @@ describe('StatHero', () => {
 
   it('shows the change over the range, signed', () => {
     const change = mountHero({ change: m(100) }).get('.hero-change');
-    expect(change.text()).toBe('+€100.00 over 12 months');
+    expect(change.text()).toBe('▲+€100.00 over 12 months');
     expect(change.classes()).toContain('is-up');
-    expect(
-      mountHero({ change: m(-5), range: 'all' })
-        .get('.hero-change')
-        .text(),
-    ).toBe('−€5.00 since the start');
+    const down = mountHero({ change: m(-5), range: 'all' }).get('.hero-change');
+    expect(down.text()).toBe('▼−€5.00 since the start');
+    expect(down.classes()).toContain('is-down');
+  });
+
+  it('draws no triangle for a change of zero', () => {
+    const change = mountHero({ change: 0 }).get('.hero-change');
+    expect(change.find('.hero-arrow').exists()).toBe(false);
+    expect(change.classes()).not.toContain('is-up');
+    expect(change.classes()).not.toContain('is-down');
   });
 
   it('leaves the change out when it is unknown', () => {
@@ -59,10 +64,10 @@ describe('StatHero', () => {
     });
     const income = wrapper.get('[data-testid="month-income"]');
     expect(income.text()).toContain('Income in December');
-    expect(income.text()).toContain('+€2,500.00');
+    expect(income.text()).toContain('▲+€2,500.00');
     expect(income.get('dd').classes()).toContain('is-up');
     expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('Spending in December');
-    expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('−€800.00');
+    expect(wrapper.get('[data-testid="month-expense"]').text()).toContain('▼−€800.00');
     expect(mountHero().find('.hero-month').exists()).toBe(false);
   });
 
@@ -71,6 +76,7 @@ describe('StatHero', () => {
     expect(wrapper.get('[data-testid="month-income"] dd').text()).toBe('€0.00');
     expect(wrapper.get('[data-testid="month-income"] dd').classes()).not.toContain('is-up');
     expect(wrapper.get('[data-testid="month-expense"] dd').text()).toBe('€0.00');
+    expect(wrapper.find('.hero-month .hero-arrow').exists()).toBe(false);
   });
 
   it('names the headline currency only when other currencies are held', () => {

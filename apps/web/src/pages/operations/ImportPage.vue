@@ -562,9 +562,9 @@ const otherAccountName = computed(() => {
   border-color: var(--border-strong);
 }
 .filter-pill.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent-soft);
-  color: var(--accent-strong);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
 }
 .filter-pill-count {
   font-size: 13px;
