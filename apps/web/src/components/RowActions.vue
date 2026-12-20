@@ -22,7 +22,7 @@ function choose(key: string) {
 </script>
 
 <template>
-  <MenuPopover v-model:open="open" class="row-actions" panel-class="row-actions-panel">
+  <MenuPopover v-model:open="open" fixed class="row-actions" panel-class="row-actions-panel">
     <template #trigger="{ open: expanded, toggle }">
       <IconButton
         ref="trigger"

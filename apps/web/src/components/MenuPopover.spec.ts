@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import MenuPopover from './MenuPopover.vue';
 
@@ -6,7 +6,7 @@ import MenuPopover from './MenuPopover.vue';
 // after each test.
 const mounted = new Set<VueWrapper>();
 
-function mountPopover(props: { open?: boolean; panelClass?: string } = {}) {
+function mountPopover(props: { open?: boolean; panelClass?: string; fixed?: boolean } = {}) {
   const wrapper = mount(MenuPopover, {
     attachTo: document.body,
     attrs: { class: 'consumer-root' },
@@ -71,5 +71,30 @@ describe('MenuPopover', () => {
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wrapper.vm.$nextTick();
     expect(wrapper.find('.menu-panel').exists()).toBe(false);
+  });
+
+  it('pins a fixed panel under the trigger and closes it on scroll', async () => {
+    const wrapper = mountPopover({ fixed: true });
+    const trigger = wrapper.get('.trigger');
+    vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue({
+      bottom: 100,
+      right: window.innerWidth - 20,
+    } as DOMRect);
+
+    await trigger.trigger('click');
+    const style = wrapper.get('.menu-panel').attributes('style');
+    expect(style).toContain('position: fixed');
+    expect(style).toContain('top: 104px');
+    expect(style).toContain('right: 20px');
+
+    document.dispatchEvent(new Event('scroll'));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.menu-panel').exists()).toBe(false);
+  });
+
+  it('leaves a default panel to its stylesheet placement', async () => {
+    const wrapper = mountPopover();
+    await wrapper.get('.trigger').trigger('click');
+    expect(wrapper.get('.menu-panel').attributes('style')).toBeUndefined();
   });
 });

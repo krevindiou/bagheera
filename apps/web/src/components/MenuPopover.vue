@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useDismissable } from '../composables/useDismissable';
 
 // A trigger plus a floating panel that closes on Escape, an outside click or
@@ -7,18 +7,33 @@ import { useDismissable } from '../composables/useDismissable';
 // for aria-expanded and `toggle`) and the panel's contents (default slot);
 // `panelClass` adds its placement, since the account menu opens upward and
 // the others downward. Attributes (the consumer's own root class) land on the
-// wrapping element.
-defineProps<{ panelClass?: string }>();
+// wrapping element. `fixed` pins the panel under the trigger in viewport
+// coordinates, so an ancestor with `overflow: hidden` (a table card) can't
+// clip it; it closes on scroll instead of following the trigger.
+const props = defineProps<{ panelClass?: string; fixed?: boolean }>();
 const open = defineModel<boolean>('open', { default: false });
 
 const root = ref<HTMLElement | null>(null);
 useDismissable(open, root);
+
+const panelStyle = ref<Record<string, string>>();
+watch(open, (isOpen) => {
+  const trigger = root.value?.querySelector('button');
+  if (!props.fixed || !isOpen || !trigger) return;
+  const rect = trigger.getBoundingClientRect();
+  panelStyle.value = {
+    position: 'fixed',
+    top: `${rect.bottom + 4}px`,
+    right: `${window.innerWidth - rect.right}px`,
+  };
+  window.addEventListener('scroll', () => (open.value = false), { capture: true, once: true });
+});
 </script>
 
 <template>
   <div ref="root">
     <slot name="trigger" :open="open" :toggle="() => (open = !open)" />
-    <div v-if="open" class="menu-panel" :class="panelClass">
+    <div v-if="open" class="menu-panel" :class="panelClass" :style="panelStyle">
       <slot />
     </div>
   </div>
