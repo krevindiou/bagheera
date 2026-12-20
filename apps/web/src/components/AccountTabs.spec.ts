@@ -64,6 +64,38 @@ describe('AccountTabs', () => {
     expect(tabs[0].attributes('aria-current')).toBeUndefined();
   });
 
+  it("puts each bank's accounts under its name, so alike names can be told apart", async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/accounts/:accountId/operations',
+          name: 'operations',
+          component: { template: '<div />' },
+        },
+      ],
+    });
+    const wrapper = mount(AccountTabs, {
+      ...withGlobalPlugins(router),
+      props: {
+        accounts: [
+          acc('a1', 'Checking', 0, { bankId: 'b3' }),
+          acc('a2', 'Checking', 0),
+          acc('a3', 'Savings', 0),
+        ],
+        banks: [...banks, { id: 'b3', name: 'Axa', closed: false, deleted: false }],
+        currentId: 'a2',
+      },
+    });
+    const groups = wrapper.findAll('[role="group"]');
+    expect(groups.map((g) => g.attributes('aria-label'))).toEqual(['Axa', 'Chase']);
+    expect(groups.map((g) => g.find('.account-group-bank').text())).toEqual(['Axa', 'Chase']);
+    expect(groups.map((g) => g.findAll('.account-tab-name').map((n) => n.text()))).toEqual([
+      ['Checking'],
+      ['Checking', 'Savings'],
+    ]);
+  });
+
   it('shows nothing for a single account', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
