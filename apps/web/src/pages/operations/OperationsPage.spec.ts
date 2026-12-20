@@ -1046,7 +1046,7 @@ describe('OperationsPage', () => {
       { label: 'USD', color: ACCENT_COLOR, points: [{ period: '2026-01', value: 500 }] },
     ]);
     // Named for assistive tech with the account it belongs to.
-    expect(chart.props('label')).toBe('Balance, Checking');
+    expect(chart.props('label')).toMatch(/^Balance, Checking\. USD: \$500\.00/);
   });
 
   it("draws the member's main currency in the accent and the other in its palette color", async () => {
@@ -1106,7 +1106,11 @@ describe('OperationsPage', () => {
     const get = apiClient.GET.getMockImplementation()!;
     apiClient.GET.mockImplementation(async (path: string, ...rest: unknown[]) =>
       path === '/accounts/{id}/chart'
-        ? { data: undefined, error: { message: 'boom' }, response: new Response(null, { status: 500 }) }
+        ? {
+            data: undefined,
+            error: { message: 'boom' },
+            response: new Response(null, { status: 500 }),
+          }
         : get(path, ...rest),
     );
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
