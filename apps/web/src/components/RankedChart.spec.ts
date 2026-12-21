@@ -56,6 +56,19 @@ describe('RankedChart', () => {
       );
     });
 
+    it('draws bars only, in a short chart, when compact', () => {
+      const wrapper = mount(RankedChart, {
+        ...withGlobalPlugins(),
+        props: { facets, compact: true },
+      });
+      expect(wrapper.get('[data-testid="ranked-snapshot-chart"]').attributes('style')).toContain(
+        'height: 40px',
+      );
+      expect(wrapper.getComponent(Bar).props('options')).toMatchObject({
+        scales: { x: { display: false }, y: { display: false } },
+      });
+    });
+
     it('sizes the chart taller for more bars', () => {
       const short = mount(RankedChart, {
         ...withGlobalPlugins(),

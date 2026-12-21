@@ -92,19 +92,27 @@ function breakdownRows(currency: CurrencyResult) {
   }));
 }
 
+// The homepage card's mini chart: the biggest named items only.
+const COMPACT_ITEMS = 3;
+
 // Bars grow from zero by magnitude; the tooltip carries the sign.
 function breakdownFacets(currency: CurrencyResult): RankedChartFacet[] {
   const rows = breakdownRows(currency);
+  const items = currency.items ?? [];
+  const bars = items.map((item, index) => ({
+    label: rows[index].label,
+    value: toDisplayAmount(item.value, currency.currency),
+    color: item.kind === 'rest' ? palette.value.control : palette.value.series[0],
+    tooltip: rows[index].value,
+  }));
   return [
     {
       title: '',
       currency: currency.currency,
-      bars: (currency.items ?? []).map((item, index) => ({
-        label: rows[index].label,
-        value: toDisplayAmount(item.value, currency.currency),
-        color: item.kind === 'rest' ? palette.value.control : palette.value.series[0],
-        tooltip: rows[index].value,
-      })),
+      // Named items come first, so a bar's index stays its item's.
+      bars: props.compact
+        ? bars.filter((_, index) => items[index].kind === 'item').slice(0, COMPACT_ITEMS)
+        : bars,
     },
   ];
 }
@@ -189,13 +197,15 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
       <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />
     </template>
 
-    <template v-else-if="result.display === 'breakdown' && currency.items && !compact">
+    <template v-else-if="result.display === 'breakdown' && currency.items">
       <RankedChart
         :facets="breakdownFacets(currency)"
         :report-title="title"
+        :compact="compact"
         @select="(_currency, index) => selectItem(currency, index)"
       />
       <ChartDataTable
+        v-if="!compact"
         :rows="breakdownRows(currency)"
         :name="currency.currency"
         selectable
