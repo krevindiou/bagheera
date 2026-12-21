@@ -33,7 +33,8 @@ export async function expandCategoryIds(db: NodePgDatabase, ids: string[]): Prom
   return [...new Set(rows.map((row) => row.id))];
 }
 
-// Null when no account is left: the report matches nothing.
+// Null when no account or no selected category is left: the report matches
+// nothing.
 export async function resolveScope(
   db: NodePgDatabase,
   def: ReportDefinition,
@@ -48,6 +49,10 @@ export async function resolveScope(
     expandCategoryIds(db, def.categoryIds),
     memberToday(db, memberId, now),
   ]);
+  // A selection whose categories are all unknown must not widen to every one.
+  if (def.categoryIds.length > 0 && categoryIds.length === 0) {
+    return null;
+  }
   const { from, to } = resolveRange(def.range, today, def.dateFrom, def.dateTo);
   return {
     accountIds: accounts.map((acc) => acc.id),
