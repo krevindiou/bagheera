@@ -1,7 +1,7 @@
 import type { ReportBreakdown } from '@bagheera/reference-data';
 import { and, eq, sql, SQL } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { alias } from 'drizzle-orm/pg-core';
+import { alias, type PgSelect } from 'drizzle-orm/pg-core';
 import { account, category, operation, paymentMethod } from '../../db/schema/index.js';
 import { reportOperationConditions } from '../report-filters.js';
 import type { BreakdownItem, DisplayResult } from '../report-result.js';
@@ -37,41 +37,70 @@ type Row = {
   rank: number;
 };
 
-// Ranked and capped in Postgres over the whole range: the top `limit` items
-// by value keep their own rows, the uncategorized operations (key null) one
-// outside the ranking, and every other item sums into the rest. Ties go by
-// label under ICU's root collation, then key.
+// A breakdown item's key: text, null for the uncategorized operations.
+export function breakdownKey(breakdownBy: ReportBreakdown): SQL {
+  return GROUPS[breakdownBy].key;
+}
+
+// The scope's operations joined to every table a breakdown key or label
+// reads (one row per operation).
+// Takes a dynamic select from `operation`.
+export function withBreakdownJoins<T extends PgSelect>(query: T) {
+  return query
+    .innerJoin(account, eq(operation.accountId, account.id))
+    .innerJoin(paymentMethod, eq(operation.paymentMethodId, paymentMethod.id))
+    .leftJoin(category, eq(operation.categoryId, category.id))
+    .leftJoin(parent, eq(category.parentId, parent.id));
+}
+
+// Each item's value and rank within its currency, ranked over the whole
+// range. Ties go by label under ICU's root collation, then key.
+function ranked(db: NodePgDatabase, scope: ReportScope, breakdownBy: ReportBreakdown): SQL {
+  const group = GROUPS[breakdownBy];
+  const grouped = withBreakdownJoins(
+    db
+      .select({
+        currency: sql`${account.currency}`.as('currency'),
+        key: sql`${group.key}`.as('key'),
+        label: sql`${group.label}`.as('label'),
+        value: sql`${measureSum(scope.measure)}`.as('value'),
+      })
+      .from(operation)
+      .$dynamic(),
+  )
+    .where(and(...reportOperationConditions(scope)))
+    .groupBy(account.currency, group.key, group.label);
+  return sql`
+    select currency, key, label, value, row_number() over (
+      partition by currency, key is null
+      order by value desc, label collate "und-x-icu", key
+    ) as rank
+    from (${grouped.getSQL()}) grouped`;
+}
+
+// The (currency, key) pairs of the items keeping their own row; every other
+// keyed operation of the scope is in the rest.
+export function topBreakdownKeys(
+  db: NodePgDatabase,
+  scope: ReportScope,
+  breakdownBy: ReportBreakdown,
+  limit: number,
+): SQL {
+  return sql`select currency, key from (${ranked(db, scope, breakdownBy)}) ranked
+    where key is not null and rank <= ${limit}`;
+}
+
+// Ranked and capped in Postgres: the top `limit` items by value keep their
+// own rows, the uncategorized operations (key null) one outside the ranking,
+// and every other item sums into the rest.
 export async function computeBreakdown(
   db: NodePgDatabase,
   scope: ReportScope,
   breakdownBy: ReportBreakdown,
   limit: number,
 ): Promise<DisplayResult[]> {
-  const group = GROUPS[breakdownBy];
-  const grouped = db
-    .select({
-      currency: sql`${account.currency}`.as('currency'),
-      key: sql`${group.key}`.as('key'),
-      label: sql`${group.label}`.as('label'),
-      value: sql`${measureSum(scope.measure)}`.as('value'),
-    })
-    .from(operation)
-    .innerJoin(account, eq(operation.accountId, account.id))
-    .innerJoin(paymentMethod, eq(operation.paymentMethodId, paymentMethod.id))
-    .leftJoin(category, eq(operation.categoryId, category.id))
-    .leftJoin(parent, eq(category.parentId, parent.id))
-    .where(and(...reportOperationConditions(scope)))
-    .groupBy(account.currency, group.key, group.label);
-
   const { rows } = await db.execute<Row>(sql`
-    with grouped as (${grouped.getSQL()}),
-    ranked as (
-      select currency, key, label, value, row_number() over (
-        partition by currency, key is null
-        order by value desc, label collate "und-x-icu", key
-      ) as rank
-      from grouped
-    )
+    with ranked as (${ranked(db, scope, breakdownBy)})
     select currency,
       case when key is null then 'uncategorized' when rank <= ${limit} then key else 'rest' end as key,
       case when key is not null and rank <= ${limit} then label end as label,

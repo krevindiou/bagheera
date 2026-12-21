@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { eq } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
 import { PG_POOL } from '../db/db.constants.js';
-import { account, bank, scheduler } from '../db/schema/index.js';
+import { account, bank, report, scheduler } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -94,6 +94,24 @@ describe('member quotas', () => {
       frequencyUnit: 'month',
     });
     expect(res.status).toBe(422);
+  });
+
+  it('refuses a report past the quota', async () => {
+    const { memberId, mutate } = await seedSignedInMember(app);
+    const definition = {
+      measure: 'expense' as const,
+      display: 'total' as const,
+      range: 'all_time' as const,
+    };
+    await getDb(app)
+      .insert(report)
+      .values(
+        times(MEMBER_QUOTAS.reports, (i) => ({ memberId, title: `Report ${i}`, ...definition })),
+      );
+
+    const res = await mutate('post', '/reports', { title: 'One too many', ...definition });
+    expect(res.status).toBe(422);
+    expect(messageOf(res)).toBe(`You can have at most ${MEMBER_QUOTAS.reports} reports.`);
   });
 
   it("doesn't count another member's rows", async () => {
