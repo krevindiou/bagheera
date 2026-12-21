@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
-import { operation, securityEvent } from '../db/schema/index.js';
+import { account, operation, report, securityEvent } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -120,6 +120,14 @@ describe('reports', () => {
     expect(events).toHaveLength(1);
   });
 
+  it('lists reports of the same title by id', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const ids = [(await create(mutate)).id, (await create(mutate)).id, (await create(mutate)).id];
+
+    const listed = (await agent.get('/reports').expect(200)).body as SavedReport[];
+    expect(listed.map((r) => r.id)).toEqual(ids.toSorted());
+  });
+
   it('stores null for fields the display does not use', async () => {
     const { mutate } = await seedSignedInMember(app);
 
@@ -210,6 +218,63 @@ describe('reports', () => {
       body({ accountIds: [foreign, own] }),
     );
     expect((patched.body as { report: SavedReport }).report.accountIds).toEqual([own]);
+  });
+
+  it("refuses an account selection that matches none of the member's accounts", async () => {
+    const { agent, mutate, memberId } = await seedSignedInMember(app);
+    const own = await insertOwnAccount(memberId);
+    const deleted = await insertOwnAccount(memberId);
+    await getDb(app).update(account).set({ deleted: true }).where(eq(account.id, deleted));
+    const other = await seedSignedInMember(app);
+    const foreign = await insertOwnAccount(other.memberId);
+
+    for (const accountIds of [[foreign], [deleted], [foreign, deleted, UNKNOWN_ID]]) {
+      const res = await mutate('post', '/reports', body({ accountIds }));
+      expect(res.status).toBe(400);
+      expect((res.body as { code: string }).code).toBe('account_not_found');
+    }
+    expect((await agent.get('/reports').expect(200)).body).toEqual([]);
+
+    const saved = await create(mutate, { accountIds: [own] });
+    const patched = await mutate('patch', `/reports/${saved.id}`, body({ accountIds: [foreign] }));
+    expect(patched.status).toBe(400);
+    const [listed] = (await agent.get('/reports').expect(200)).body as SavedReport[];
+    expect(listed.accountIds).toEqual([own]);
+  });
+
+  it('keeps a selection narrowed to nothing when its only account was deleted', async () => {
+    const { mutate, memberId } = await seedSignedInMember(app);
+    const accountId = await insertOwnAccount(memberId);
+    const saved = await create(mutate, { accountIds: [accountId] });
+    await getDb(app).update(account).set({ deleted: true }).where(eq(account.id, accountId));
+
+    const patched = await mutate(
+      'patch',
+      `/reports/${saved.id}`,
+      body({ accountIds: [accountId] }),
+    );
+    expect(patched.status).toBe(200);
+    expect((patched.body as { report: SavedReport }).report.accountIds).toEqual([accountId]);
+  });
+
+  it("404s deleting another member's report without recording an event", async () => {
+    const owner = await seedSignedInMember(app);
+    const saved = await create(owner.mutate);
+    const other = await seedSignedInMember(app);
+
+    expect((await other.mutate('delete', `/reports/${saved.id}`)).status).toBe(404);
+
+    const events = await getDb(app)
+      .select()
+      .from(securityEvent)
+      .where(
+        and(
+          eq(securityEvent.eventType, 'report_deleted'),
+          inArray(securityEvent.memberId, [owner.memberId, other.memberId]),
+        ),
+      );
+    expect(events).toHaveLength(0);
+    expect(await getDb(app).select().from(report).where(eq(report.id, saved.id))).toHaveLength(1);
   });
 
   it("returns 404 for another member's report on result, operations, update and delete", async () => {
