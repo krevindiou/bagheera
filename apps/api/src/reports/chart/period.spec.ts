@@ -1,5 +1,12 @@
 import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date.js';
-import { addMonths, fillPeriodGaps, MAX_PERIODS, nextPeriodStart, periodStart } from './period.js';
+import {
+  addMonths,
+  fillPeriodGaps,
+  MAX_PERIODS,
+  nextPeriodStart,
+  periodEnd,
+  periodStart,
+} from './period.js';
 
 describe('periodStart', () => {
   it('floors a date to the first of its month', () => {
@@ -20,6 +27,18 @@ describe('periodStart', () => {
 
   it('floors a date to January 1st of its year', () => {
     expect(periodStart('2026-11-30', 'year')).toBe('2026-01-01');
+  });
+});
+
+describe('periodEnd', () => {
+  it.each([
+    ['2024-02-01', 'month', '2024-02-29'],
+    ['2025-02-01', 'month', '2025-02-28'],
+    ['2025-10-01', 'quarter', '2025-12-31'],
+    ['2025-04-01', 'quarter', '2025-06-30'],
+    ['2025-01-01', 'year', '2025-12-31'],
+  ] as const)('ends the %s %s on %s', (key, period, end) => {
+    expect(periodEnd(key, period)).toBe(end);
   });
 });
 

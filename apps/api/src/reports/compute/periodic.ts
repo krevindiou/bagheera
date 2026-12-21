@@ -2,7 +2,7 @@ import type { ReportPeriod } from '@bagheera/reference-data';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { account, operation } from '../../db/schema/index.js';
-import { fillPeriodGaps, periodStart } from '../chart/period.js';
+import { fillPeriodGaps, periodEnd, periodStart } from '../chart/period.js';
 import { reportOperationConditions } from '../report-filters.js';
 import type { DisplayResult, PeriodPoint } from '../report-result.js';
 import type { ReportScope } from '../report-scope.js';
@@ -59,8 +59,14 @@ export async function computePeriodic(
   period: ReportPeriod,
 ): Promise<DisplayResult[]> {
   const byCurrency = await periodPoints(db, scope, period);
+  // A period cut by the range (starting before `from`, or ending after a
+  // custom `to`) is no more complete than the one in progress.
+  const isComplete = (point: PeriodPoint) =>
+    !point.partial &&
+    (scope.from === null || point.period >= scope.from) &&
+    periodEnd(point.period, period) <= scope.to;
   return [...byCurrency].map(([currency, points]) => {
-    const complete = points.filter((point) => !point.partial);
+    const complete = points.filter(isComplete);
     const averaged = points.length === 1 ? points : complete;
     const sum = (list: PeriodPoint[]) => list.reduce((acc, point) => acc + point.value, 0);
     return {
