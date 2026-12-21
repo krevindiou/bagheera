@@ -21,6 +21,7 @@ describe('GET /reports/:id/operations', () => {
   let eurId: string;
   let usdId: string;
   let bulkId: string;
+  let blankId: string;
   let rentId: string;
 
   beforeAll(async () => {
@@ -31,6 +32,7 @@ describe('GET /reports/:id/operations', () => {
     eurId = (await insertAccount(db, bank.id, { name: 'Checking' })).id;
     usdId = (await insertAccount(db, bank.id, { name: 'Dollars', currency: 'USD' })).id;
     bulkId = (await insertAccount(db, bank.id, { name: 'Bulk' })).id;
+    blankId = (await insertAccount(db, bank.id, { name: 'Blank' })).id;
 
     const categoryId = async (name: string) =>
       (await db.select({ id: category.id }).from(category).where(eq(category.name, name)))[0].id;
@@ -67,6 +69,10 @@ describe('GET /reports/:id/operations', () => {
         thirdParty: 'Employer',
         paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
       },
+      // No third party: an item of its own, keyed ''.
+      debit(blankId, '2024-06-01', 3, '', null),
+      debit(blankId, '2024-06-02', 4, '', null),
+      debit(blankId, '2024-06-03', 9, 'Named', null),
       ...Array.from({ length: 21 }, (_, i) =>
         debit(bulkId, `2024-05-${String(i + 1).padStart(2, '0')}`, 1, `Bulk ${i + 1}`, null),
       ),
@@ -152,6 +158,26 @@ describe('GET /reports/:id/operations', () => {
     });
     expect(parties(await list(byThirdParty, '?bucket=rest&kind=item'))).toEqual(['rest']);
     expect((await list(byThirdParty, '?bucket=rest&kind=rest')).total).toBe(0);
+  });
+
+  it('lists the operations of the empty third party item', async () => {
+    const id = await createReport({
+      display: 'breakdown',
+      breakdownBy: 'third_party',
+      breakdownLimit: 8,
+      accountIds: [blankId],
+    });
+
+    const result = await member.agent.get(`/reports/${id}/result`).expect(200);
+    expect(
+      (result.body as { currencies: { items: unknown[] }[] }).currencies[0].items,
+    ).toEqual([
+      { key: 'Named', label: 'Named', kind: 'item', value: toMinorUnits(9) },
+      { key: '', label: null, kind: 'item', value: toMinorUnits(7) },
+    ]);
+    const blank = await list(id, '?bucket=&kind=item');
+    expect(blank.total).toBe(2);
+    expect(blank.items.map((item) => item.valueDate)).toEqual(['2024-06-02', '2024-06-01']);
   });
 
   it('refuses a bucket on a total report', async () => {
