@@ -1,5 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  REPORT_DISPLAYS,
+  REPORT_MEASURES,
+  REPORT_PERIODS,
+  type ReportDisplay,
+  type ReportMeasure,
+  type ReportPeriod,
+} from '@bagheera/reference-data';
 import { SynthesisChartDto } from '../../common/dto/chart-response.dto.js';
+import { ReportResultDto } from '../../reports/dto/report-response.dto.js';
 
 // Amounts and balances are minor units (real value × 10,000).
 export class TotalBalanceDto {
@@ -35,10 +44,18 @@ export class AccountsOverviewBankDto {
   accounts!: AccountsOverviewAccountDto[];
 }
 
-// shortcut: a placeholder until the new report model's homepage result (Task 8).
+// A homepage report with its computed result; null when computing it failed.
 export class HomepageReportDto {
   id!: string;
   title!: string;
+  @ApiProperty({ enum: REPORT_MEASURES })
+  measure!: ReportMeasure;
+  @ApiProperty({ enum: REPORT_DISPLAYS })
+  display!: ReportDisplay;
+  @ApiProperty({ enum: REPORT_PERIODS, nullable: true })
+  period!: ReportPeriod | null;
+  @ApiProperty({ type: ReportResultDto, nullable: true })
+  result!: ReportResultDto | null;
 }
 
 export class DashboardResponseDto {

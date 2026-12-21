@@ -7,6 +7,8 @@ import type { MinorUnits } from '../common/money.js';
 import type { MemberId } from '../security/ids.js';
 import type { InFlightLimiter } from '../security/in-flight-limiter.js';
 import type { OwnershipService } from '../security/ownership.service.js';
+import type { ReportResultService } from '../reports/report-result.service.js';
+import type { ReportService } from '../reports/report.service.js';
 import { DASHBOARD_IN_FLIGHT, DashboardService } from './dashboard.service.js';
 
 // Everything the dashboard reads comes back empty.
@@ -61,12 +63,68 @@ function ownershipWithOneBank() {
   return { ownership: { listOwnedBanks } as unknown as OwnershipService, listOwnedBanks };
 }
 
+const noReports = { list: vi.fn().mockResolvedValue([]) } as unknown as ReportService;
+const noResults = { compute: vi.fn() } as unknown as ReportResultService;
+
+const savedReport = (id: string, title: string, homepage = true) => ({
+  id,
+  title,
+  homepage,
+  measure: 'expense',
+  display: 'periodic',
+  period: 'month',
+  breakdownBy: null,
+  breakdownLimit: null,
+  range: 'all_time',
+  dateFrom: null,
+  dateTo: null,
+  thirdParty: null,
+  tags: [],
+  accountIds: [],
+  categoryIds: [],
+});
+
 describe('DashboardService.getDashboard', () => {
+  it('keeps the dashboard up when one homepage report fails', async () => {
+    const result = { display: 'periodic', measure: 'expense', period: 'month', currencies: [] };
+    const compute = vi.fn((def: { measure: string }) =>
+      def.measure === 'net' ? Promise.reject(new Error('boom')) : Promise.resolve(result),
+    );
+    const reports = {
+      list: vi
+        .fn()
+        .mockResolvedValue([
+          savedReport('r1', 'A good one'),
+          { ...savedReport('r2', 'B broken'), measure: 'net' },
+          savedReport('r3', 'C off the homepage', false),
+          savedReport('r4', 'D good too'),
+        ]),
+    } as unknown as ReportService;
+    const service = new DashboardService(
+      fakeDb(),
+      ownershipWithOneBank().ownership,
+      passThroughLimiter,
+      reports,
+      { compute } as unknown as ReportResultService,
+    );
+
+    const { homepageReports } = await service.getDashboard(memberId);
+
+    expect(homepageReports.map((r) => [r.id, r.result])).toEqual([
+      ['r1', result],
+      ['r2', null],
+      ['r4', result],
+    ]);
+    expect(homepageReports[1]).toMatchObject({ title: 'B broken', measure: 'net' });
+  });
+
   it('returns no homepage reports', async () => {
     const service = new DashboardService(
       fakeDb(),
       ownershipWithOneBank().ownership,
       passThroughLimiter,
+      noReports,
+      noResults,
     );
 
     const dashboard = await service.getDashboard(memberId);
@@ -100,6 +158,8 @@ describe('DashboardService.getDashboard', () => {
       ]),
       { listOwnedBanks } as unknown as OwnershipService,
       passThroughLimiter,
+      noReports,
+      noResults,
     );
 
     const { accountsOverview } = await service.getDashboard(memberId);
@@ -120,9 +180,13 @@ describe('DashboardService.getDashboard', () => {
     const run = vi.fn(
       (_key: string, _limit: unknown, _onBusy: () => Error, work: () => Promise<unknown>) => work(),
     );
-    const service = new DashboardService(fakeDb(), ownershipWithOneBank().ownership, {
-      run,
-    } as unknown as InFlightLimiter);
+    const service = new DashboardService(
+      fakeDb(),
+      ownershipWithOneBank().ownership,
+      { run } as unknown as InFlightLimiter,
+      noReports,
+      noResults,
+    );
 
     await service.getDashboard(memberId);
 
@@ -139,7 +203,7 @@ describe('DashboardService.getDashboard', () => {
     const busyLimiter = {
       run: (_key: string, _limit: unknown, onBusy: () => Error) => Promise.reject(onBusy()),
     } as unknown as InFlightLimiter;
-    const service = new DashboardService(fakeDb(), ownership, busyLimiter);
+    const service = new DashboardService(fakeDb(), ownership, busyLimiter, noReports, noResults);
 
     await expect(service.getDashboard(memberId)).rejects.toMatchObject({
       status: HttpStatus.TOO_MANY_REQUESTS,
