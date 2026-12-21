@@ -93,9 +93,9 @@ export function formatTimestampDateTime(timestamp: string): string {
   }).format(parsed);
 }
 
-// Chart helpers: charts plot decimal amounts, so series points (rounded to
-// the currency's decimals) and axis bounds (unrounded, they're only hints)
-// are converted from the API's minor units before they reach Chart.js.
+// Chart helper: charts plot decimal amounts, so series points (rounded to
+// the currency's decimals) are converted from the API's minor units before
+// they reach Chart.js.
 export function toDisplayPoints(
   points: { period: string; value: number }[],
   currency: string,
@@ -104,12 +104,6 @@ export function toDisplayPoints(
     period: point.period,
     value: toDisplayAmount(point.value, currency),
   }));
-}
-
-export function toDisplayBounds(
-  bounds: { min: number; max: number } | null | undefined,
-): { min: number; max: number } | null {
-  return bounds ? { min: toDisplayAmount(bounds.min), max: toDisplayAmount(bounds.max) } : null;
 }
 
 // A decimal amount (e.g. from toDisplayAmount) as localized currency.
