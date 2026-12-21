@@ -629,6 +629,7 @@ export default {
       payment_method: 'Payment method',
       account: 'Account',
     },
+    breakdownNetHint: 'A breakdown shows spending or income only.',
     breakdownLimit: 'Items shown',
     breakdownLimitHint: 'The others are added up in one last bar.',
     homepage: 'Show on the homepage',

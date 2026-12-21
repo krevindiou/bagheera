@@ -229,6 +229,19 @@ describe('ReportsPage', () => {
     ]);
   });
 
+  it('gives a cumulative report its period too', async () => {
+    mockGet([report({ display: 'cumulative', period: 'month' })]);
+    const page = await mountPage();
+    expect(page.findAll('[data-testid="report-chip"]').map((chip) => chip.text())).toEqual([
+      'Spending',
+      'Tag: holidays',
+      'All accounts',
+      'All time',
+      'Cumulative',
+      'By month',
+    ]);
+  });
+
   it('links Edit to the editor of the report shown', async () => {
     mockGet([report()]);
     const page = await mountPage();

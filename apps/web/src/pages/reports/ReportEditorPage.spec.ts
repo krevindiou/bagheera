@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { createMemoryHistory, createRouter, type RouteLocationRaw, type Router } from 'vue-router';
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterView,
+  type RouteLocationRaw,
+  type Router,
+} from 'vue-router';
+import type { QueryClient } from '@tanstack/vue-query';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { queuedToastText } from '../../test-support/queuedToastText';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
@@ -9,6 +16,8 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import type { Category } from '../../domain/referenceData';
 import ReportEditorPage from './ReportEditorPage.vue';
@@ -52,10 +61,14 @@ const ok = (data: unknown) => ({ data, error: undefined, response: new Response(
 
 let router: Router;
 let wrapper: VueWrapper | undefined;
+let queryClient: QueryClient;
 
+// Through a RouterView, as the app renders it: its leave guards need one.
 async function mountAt(to: RouteLocationRaw) {
   await router.push(to);
-  wrapper = mount(ReportEditorPage, withGlobalPlugins(router));
+  const plugins = withGlobalPlugins(router);
+  queryClient = plugins.queryClient;
+  wrapper = mount(RouterView, plugins);
   await flushPromises();
   return wrapper;
 }
@@ -69,11 +82,11 @@ describe('ReportEditorPage', () => {
   beforeEach(() => {
     router = createRouter({
       history: createMemoryHistory(),
-      routes: ['reports', 'reports/new', 'reports/:id/edit'].map((path, i) => ({
-        path: `/${path}`,
-        name: ['reports', 'reports-new', 'reports-edit'][i],
-        component: { template: '<div />' },
-      })),
+      routes: [
+        { path: '/reports', name: 'reports', component: { template: '<div />' } },
+        { path: '/reports/new', name: 'reports-new', component: ReportEditorPage },
+        { path: '/reports/:id/edit', name: 'reports-edit', component: ReportEditorPage },
+      ],
     });
     apiClient.GET.mockReset().mockImplementation(async (path: string) => {
       if (path === '/reports') return ok([holidays]);
@@ -86,6 +99,9 @@ describe('ReportEditorPage', () => {
     );
     apiClient.PATCH.mockReset().mockResolvedValue(ok({ message: 'ok', report: holidays }));
     useToast().toasts.splice(0);
+    const { state, settle } = useConfirm();
+    settle(false);
+    state.visible = false;
   });
 
   afterEach(() => {
@@ -177,6 +193,106 @@ describe('ReportEditorPage', () => {
     expect(router.currentRoute.value.name).toBe('reports');
     expect(router.currentRoute.value.query).toEqual({ report: 'r9' });
     expect(queuedToastText()).toContain('Report saved');
+    // Saved: leaving asks nothing.
+    expect(useConfirm().state.visible).toBe(false);
+  });
+
+  it('lists the new report before the Reports page reads the list', async () => {
+    apiClient.POST.mockImplementation(async (path: string) =>
+      path === '/reports'
+        ? ok({ message: 'ok', report: { ...holidays, id: 'r9', title: 'Salary' } })
+        : ok(result),
+    );
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    const zeta = { ...holidays, id: 'r2', title: 'Zeta' };
+    queryClient.setQueryData(queryKeys.reports, [holidays, zeta]);
+    let listed: Report[] | undefined;
+    router.beforeEach((to) => {
+      if (to.name === 'reports') listed = queryClient.getQueryData<Report[]>(queryKeys.reports);
+    });
+    await page.get('#report-title').setValue('Salary');
+    await submitAndSettle(page);
+
+    expect(listed?.map((r) => r.id)).toEqual(['r1', 'r9', 'r2']);
+    expect(router.currentRoute.value.query).toEqual({ report: 'r9' });
+  });
+
+  it('keeps previewing with an empty title', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await vi.waitFor(() => expect(previewCalls()).toHaveLength(1));
+    await page.get('#report-title').setValue('');
+    await page.get('#report-range').setValue('current_year');
+    await vi.waitFor(() => expect(previewCalls()).toHaveLength(2));
+    expect(page.get('[data-testid="report-preview"]').text()).not.toContain(
+      'Complete the form to see the result.',
+    );
+  });
+
+  it("shows the API's reason when the preview fails", async () => {
+    apiClient.POST.mockResolvedValue({
+      data: undefined,
+      error: { message: 'Nope', code: 'account_not_found' },
+      response: new Response(null, { status: 400 }),
+    });
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await vi.waitFor(() =>
+      expect(page.get('[data-testid="report-preview-error"]').text()).toBe(
+        'This account could not be found.',
+      ),
+    );
+  });
+
+  it('offers no breakdown of the net, and says why', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'savings' } });
+    const breakdown = page.get<HTMLInputElement>('#report-display-breakdown');
+    expect(breakdown.element.disabled).toBe(true);
+    expect(page.get('#report-display-hint').text()).toBe(
+      'A breakdown shows spending or income only.',
+    );
+    await page.get('#report-measure-expense').setValue(true);
+    expect(breakdown.element.disabled).toBe(false);
+    expect(page.find('#report-display-hint').exists()).toBe(false);
+  });
+
+  it('marks the measure radios invalid, so the first error takes the focus', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'where' } });
+    await page.get('#report-measure-net').setValue(true);
+    await submitAndSettle(page);
+    const net = page.get('#report-measure-net');
+    expect(net.attributes('aria-invalid')).toBe('true');
+    expect(net.attributes('aria-describedby')).toBe('report-measure-error');
+    expect(page.get('#report-measure-error').text()).toBe(
+      'A breakdown does not apply to the net: choose Spending or Income.',
+    );
+  });
+
+  it('asks before leaving a changed form, and stays unless confirmed', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await page.get('#report-title').setValue('Salary');
+    const { state, settle } = useConfirm();
+
+    await page.get('a.btn-outline-secondary').trigger('click');
+    await flushPromises();
+    expect(state.visible).toBe(true);
+    expect(state.options?.body).toBe("What you entered won't be saved.");
+    settle(false);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('reports-new');
+
+    await page.get('a.btn-outline-secondary').trigger('click');
+    await flushPromises();
+    settle(true);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('reports');
+  });
+
+  it('leaves an untouched form without asking', async () => {
+    const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });
+    await page.get('a.btn-outline-secondary').trigger('click');
+    await flushPromises();
+    expect(useConfirm().state.visible).toBe(false);
+    expect(router.currentRoute.value.name).toBe('reports');
+    expect(router.currentRoute.value.query).toEqual({ report: 'r1' });
   });
 
   it('shows the API error and stays on the form', async () => {

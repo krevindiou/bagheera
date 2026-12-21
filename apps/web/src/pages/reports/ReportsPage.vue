@@ -102,13 +102,13 @@ function chips(report: Report): string[] {
   } else if (report.dateFrom) {
     list.push(t('reports.chips.since', { from: formatDate(report.dateFrom) }));
   }
-  if (report.display === 'periodic' && report.period) {
+  // "By year" says it all for a periodic one; the others name their display.
+  if (report.display !== 'periodic') list.push(t(`reports.displays.${report.display}`));
+  if (report.period && (report.display === 'periodic' || report.display === 'cumulative')) {
     list.push(t(`reports.chips.perPeriod.${report.period}`));
-  } else {
-    list.push(t(`reports.displays.${report.display}`));
-    if (report.display === 'breakdown' && report.breakdownBy) {
-      list.push(t(`reports.breakdowns.${report.breakdownBy}`));
-    }
+  }
+  if (report.display === 'breakdown' && report.breakdownBy) {
+    list.push(t(`reports.breakdowns.${report.breakdownBy}`));
   }
   return list;
 }

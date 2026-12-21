@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useForm } from 'vee-validate';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   FIELD_LIMITS,
@@ -25,6 +25,7 @@ import FormField from '../../components/FormField.vue';
 import LoadError from '../../components/LoadError.vue';
 import TagsInput from '../../components/TagsInput.vue';
 import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
+import { useConfirm } from '../../composables/useConfirm';
 import {
   useAccountsQuery,
   useBanksQuery,
@@ -52,6 +53,7 @@ const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { push: toast } = useToast();
+const { confirm } = useConfirm();
 
 const reportId = computed(() => (route.name === 'reports-edit' ? String(route.params.id) : null));
 const question = computed(() =>
@@ -83,9 +85,10 @@ const { operationTags } = useOperationTagsQuery();
 // The question is not stored: only a new report from a question that needs
 // a scope requires one.
 const schema = computed(() => (question.value?.needsScope ? scopedReportSchema : reportSchema));
-const { defineField, handleSubmit, errors, isSubmitting, values, resetForm } = useForm<ReportForm>({
-  validationSchema: computed(() => toTypedSchema(schema.value)),
-});
+const { defineField, handleSubmit, errors, isSubmitting, values, resetForm, meta } =
+  useForm<ReportForm>({
+    validationSchema: computed(() => toTypedSchema(schema.value)),
+  });
 const [title, titleAttrs] = defineField('title');
 const [homepage, homepageAttrs] = defineField('homepage');
 const [measure, measureAttrs] = defineField('measure');
@@ -154,8 +157,13 @@ watch(measure, (next, previous) => {
   toast(t('reports.categoriesDropped', { n: dropped }, dropped), 'info');
 });
 
-const valid = computed(() => schema.value.safeParse(values).success);
-const { result: preview, error: previewError } = useReportPreview(
+// The title is not part of the preview: an empty one does not pause it.
+const valid = computed(() => schema.value.safeParse({ ...values, title: '-' }).success);
+const {
+  result: preview,
+  error: previewError,
+  errorMessage: previewReason,
+} = useReportPreview(
   computed(() => values),
   valid,
 );
@@ -178,22 +186,46 @@ const cancelTo = computed(() =>
   reportId.value ? { name: 'reports', query: { report: reportId.value } } : { name: 'reports' },
 );
 
+// Leaving a changed form asks first, unless it was just saved.
+const saved = ref(false);
+async function mayLeave() {
+  if (saved.value || !meta.value.dirty) return true;
+  return confirm({
+    title: t('common.discardTitle'),
+    body: t('common.discardBody'),
+    confirmLabel: t('common.discard'),
+    danger: true,
+  });
+}
+onBeforeRouteLeave(mayLeave);
+// Back from the form to the question picker stays on this route.
+onBeforeRouteUpdate(mayLeave);
+
+const byTitleThenId = (a: Report, b: Report) =>
+  a.title.localeCompare(b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 const onSubmit = handleSubmit(async (form) => {
   const body = { title: form.title, homepage: form.homepage, ...reportDefinition(form) };
   const id = reportId.value;
   const { data, error, response } = id
     ? await apiClient.PATCH('/reports/{id}', { params: { path: { id } }, body })
     : await apiClient.POST('/reports', { body });
-  const savedId = data?.report.id;
-  if (!response.ok || !savedId) {
+  const savedReport = data?.report;
+  if (!response.ok || !savedReport) {
     toast(errorMessage(error) ?? t('reports.genericError'), 'error');
     return;
   }
   toast(t('reports.saved'), 'success');
-  // Listed before the Reports page reads it, or it would show the first
-  // report until the list comes back.
+  // Put in the cached list at once (in the API's order), or the Reports page
+  // would show the first report until the list comes back.
+  queryClient.setQueryData<Report[]>(
+    queryKeys.reports,
+    (list) =>
+      list && [...list.filter((r) => r.id !== savedReport.id), savedReport].sort(byTitleThenId),
+  );
   await invalidateReportData(queryClient);
-  await router.push({ name: 'reports', query: { report: savedId } });
+  saved.value = true;
+  await router.push({ name: 'reports', query: { report: savedReport.id } });
 }, focusFirstInvalid);
 </script>
 
@@ -356,11 +388,13 @@ const onSubmit = handleSubmit(async (form) => {
                 class="segmented-input"
                 type="radio"
                 :value="m"
+                :aria-invalid="errors.measure ? 'true' : undefined"
+                :aria-describedby="errors.measure ? 'report-measure-error' : undefined"
               />
               <label :for="`report-measure-${m}`">{{ $t(`reports.measures.${m}`) }}</label>
             </template>
           </div>
-          <div v-if="errors.measure" class="invalid-feedback d-block">
+          <div v-if="errors.measure" id="report-measure-error" class="invalid-feedback d-block">
             {{ errorText(errors.measure) }}
           </div>
         </fieldset>
@@ -377,9 +411,16 @@ const onSubmit = handleSubmit(async (form) => {
                 class="segmented-input"
                 type="radio"
                 :value="d"
+                :disabled="d === 'breakdown' && measure === 'net'"
+                :aria-describedby="
+                  d === 'breakdown' && measure === 'net' ? 'report-display-hint' : undefined
+                "
               />
               <label :for="`report-display-${d}`">{{ $t(`reports.displays.${d}`) }}</label>
             </template>
+          </div>
+          <div v-if="measure === 'net'" id="report-display-hint" class="form-text">
+            {{ $t('reports.breakdownNetHint') }}
           </div>
 
           <fieldset v-if="display === 'periodic' || display === 'cumulative'" class="mt-3">
@@ -394,11 +435,13 @@ const onSubmit = handleSubmit(async (form) => {
                   class="segmented-input"
                   type="radio"
                   :value="p"
+                  :aria-invalid="errors.period ? 'true' : undefined"
+                  :aria-describedby="errors.period ? 'report-period-error' : undefined"
                 />
                 <label :for="`report-period-${p}`">{{ $t(`reports.periods.${p}`) }}</label>
               </template>
             </div>
-            <div v-if="errors.period" class="invalid-feedback d-block">
+            <div v-if="errors.period" id="report-period-error" class="invalid-feedback d-block">
               {{ errorText(errors.period) }}
             </div>
           </fieldset>
@@ -475,7 +518,9 @@ const onSubmit = handleSubmit(async (form) => {
       >
         <h2 id="report-preview-title" class="editor-preview-title">{{ $t('reports.preview') }}</h2>
         <p v-if="!valid" class="text-muted">{{ $t('reports.previewInvalid') }}</p>
-        <p v-else-if="previewError" class="text-muted">{{ $t('reports.previewError') }}</p>
+        <p v-else-if="previewError" class="text-muted" data-testid="report-preview-error">
+          {{ previewReason ?? $t('reports.previewError') }}
+        </p>
         <ReportResultView
           v-if="preview"
           :result="preview"
