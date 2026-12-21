@@ -586,6 +586,17 @@ export default {
       all: 'Whole period',
     },
     quarterLabel: 'Q{quarter} {year}',
+    questions: {
+      spending_on: { title: 'How much do I spend on…?', defaultTitle: 'Spending' },
+      income: { title: 'How much do I earn?', defaultTitle: 'Income' },
+      savings: { title: 'How much do I put aside?', defaultTitle: 'Savings' },
+      where: { title: 'Where does my money go?', defaultTitle: 'Spending breakdown' },
+      project: { title: 'How much did this project cost me?', defaultTitle: 'Project' },
+      free: { title: 'Free report', defaultTitle: 'New report' },
+    },
+    validation: {
+      scopeRequired: 'Choose at least one tag, category or third party.',
+    },
     dataGrouping: 'Break down by',
     dataGroupingHint: 'Which dimension operations are ranked and grouped by.',
     dataGroupingOptions: {

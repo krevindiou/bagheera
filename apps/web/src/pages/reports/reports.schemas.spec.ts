@@ -1,138 +1,131 @@
 import { describe, expect, it } from 'vitest';
-import { reportSchema } from './reports.schemas';
+import { reportSchema, scopedReportSchema } from './reports.schemas';
 
 const base = {
-  type: 'sum' as const,
   title: 'Monthly spend',
-  periodGrouping: 'month' as const,
+  homepage: false,
+  measure: 'expense' as const,
+  display: 'periodic' as const,
+  period: 'month' as const,
+  breakdownBy: 'parent_category' as const,
+  breakdownLimit: 8,
+  range: 'last_12_months' as const,
+  tags: [],
+  accountIds: [],
+  categoryIds: [],
 };
+
+const breakdown = { ...base, display: 'breakdown' as const };
 
 describe('reportSchema', () => {
   it('accepts a minimal valid report', () => {
     expect(reportSchema.safeParse(base).success).toBe(true);
   });
 
-  it('rejects an empty title', () => {
+  it('rejects an empty title and a title over 64 chars with a distinct tooLong message', () => {
     expect(reportSchema.safeParse({ ...base, title: '' }).success).toBe(false);
-  });
-
-  it('rejects a title over 64 chars with a distinct tooLong message', () => {
     const result = reportSchema.safeParse({ ...base, title: 'a'.repeat(65) });
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues[0]?.message).toBe('tooLong');
   });
 
-  it('rejects an invalid type or periodGrouping', () => {
-    expect(reportSchema.safeParse({ ...base, type: 'invalid' }).success).toBe(false);
-    expect(reportSchema.safeParse({ ...base, periodGrouping: 'invalid' }).success).toBe(false);
-  });
-
-  it('treats an empty-string date range as omitted', () => {
-    const result = reportSchema.safeParse({ ...base, valueDateStart: '', valueDateEnd: '' });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.valueDateStart).toBeUndefined();
-      expect(result.data.valueDateEnd).toBeUndefined();
+  it('rejects an unknown measure, display, period, breakdown or range', () => {
+    for (const patch of [
+      { measure: 'x' },
+      { display: 'x' },
+      { period: 'x' },
+      { breakdownBy: 'x' },
+      { range: 'x' },
+    ]) {
+      expect(reportSchema.safeParse({ ...base, ...patch }).success).toBe(false);
     }
   });
 
-  it('rejects a date range with the end before the start', () => {
-    const result = reportSchema.safeParse({
-      ...base,
-      valueDateStart: '2026-02-01',
-      valueDateEnd: '2026-01-01',
-    });
+  it('rejects a breakdown of the net measure', () => {
+    const result = reportSchema.safeParse({ ...breakdown, measure: 'net' });
     expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.path).toEqual(['measure']);
+    expect(reportSchema.safeParse({ ...breakdown, measure: 'income' }).success).toBe(true);
   });
 
-  it('accepts an equal start and end date', () => {
+  it('requires a period only for the periodic and cumulative displays', () => {
+    expect(reportSchema.safeParse({ ...base, period: undefined }).success).toBe(false);
     expect(
-      reportSchema.safeParse({ ...base, valueDateStart: '2026-01-01', valueDateEnd: '2026-01-01' })
+      reportSchema.safeParse({ ...base, display: 'cumulative', period: undefined }).success,
+    ).toBe(false);
+    expect(reportSchema.safeParse({ ...base, display: 'total', period: undefined }).success).toBe(
+      true,
+    );
+  });
+
+  it('requires a breakdown dimension and limit only for the breakdown display', () => {
+    expect(reportSchema.safeParse({ ...breakdown, breakdownBy: undefined }).success).toBe(false);
+    expect(reportSchema.safeParse({ ...breakdown, breakdownLimit: undefined }).success).toBe(false);
+    expect(
+      reportSchema.safeParse({ ...base, breakdownBy: undefined, breakdownLimit: undefined })
         .success,
     ).toBe(true);
   });
 
-  it('accepts a one-sided date range', () => {
-    expect(reportSchema.safeParse({ ...base, valueDateStart: '2026-01-01' }).success).toBe(true);
-    expect(reportSchema.safeParse({ ...base, valueDateEnd: '2026-01-01' }).success).toBe(true);
+  it('bounds the breakdown limit to 1..50', () => {
+    for (const [limit, ok] of [
+      [0, false],
+      [1, true],
+      [50, true],
+      [51, false],
+      [2.5, false],
+    ] as const) {
+      expect(reportSchema.safeParse({ ...breakdown, breakdownLimit: limit }).success).toBe(ok);
+    }
   });
 
-  it('treats an empty-string thirdParties filter as omitted', () => {
-    const result = reportSchema.safeParse({ ...base, thirdParties: '' });
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.thirdParties).toBeUndefined();
-  });
-
-  it('accepts the optional accountIds/categoryIds/homepage/reconciledOnly flags', () => {
-    expect(
-      reportSchema.safeParse({
-        ...base,
-        homepage: true,
-        reconciledOnly: true,
-        accountIds: ['a1', 'a2'],
-        categoryIds: ['c1', 'c2'],
-      }).success,
-    ).toBe(true);
-  });
-
-  it('requires periodGrouping for every type', () => {
-    const result = reportSchema.safeParse({ ...base, periodGrouping: undefined });
+  it('requires a start date for a custom range', () => {
+    const custom = { ...base, range: 'custom' as const };
+    const result = reportSchema.safeParse(custom);
     expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.path).toEqual(['dateFrom']);
+    expect(reportSchema.safeParse({ ...custom, dateFrom: '2026-01-01' }).success).toBe(true);
+    expect(reportSchema.safeParse({ ...custom, dateFrom: '' }).success).toBe(false);
   });
 
-  describe('distribution reports', () => {
-    const distributionBase = {
-      type: 'distribution' as const,
-      title: 'Spending by category',
-      dataGrouping: 'category' as const,
-      significantResultsNumber: 5,
-      periodGrouping: 'all' as const,
-    };
+  it('treats empty dates as omitted and rejects an invalid one', () => {
+    expect(reportSchema.safeParse({ ...base, dateFrom: '', dateTo: '' }).success).toBe(true);
+    expect(reportSchema.safeParse({ ...base, dateFrom: '2026-13-45' }).success).toBe(false);
+  });
 
-    it('accepts a minimal valid distribution report', () => {
-      expect(reportSchema.safeParse(distributionBase).success).toBe(true);
+  it('rejects an end date before the start date', () => {
+    const result = reportSchema.safeParse({
+      ...base,
+      range: 'custom',
+      dateFrom: '2026-02-01',
+      dateTo: '2026-01-31',
     });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.path).toEqual(['dateTo']);
+  });
+});
 
-    it('also requires periodGrouping for a distribution report', () => {
-      const result = reportSchema.safeParse({ ...distributionBase, periodGrouping: undefined });
-      expect(result.success).toBe(false);
-    });
+describe('scopedReportSchema', () => {
+  it('rejects a report with no tag, category or third party', () => {
+    const result = scopedReportSchema.safeParse(base);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe('reports.validation.scopeRequired');
+      expect(result.error.issues[0]?.path).toEqual(['tags']);
+    }
+    expect(scopedReportSchema.safeParse({ ...base, thirdParty: '  ' }).success).toBe(false);
+  });
 
-    it('accepts a distribution report grouped by month', () => {
-      expect(reportSchema.safeParse({ ...distributionBase, periodGrouping: 'month' }).success).toBe(
-        true,
-      );
-    });
+  it.each([{ tags: ['holidays'] }, { categoryIds: ['c1'] }, { thirdParty: 'Landlord' }])(
+    'accepts one scope: %j',
+    (scope) => {
+      expect(scopedReportSchema.safeParse({ ...base, ...scope }).success).toBe(true);
+    },
+  );
 
-    it('rejects a distribution report missing dataGrouping', () => {
-      const result = reportSchema.safeParse({
-        ...distributionBase,
-        dataGrouping: undefined,
-      });
-      expect(result.success).toBe(false);
-    });
-
-    it('rejects a distribution report missing significantResultsNumber', () => {
-      const result = reportSchema.safeParse({
-        ...distributionBase,
-        significantResultsNumber: undefined,
-      });
-      expect(result.success).toBe(false);
-    });
-
-    it('rejects a significantResultsNumber outside 1..50', () => {
-      expect(
-        reportSchema.safeParse({ ...distributionBase, significantResultsNumber: 0 }).success,
-      ).toBe(false);
-      expect(
-        reportSchema.safeParse({ ...distributionBase, significantResultsNumber: 51 }).success,
-      ).toBe(false);
-    });
-
-    it('rejects an invalid dataGrouping', () => {
-      expect(reportSchema.safeParse({ ...distributionBase, dataGrouping: 'invalid' }).success).toBe(
-        false,
-      );
-    });
+  it('keeps every rule of reportSchema', () => {
+    expect(
+      scopedReportSchema.safeParse({ ...breakdown, measure: 'net', tags: ['x'] }).success,
+    ).toBe(false);
   });
 });

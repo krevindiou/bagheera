@@ -1,4 +1,4 @@
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import type { ReportPeriod } from '@bagheera/reference-data';
 
 export interface RankedChartBar {
   label: string;
@@ -28,6 +28,6 @@ export type RankedChartFacet =
       kind: 'temporal';
       title: string;
       currency: string;
-      periodGrouping: PeriodGrouping;
+      periodGrouping: ReportPeriod;
       series: RankedChartStackedSeries[];
     };

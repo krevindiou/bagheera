@@ -1,4 +1,4 @@
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import type { ReportPeriod } from '@bagheera/reference-data';
 import { i18n } from '../i18n';
 import type { Locale } from '../i18n/locales';
 
@@ -12,12 +12,11 @@ const translate = i18n.global.t as unknown as (
 
 // X-axis label for a 'YYYY-MM...' period start, by the bucket size it opens:
 // '2026' for a year, 'Q1 2026' / 'T1 2026' for a quarter, otherwise the
-// localized short month and year ('Sep 2026' / 'sept. 2026'). 'all' is a
-// single bucket dated to a month, so it reads like one.
+// localized short month and year ('Sep 2026' / 'sept. 2026').
 export function formatPeriodLabel(
   period: string,
   locale: Locale,
-  grouping: PeriodGrouping = 'month',
+  grouping: ReportPeriod = 'month',
 ): string {
   const [year, month] = period.split('-');
   if (grouping === 'year') {
