@@ -14,7 +14,7 @@ export interface ReportQuestion {
   needsScope: boolean;
 }
 
-const common = {
+const common: Omit<ReportForm, 'title' | 'measure' | 'display' | 'range'> = {
   homepage: false,
   period: 'month',
   breakdownBy: 'parent_category',
@@ -22,7 +22,7 @@ const common = {
   tags: [],
   accountIds: [],
   categoryIds: [],
-} as const;
+};
 
 export const REPORT_QUESTIONS: readonly ReportQuestion[] = [
   {

@@ -595,6 +595,9 @@ export default {
       free: { title: 'Free report', defaultTitle: 'New report' },
     },
     validation: {
+      required: 'This field is required.',
+      breakdownNet: 'A breakdown does not apply to the net: choose Spending or Income.',
+      dateOrder: 'The end date must be on or after the start date.',
       scopeRequired: 'Choose at least one tag, category or third party.',
     },
     dataGrouping: 'Break down by',

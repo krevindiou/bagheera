@@ -16,7 +16,9 @@ const optionalDate = z.preprocess(
 );
 
 // Field rules mirror ReportDefinitionDto: the period only matters to the
-// periodic and cumulative displays, the breakdown fields to the breakdown one.
+// periodic and cumulative displays, the breakdown fields to the breakdown one
+// (checked only then, like the API's ValidateIf, so a stale hidden value never
+// blocks the form). Custom messages are i18n keys.
 export const reportSchema = z
   .object({
     title: z.string().trim().min(1).max(FIELD_LIMITS.REPORT_TITLE, 'tooLong'),
@@ -25,12 +27,7 @@ export const reportSchema = z
     display: z.enum(REPORT_DISPLAYS),
     period: z.enum(REPORT_PERIODS).optional(),
     breakdownBy: z.enum(REPORT_BREAKDOWNS).optional(),
-    breakdownLimit: z
-      .number()
-      .int()
-      .min(REPORT_BREAKDOWN_LIMIT.MIN)
-      .max(REPORT_BREAKDOWN_LIMIT.MAX)
-      .optional(),
+    breakdownLimit: z.number().optional(),
     range: z.enum(REPORT_RANGES),
     dateFrom: optionalDate,
     dateTo: optionalDate,
@@ -44,15 +41,27 @@ export const reportSchema = z
   })
   .superRefine((value, ctx) => {
     const require = (path: string) =>
-      ctx.addIssue({ code: 'custom', path: [path], message: 'Required' });
+      ctx.addIssue({ code: 'custom', path: [path], message: 'reports.validation.required' });
     if ((value.display === 'periodic' || value.display === 'cumulative') && !value.period) {
       require('period');
     }
     if (value.display === 'breakdown') {
       if (!value.breakdownBy) require('breakdownBy');
-      if (value.breakdownLimit === undefined) require('breakdownLimit');
+      const limit = value.breakdownLimit;
+      if (
+        limit === undefined ||
+        !Number.isInteger(limit) ||
+        limit < REPORT_BREAKDOWN_LIMIT.MIN ||
+        limit > REPORT_BREAKDOWN_LIMIT.MAX
+      ) {
+        require('breakdownLimit');
+      }
       if (value.measure === 'net') {
-        ctx.addIssue({ code: 'custom', path: ['measure'], message: 'breakdownNet' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['measure'],
+          message: 'reports.validation.breakdownNet',
+        });
       }
     }
     if (value.range === 'custom' && !value.dateFrom) require('dateFrom');
@@ -61,7 +70,7 @@ export const reportSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['dateTo'],
-        message: 'End date must be on or after the start date',
+        message: 'reports.validation.dateOrder',
       });
     }
   });
