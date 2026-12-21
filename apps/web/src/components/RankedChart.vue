@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { Bar } from 'vue-chartjs';
 import {
   BarElement,
@@ -19,13 +18,9 @@ import { useChartPalette } from './chartColors';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip);
 
-function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
-  return ctx.tick.value === 0 ? 2 : 1;
-}
-
 // `reportTitle`: this component only sees per-currency facets, not the
 // report itself, so the caller passes its title in for the aria-label.
-// `compact` is a homepage card's mini chart: bars only.
+// `compact` is a homepage card's mini chart: shorter rows, smaller text.
 const props = defineProps<{
   facets: RankedChartFacet[];
   reportTitle?: string;
@@ -34,18 +29,16 @@ const props = defineProps<{
 // A clicked snapshot bar, by its facet's currency and its index in `bars`.
 const emit = defineEmits<{ select: [currency: string, index: number] }>();
 
-const { locale } = useI18n();
 const palette = useChartPalette();
 
-// Value-axis ticks as whole numbers in the app's locale ("120 000" in French).
-function formatTick(value: number | string): string {
-  return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format(Number(value));
+// A long name would squeeze the bars: cut it, the tooltip keeps it whole.
+function shorten(label: string): string {
+  const max = props.compact ? 16 : 24;
+  return label.length > max ? `${label.slice(0, max - 1)}…` : label;
 }
 
-// Credit and debit diverge from zero, so its gridline reads as an axis, in
-// the tick color; the others in the gridline token.
-function emphasizeZero(ctx: { tick: { value: number } }): string {
-  return ctx.tick.value === 0 ? palette.value.text : palette.value.grid;
+function amountOf(bar: RankedChartBar, currency: string): string {
+  return bar.amount ?? formatDisplayMoney(bar.value, currency);
 }
 
 // Hidden when every facet is empty.
@@ -53,7 +46,7 @@ const hasData = computed(() => props.facets.some((facet) => facet.bars.length > 
 
 // Height per row.
 function snapshotHeight(bars: RankedChartBar[]): number {
-  return props.compact ? bars.length * 20 : Math.max(bars.length * 32, 80);
+  return bars.length * (props.compact ? 24 : 30);
 }
 
 // facet.title is just the currency — the visible heading, not a duplicate.
@@ -68,8 +61,9 @@ function snapshotChartData(facet: RankedChartFacet): ChartData<'bar'> {
       {
         data: facet.bars.map((bar) => bar.value),
         backgroundColor: facet.bars.map((bar) => bar.color),
-        categoryPercentage: 0.6,
-        barPercentage: 0.7,
+        barThickness: props.compact ? 12 : 16,
+        borderRadius: 4,
+        borderSkipped: false,
       },
     ],
   };
@@ -77,6 +71,7 @@ function snapshotChartData(facet: RankedChartFacet): ChartData<'bar'> {
 
 function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
   const { currency } = facet;
+  const fontSize = props.compact ? 12 : 14;
   return {
     indexAxis: 'y',
     responsive: true,
@@ -84,19 +79,38 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
       if (elements[0]) emit('select', currency, elements[0].index);
     },
     maintainAspectRatio: false,
+    // A row reads name, bar, amount: no value axis, no gridlines.
     scales: {
-      x: {
-        display: !props.compact,
-        beginAtZero: true,
-        grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text, precision: 0, callback: formatTick },
-      },
-      // Highest-ranked on top.
+      x: { display: false, beginAtZero: true },
+      // Highest-ranked on top: a horizontal chart draws its first label there.
       y: {
-        display: !props.compact,
-        reverse: true,
-        grid: { color: palette.value.grid },
-        ticks: { color: palette.value.text },
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: palette.value.ink,
+          font: { size: fontSize },
+          // Names flush left, like the amounts flush right.
+          crossAlign: 'far',
+          // Every row keeps its name and amount, however short the chart.
+          autoSkip: false,
+          callback: (_value, index) => shorten(facet.bars[index]?.label ?? ''),
+        },
+      },
+      // The amounts, as a second category axis on the right, so Chart.js
+      // sizes their column.
+      amount: {
+        type: 'category',
+        position: 'right',
+        labels: facet.bars.map((bar) => amountOf(bar, currency)),
+        offset: true,
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: palette.value.ink,
+          font: { size: fontSize, weight: 'bold' },
+          crossAlign: 'far',
+          autoSkip: false,
+        },
       },
     },
     plugins: {
@@ -104,7 +118,7 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
       tooltip: {
         callbacks: {
           label: (item: TooltipItem<'bar'>) =>
-            facet.bars[item.dataIndex]?.tooltip ?? formatDisplayMoney(item.parsed.x ?? 0, currency),
+            amountOf(facet.bars[item.dataIndex] ?? { label: '', value: item.parsed.x ?? 0, color: '' }, currency),
         },
       },
     },
