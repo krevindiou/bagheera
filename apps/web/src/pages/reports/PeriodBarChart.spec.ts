@@ -36,8 +36,10 @@ describe('PeriodBarChart', () => {
     expect(chart.attributes('aria-label')).toBe('Holidays (EUR)');
   });
 
-  it('marks the last bar partial in its data table', () => {
-    const rows = mountChart()
+  it('marks the last bar partial in its data table, named by its currency', () => {
+    const wrapper = mountChart();
+    expect(wrapper.get('[data-testid="chart-data-table"] summary').text()).toBe('View data (EUR)');
+    const rows = wrapper
       .findAll('[data-testid="chart-data-table"] tbody tr')
       .map((row) => row.findAll('th, td').map((cell) => cell.text()));
     expect(rows).toEqual([

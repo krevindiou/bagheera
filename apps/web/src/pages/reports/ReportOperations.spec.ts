@@ -1,6 +1,7 @@
 import { toMinorUnits as m } from '@bagheera/money';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createQuerySerializer } from 'openapi-fetch';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 
@@ -80,6 +81,16 @@ describe('ReportOperations', () => {
     expect(operationCalls()).toEqual([
       { page: 1, pageSize: 20, currency: 'EUR', bucket: 'c1', kind: 'item' },
     ]);
+  });
+
+  it('requests the operations with no third party as an empty item bucket', async () => {
+    await mountList({ currency: 'EUR', bucket: '', kind: 'item', label: 'No third party' });
+    const [query] = operationCalls();
+    expect(query).toEqual({ page: 1, pageSize: 20, currency: 'EUR', bucket: '', kind: 'item' });
+    // openapi-fetch drops only undefined and null, so the empty key reaches the API.
+    expect(createQuerySerializer()(query)).toBe(
+      'page=1&pageSize=20&currency=EUR&bucket=&kind=item',
+    );
   });
 
   it('shows the filter and clears it with Show all', async () => {

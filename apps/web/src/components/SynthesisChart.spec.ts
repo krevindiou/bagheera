@@ -171,6 +171,47 @@ describe('SynthesisChart', () => {
     });
   });
 
+  it('shows a point its caller-worded tooltip, else its value and period', () => {
+    const wrapper = mount(SynthesisChart, {
+      ...withGlobalPlugins(),
+      props: {
+        label: 'Rent',
+        series: [
+          {
+            label: 'EUR',
+            color: '#000',
+            points: [
+              { period: '2026-01', value: 1 },
+              { period: '2026-02', value: 2, tooltip: '−€2.00 (in progress)' },
+            ],
+          },
+        ],
+      },
+    });
+    const label = (
+      wrapper.findComponent(Line).props('options') as unknown as {
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: (item: {
+                datasetIndex: number;
+                dataIndex: number;
+                formattedValue: string;
+                label: string;
+              }) => string;
+            };
+          };
+        };
+      }
+    ).plugins.tooltip.callbacks.label;
+    expect(label({ datasetIndex: 0, dataIndex: 1, formattedValue: '2', label: 'Feb 2026' })).toBe(
+      '−€2.00 (in progress)',
+    );
+    expect(label({ datasetIndex: 0, dataIndex: 0, formattedValue: '1', label: 'Jan 2026' })).toBe(
+      '1 (Jan 2026)',
+    );
+  });
+
   it('draws its gridlines and ticks in the theme tokens', () => {
     document.documentElement.style.setProperty('--border', '#36302a');
     document.documentElement.style.setProperty('--text-faint', '#9c9286');

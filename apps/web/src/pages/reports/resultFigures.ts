@@ -42,20 +42,22 @@ function money(minorUnits: number, measure: ReportMeasure, currency: string) {
   return measure !== 'expense' && minorUnits > 0 ? { value, tone: 'credit' as const } : { value };
 }
 
-// A chart's periods as data-table rows, the current one named "in progress".
+// A chart's periods as data-table rows, the current one named "in progress",
+// and each point's tooltip (the chart names its period itself).
 export function periodRows(
   points: PeriodPoint[],
   ctx: { measure: ReportMeasure; period: ReportPeriod },
   currency: string,
   t: (key: string) => string,
   locale: string,
-): { label: string; value: string }[] {
+): { label: string; value: string; tooltip: string }[] {
+  const inProgress = ` (${t('reports.inProgress')})`;
   return points.map((point) => {
     const label = formatPeriodLabel(point.period, locale as Locale, ctx.period);
-    return {
-      label: point.partial ? `${label} (${t('reports.inProgress')})` : label,
-      value: formatMeasure(point.value, ctx.measure, currency),
-    };
+    const value = formatMeasure(point.value, ctx.measure, currency);
+    return point.partial
+      ? { label: label + inProgress, value, tooltip: value + inProgress }
+      : { label, value, tooltip: value };
   });
 }
 
@@ -156,4 +158,12 @@ export function resultFigures(
       ];
     }
   }
+}
+
+// The homepage card's one figure: a periodic expense or income's last
+// complete period, a periodic net's average, otherwise the total.
+export function mainFigure(figures: Figure[], ctx: FiguresContext): Figure {
+  const key =
+    ctx.display !== 'periodic' ? 'total' : ctx.measure === 'net' ? 'average' : 'lastCompletePeriod';
+  return figures.find((figure) => figure.key === key) ?? figures[0];
 }

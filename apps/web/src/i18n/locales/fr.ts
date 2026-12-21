@@ -571,6 +571,7 @@ export default {
       biggest: 'Plus gros poste : {label}',
       operations: 'Opérations',
       dates: 'Dates',
+      totalLine: '{count} opération · {first} – {last} | {count} opérations · {first} – {last}',
     },
     lastOperation: 'Dernière opération le {date}',
     inProgress: 'en cours',

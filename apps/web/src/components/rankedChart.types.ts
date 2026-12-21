@@ -1,33 +1,16 @@
-import type { ReportPeriod } from '@bagheera/reference-data';
-
 export interface RankedChartBar {
   label: string;
   // Decimal amount: credit positive, debit negative, diverging from zero.
   value: number;
   color: string;
+  // The tooltip text, when the caller words it (a report's signed amount);
+  // the value as money otherwise.
+  tooltip?: string;
 }
 
-export interface RankedChartStackedPoint {
-  period: string;
-  value: number;
+// One chart per currency: horizontal ranked bars, highest on top.
+export interface RankedChartFacet {
+  title: string;
+  currency: string;
+  bars: RankedChartBar[];
 }
-
-export interface RankedChartStackedSeries {
-  label: string;
-  color: string;
-  // Signed like RankedChartBar.value: Chart.js stacks negatives downward.
-  points: RankedChartStackedPoint[];
-}
-
-// One diverging chart per currency. A single period renders as horizontal
-// ranked bars ('snapshot'); several as bars stacked over time ('temporal'),
-// with the ranking as fixed segments. toDistributionFacets picks the kind.
-export type RankedChartFacet =
-  | { kind: 'snapshot'; title: string; currency: string; bars: RankedChartBar[] }
-  | {
-      kind: 'temporal';
-      title: string;
-      currency: string;
-      periodGrouping: ReportPeriod;
-      series: RankedChartStackedSeries[];
-    };

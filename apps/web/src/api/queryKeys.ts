@@ -58,9 +58,10 @@ export const queryKeys = {
 } as const;
 
 // Every query that can change when a report changes: the list, the
-// series/distribution a chart row drew from its settings, and its operations. Those two sit
-// under their own keys, so invalidating the list alone leaves an open chart
-// showing the figures it computed from the old settings.
+// series/distribution a chart row drew from its settings, and the
+// operations behind its bars. Those sit under their own keys, so
+// invalidating the list alone leaves an open report showing what it
+// computed from the old settings.
 export function invalidateReportData(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.reports }),

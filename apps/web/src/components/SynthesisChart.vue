@@ -32,6 +32,9 @@ export interface SynthesisChartPoint {
   // 'YYYY-MM...' string — only the year/month are used for the label.
   period: string;
   value: number;
+  // The tooltip text, when the caller words it (a report's signed amount,
+  // "in progress"); the value and its period otherwise.
+  tooltip?: string;
 }
 
 export interface SynthesisChartSeries {
@@ -159,7 +162,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     },
     tooltip: {
       callbacks: {
-        label: (item: TooltipItem<'line'>) => `${item.formattedValue} (${item.label})`,
+        label: (item: TooltipItem<'line'>) =>
+          drawn.value[item.datasetIndex]?.points[item.dataIndex]?.tooltip ??
+          `${item.formattedValue} (${item.label})`,
       },
     },
   },
