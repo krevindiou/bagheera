@@ -595,9 +595,10 @@ export default {
     },
     significantResultsNumber: 'Number of results shown',
     significantResultsNumberHint:
-      'The rest is combined into "Remaining expenses" and "Remaining income", along with any uncategorized operations.',
+      'The rest is combined into "Remaining expenses" and "Remaining income". Operations with no category get their own group.',
     otherExpenses: 'Remaining expenses',
     otherIncome: 'Remaining income',
+    uncategorized: 'No category',
     viewChart: 'View chart',
     hideChart: 'Hide chart',
     saved: 'Report saved',

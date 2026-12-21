@@ -61,6 +61,7 @@ function createDistributionReport(
 
 interface DistributionLabelSeries {
   label: string | null;
+  uncategorized: boolean;
   points: { period: string; value: number }[];
 }
 interface DistributionBody {
@@ -100,7 +101,7 @@ describe('GET /reports/:id/distribution', () => {
     expect((res.body as DistributionBody).hidden).toBe(true);
   });
 
-  it('ranks by category, folding uncategorized operations into Other', async () => {
+  it('ranks by category, keeping uncategorized operations apart from Other', async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankId = await createBank(mutate);
     const accountId = await createAccount(mutate, bankId);
@@ -109,12 +110,13 @@ describe('GET /reports/:id/distribution', () => {
 
     await createOperation(mutate, accountId, { amount: 100, categoryId: foodId });
     await createOperation(mutate, accountId, { amount: 30, categoryId: transportId });
-    // No categoryId at all — should land in the "Other" (null-label) bucket.
+    // No categoryId at all: its own bucket, never folded into Other.
     await createOperation(mutate, accountId, { amount: 5 });
 
     const created = await createDistributionReport(mutate, {
       title: 'By category',
       accountIds: [accountId],
+      significantResultsNumber: 1,
     });
     const { id } = (created.body as { report: { id: string } }).report;
 
@@ -123,10 +125,16 @@ describe('GET /reports/:id/distribution', () => {
     expect(body.hidden).toBe(false);
     expect(body.series).toHaveLength(1);
     expect(body.series[0].currency).toBe('EUR');
-    expect(snapshotValues(body.series[0].debit)).toEqual([
-      { label: 'Food', value: toMinorUnits(100) },
-      { label: 'Transport', value: toMinorUnits(30) },
-      { label: null, value: toMinorUnits(5) },
+    expect(
+      body.series[0].debit.map((s) => ({
+        label: s.label,
+        uncategorized: s.uncategorized,
+        value: s.points[0].value,
+      })),
+    ).toEqual([
+      { label: 'Food', uncategorized: false, value: toMinorUnits(100) },
+      { label: null, uncategorized: true, value: toMinorUnits(5) },
+      { label: null, uncategorized: false, value: toMinorUnits(30) },
     ]);
     expect(body.series[0].credit).toEqual([]);
   });

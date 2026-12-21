@@ -15,10 +15,19 @@ const OTHER_COLOR = '#8a837c';
 
 type Side = EntryType;
 
+// Stands for the uncategorized bucket in the color map: no category is
+// named with an empty string.
+const UNCATEGORIZED_KEY = '';
+
+const isOther = (s: ReportDistributionLabelSeries) => s.label === null && !s.uncategorized;
+const colorKey = (s: ReportDistributionLabelSeries) => s.label ?? UNCATEGORIZED_KEY;
+
 // The API sends one null-labelled "Other" bucket per side, so the side
-// decides which of the two it is.
-function labelText(label: string | null, side: Side, t: (key: string) => string): string {
-  if (label !== null) return label;
+// decides which of the two it is; the uncategorized bucket is null-labelled
+// too, but flagged.
+function labelText(s: ReportDistributionLabelSeries, side: Side, t: (key: string) => string) {
+  if (s.label !== null) return s.label;
+  if (s.uncategorized) return t('reports.uncategorized');
   return t(side === 'debit' ? 'reports.otherExpenses' : 'reports.otherIncome');
 }
 
@@ -40,13 +49,13 @@ function toBars(
   labelSeriesList: ReportDistributionLabelSeries[],
   currency: string,
   sign: 1 | -1,
-  labelOf: (label: string | null) => string,
-  colorOf: (label: string | null) => string,
+  labelOf: (series: ReportDistributionLabelSeries) => string,
+  colorOf: (series: ReportDistributionLabelSeries) => string,
 ): RankedChartBar[] {
   return labelSeriesList.map((series) => ({
-    label: labelOf(series.label),
+    label: labelOf(series),
     value: negate(series.points[0]?.value ?? 0, sign, currency),
-    color: colorOf(series.label),
+    color: colorOf(series),
   }));
 }
 
@@ -54,12 +63,12 @@ function toStackedSeries(
   labelSeriesList: ReportDistributionLabelSeries[],
   currency: string,
   sign: 1 | -1,
-  labelOf: (label: string | null) => string,
-  colorOf: (label: string | null) => string,
+  labelOf: (series: ReportDistributionLabelSeries) => string,
+  colorOf: (series: ReportDistributionLabelSeries) => string,
 ): RankedChartStackedSeries[] {
   return labelSeriesList.map((series) => ({
-    label: labelOf(series.label),
-    color: colorOf(series.label),
+    label: labelOf(series),
+    color: colorOf(series),
     points: series.points.map((point) => ({
       period: point.period,
       value: negate(point.value, sign, currency),
@@ -71,16 +80,16 @@ function toRankedFacet(
   currency: string,
   debit: ReportDistributionLabelSeries[],
   credit: ReportDistributionLabelSeries[],
-  labelOf: (label: string | null, side: Side) => string,
+  labelOf: (series: ReportDistributionLabelSeries, side: Side) => string,
   periodGrouping: PeriodGrouping,
   series: readonly string[],
 ): RankedChartFacet {
-  const creditLabel = (label: string | null) => labelOf(label, 'credit');
-  const debitLabel = (label: string | null) => labelOf(label, 'debit');
+  const creditLabel = (s: ReportDistributionLabelSeries) => labelOf(s, 'credit');
+  const debitLabel = (s: ReportDistributionLabelSeries) => labelOf(s, 'debit');
   if (isSnapshot(debit, credit)) {
     // One ranking by magnitude across both sides, in one hue: the label
     // names the category, the bar's length and side say the rest.
-    const barColor = (label: string | null) => (label === null ? OTHER_COLOR : series[0]);
+    const barColor = (s: ReportDistributionLabelSeries) => (isOther(s) ? OTHER_COLOR : series[0]);
     const bars = [
       ...toBars(credit, currency, 1, creditLabel, barColor),
       ...toBars(debit, currency, -1, debitLabel, barColor),
@@ -90,10 +99,11 @@ function toRankedFacet(
   // Stacked labels are told apart by color, dealt per chart, so same-named
   // labels on both sides share one.
   const palette = assignLabelColors(
-    [...credit, ...debit].map((s) => s.label).filter((label): label is string => label !== null),
+    [...credit, ...debit].filter((s) => !isOther(s)).map(colorKey),
     series,
   );
-  const colorOf = (label: string | null) => (label === null ? OTHER_COLOR : palette.get(label)!);
+  const colorOf = (s: ReportDistributionLabelSeries) =>
+    isOther(s) ? OTHER_COLOR : palette.get(colorKey(s))!;
   return {
     kind: 'temporal',
     title: currency,
@@ -121,13 +131,13 @@ export function toDistributionFacets(
   // Category and payment-method labels are seeded reference data, shown
   // translated; third-party labels are the member's own text.
   const translateLabels = distribution.dataGrouping !== 'third_party';
-  const labelOf = (label: string | null, side: Side) =>
-    label !== null && translateLabels
+  const labelOf = (s: ReportDistributionLabelSeries, side: Side) =>
+    s.label !== null && translateLabels
       ? referenceName(
           distribution.dataGrouping === 'category' ? 'categories' : 'paymentMethods',
-          label,
+          s.label,
         )
-      : labelText(label, side, t);
+      : labelText(s, side, t);
   return distribution.series
     .filter((s) => s.debit.length > 0 || s.credit.length > 0)
     .map((s) => toRankedFacet(s.currency, s.debit, s.credit, labelOf, periodGrouping, series));

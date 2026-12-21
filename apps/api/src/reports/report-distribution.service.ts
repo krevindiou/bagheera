@@ -28,15 +28,22 @@ export type ReportDistribution = ReportDistributionDto;
 type Side = EntryType;
 
 // One row per currency/period/side and label, the ranked tail already folded
-// into Other (`label` and `rank` null), so at most `limit + 1` per bucket.
+// into Other (`label` and `rank` null) and the uncategorized operations into
+// their own row (`uncategorized`), so at most `limit + 2` per bucket.
 type RankedRow = {
   currency: string;
   period: string | null;
   side: Side;
   label: string | null;
   rank: number | null;
+  uncategorized: boolean;
   amount: string;
 };
+
+// The amounts map's key for the uncategorized operations, apart from
+// Other's `null`.
+const UNCATEGORIZED = Symbol('uncategorized');
+type LabelKey = string | null | typeof UNCATEGORIZED;
 
 // Labels are ranked by whole-range total, desc, ties by label under ICU's
 // root collation — the order `localeCompare` gives, not the database's own.
@@ -76,10 +83,7 @@ export class ReportDistributionService {
     // currency -> side -> label (null = Other) -> period -> minor-units sum
     const byCurrency = new Map<
       string,
-      Record<
-        Side,
-        { ranks: Map<string, number>; amounts: Map<string | null, Map<string, MinorUnits>> }
-      >
+      Record<Side, { ranks: Map<string, number>; amounts: Map<LabelKey, Map<string, MinorUnits>> }>
     >();
     const periodsByCurrency = new Map<string, Set<string>>();
 
@@ -104,7 +108,12 @@ export class ReportDistributionService {
       if (row.label !== null && row.rank !== null) {
         side.ranks.set(row.label, row.rank);
       }
-      addAmount(side.amounts, row.label, periodKey, Number(row.amount) as MinorUnits);
+      addAmount(
+        side.amounts,
+        row.uncategorized ? UNCATEGORIZED : row.label,
+        periodKey,
+        Number(row.amount) as MinorUnits,
+      );
     }
 
     const series: ReportDistributionSeries[] = [];
@@ -135,9 +144,10 @@ export class ReportDistributionService {
 
   // Ranked and capped in Postgres, so the API never holds one row per label:
   // each side's top `limit` non-null labels by whole-range total keep their
-  // own rows, and every other label — a null one (uncategorized) included,
-  // whatever its size — sums into Other. The top set is fixed over the whole
-  // range, not re-ranked per period.
+  // own rows, every other label sums into Other, and a null one
+  // (uncategorized), whatever its size, keeps a row of its own outside the
+  // ranking. The top set is fixed over the whole range, not re-ranked per
+  // period.
   private async rankedRows(
     rpt: typeof report.$inferSelect,
     accountIds: string[],
@@ -164,20 +174,21 @@ export class ReportDistributionService {
         group by currency, label
       )
       select b.currency, to_char(b.period::date, 'YYYY-MM-DD') as period, 'debit' as side,
-        r.label, r.debit_rank::int as rank, sum(b.debit_sum)::text as amount
+        r.label, r.debit_rank::int as rank, b.label is null as uncategorized,
+        sum(b.debit_sum)::text as amount
       from base b
       left join ranked r
         on r.currency = b.currency and r.label = b.label and r.debit_rank <= ${limit}
       where b.debit_sum is not null
-      group by b.currency, b.period, r.label, r.debit_rank
+      group by b.currency, b.period, r.label, r.debit_rank, b.label is null
       union all
       select b.currency, to_char(b.period::date, 'YYYY-MM-DD'), 'credit',
-        r.label, r.credit_rank::int, sum(b.credit_sum)::text
+        r.label, r.credit_rank::int, b.label is null, sum(b.credit_sum)::text
       from base b
       left join ranked r
         on r.currency = b.currency and r.label = b.label and r.credit_rank <= ${limit}
       where b.credit_sum is not null
-      group by b.currency, b.period, r.label, r.credit_rank`);
+      group by b.currency, b.period, r.label, r.credit_rank, b.label is null`);
     return result.rows;
   }
 
@@ -238,8 +249,8 @@ export class ReportDistributionService {
 }
 
 function addAmount(
-  bySide: Map<string | null, Map<string, MinorUnits>>,
-  label: string | null,
+  bySide: Map<LabelKey, Map<string, MinorUnits>>,
+  label: LabelKey,
   period: string,
   value: MinorUnits,
 ): void {
@@ -251,24 +262,29 @@ function addAmount(
   periods.set(period, ((periods.get(period) ?? 0) + value) as MinorUnits);
 }
 
-// One series per label, in rank order, "Other" last, each zero-filled over
-// `periodKeys` so stacked series share an axis.
+// One series per label, in rank order, then the uncategorized operations,
+// "Other" last, each zero-filled over `periodKeys` so stacked series share
+// an axis.
 function assembleLabelSeries(
-  bySide: Map<string | null, Map<string, MinorUnits>>,
+  bySide: Map<LabelKey, Map<string, MinorUnits>>,
   periodKeys: string[],
   grouping: PeriodGrouping,
   ranked: string[],
 ): ReportDistributionLabelSeries[] {
-  const labelsInOrder: (string | null)[] = [...ranked, ...(bySide.has(null) ? [null] : [])];
   const series: ReportDistributionLabelSeries[] = [];
-  for (const label of labelsInOrder) {
-    const periods = bySide.get(label);
+  const keys: LabelKey[] = [...ranked, UNCATEGORIZED, null];
+  for (const key of keys) {
+    const periods = bySide.get(key);
     if (!periods) continue;
-    const points = periodKeys.map((key) => ({
-      period: grouping === 'all' ? currentYearStart() : key,
-      value: (periods.get(key) ?? 0) as MinorUnits,
+    const points = periodKeys.map((period) => ({
+      period: grouping === 'all' ? currentYearStart() : period,
+      value: (periods.get(period) ?? 0) as MinorUnits,
     }));
-    series.push({ label, points });
+    series.push({
+      label: key === UNCATEGORIZED ? null : key,
+      uncategorized: key === UNCATEGORIZED,
+      points,
+    });
   }
   return series;
 }

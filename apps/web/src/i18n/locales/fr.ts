@@ -612,9 +612,10 @@ export default {
     },
     significantResultsNumber: 'Nombre de résultats affichés',
     significantResultsNumberHint:
-      'Le reste est regroupé dans « Reste des dépenses » et « Reste des revenus », avec les opérations non catégorisées.',
+      'Le reste est regroupé dans « Reste des dépenses » et « Reste des revenus ». Les opérations sans catégorie ont leur propre groupe.',
     otherExpenses: 'Reste des dépenses',
     otherIncome: 'Reste des revenus',
+    uncategorized: 'Sans catégorie',
     viewChart: 'Voir le graphique',
     hideChart: 'Masquer le graphique',
     saved: 'Rapport enregistré',

@@ -58,10 +58,14 @@ export class ReportSeriesDto {
 }
 
 export class ReportDistributionLabelSeriesDto {
-  // null = "Other": the tail past the top N, plus uncategorized operations.
-  // The top N is ranked over the whole range and fixed across periods, so
-  // stacked segments don't reshuffle from one period to the next.
+  // null = "Other" (the tail past the top N), or the uncategorized
+  // operations when `uncategorized` is set. The top N is ranked over the
+  // whole range and fixed across periods, so stacked segments don't
+  // reshuffle from one period to the next.
   label!: string | null;
+  // Operations with no category, kept apart from "Other" so they show; only
+  // a 'category' report has any.
+  uncategorized!: boolean;
   points!: ChartPointDto[];
 }
 
