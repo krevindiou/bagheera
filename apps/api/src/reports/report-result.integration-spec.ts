@@ -79,7 +79,7 @@ describe('ReportResultService', () => {
     ) => ({
       accountId,
       valueDate,
-      debit: m(amount),
+      debit: toMinorUnits(amount),
       thirdParty,
       categoryId: categoryName ? ids[categoryName] : null,
       paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
@@ -94,7 +94,7 @@ describe('ReportResultService', () => {
     ) => ({
       accountId,
       valueDate,
-      credit: m(amount),
+      credit: toMinorUnits(amount),
       thirdParty,
       categoryId: ids[categoryName],
       paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
@@ -115,7 +115,7 @@ describe('ReportResultService', () => {
       {
         accountId: checking.id,
         valueDate: '2025-06-05',
-        debit: m(200),
+        debit: toMinorUnits(200),
         thirdParty: 'Savings',
         paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
         transferAccountId: savings.id,
@@ -123,7 +123,7 @@ describe('ReportResultService', () => {
       {
         accountId: savings.id,
         valueDate: '2025-06-05',
-        credit: m(200),
+        credit: toMinorUnits(200),
         thirdParty: 'Checking',
         paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_CREDIT,
         transferAccountId: checking.id,

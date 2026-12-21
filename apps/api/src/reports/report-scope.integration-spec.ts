@@ -3,6 +3,8 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, eq, isNull } from 'drizzle-orm';
 import { account, category } from '../db/schema/index.js';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { DRIZZLE } from '../db/db.constants.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank, insertMember } from '../test-support/db-fixtures.js';
 import { MemberId } from '../security/ids.js';
@@ -35,6 +37,9 @@ describe('resolveScope', () => {
     await app.close();
   });
 
+  // The app's database as resolveScope takes it, without the schema typing.
+  const scopeDb = () => app.get<NodePgDatabase>(DRIZZLE);
+
   // A member with two accounts, plus another member's account that must
   // never leak in.
   async function seed(timeZone?: string) {
@@ -59,7 +64,7 @@ describe('resolveScope', () => {
   it('resolves an empty account selection to every reachable account', async () => {
     const { memberId, first, second } = await seed();
 
-    const scope = await resolveScope(getDb(app), definition, memberId);
+    const scope = await resolveScope(scopeDb(), definition, memberId);
 
     expect(scope?.accountIds.toSorted()).toEqual([first.id, second.id].toSorted());
   });
@@ -68,7 +73,7 @@ describe('resolveScope', () => {
     const { memberId, first, otherAccount } = await seed();
 
     const scope = await resolveScope(
-      getDb(app),
+      scopeDb(),
       { ...definition, accountIds: [first.id, otherAccount.id] },
       memberId,
     );
@@ -81,7 +86,7 @@ describe('resolveScope', () => {
     await getDb(app).update(account).set({ deleted: true }).where(eq(account.id, first.id));
 
     const scope = await resolveScope(
-      getDb(app),
+      scopeDb(),
       { ...definition, accountIds: [first.id] },
       memberId,
     );
@@ -99,7 +104,7 @@ describe('resolveScope', () => {
     expect(children.length).toBeGreaterThan(0);
 
     const scope = await resolveScope(
-      getDb(app),
+      scopeDb(),
       { ...definition, categoryIds: [food, children[0].id] },
       memberId,
     );
@@ -115,7 +120,7 @@ describe('resolveScope', () => {
       .where(eq(category.parentId, await categoryNamed('Food')));
 
     const scope = await resolveScope(
-      getDb(app),
+      scopeDb(),
       { ...definition, categoryIds: [child.id, randomUUID()] },
       memberId,
     );
@@ -127,7 +132,7 @@ describe('resolveScope', () => {
     const { memberId } = await seed();
 
     const scope = await resolveScope(
-      getDb(app),
+      scopeDb(),
       { ...definition, categoryIds: [randomUUID()] },
       memberId,
     );
@@ -141,7 +146,7 @@ describe('resolveScope', () => {
     // fixed past day, so dropping `now` can never pass by chance.
     const now = new Date('2020-06-14T12:00:00Z');
 
-    const scope = await resolveScope(getDb(app), definition, memberId, now);
+    const scope = await resolveScope(scopeDb(), definition, memberId, now);
 
     expect(scope?.today).toBe('2020-06-15');
     expect(scope?.to).toBe('2020-06-15');
