@@ -36,9 +36,9 @@ function dbWith(categoryRows: { id: string }[] = []) {
 
 describe('expandCategoryIds', () => {
   it('reads nothing for an empty selection', async () => {
-    const db = dbWith();
-    expect(await expandCategoryIds(db, [])).toEqual([]);
-    expect(db.select).not.toHaveBeenCalled();
+    const select = vi.fn();
+    expect(await expandCategoryIds({ select } as unknown as NodePgDatabase, [])).toEqual([]);
+    expect(select).not.toHaveBeenCalled();
   });
 
   it('returns each category found once', async () => {
