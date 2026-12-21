@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { Bar, Line } from 'vue-chartjs';
 import { toMinorUnits as m } from '@bagheera/money';
 import RankedChart from '../../components/RankedChart.vue';
 import SynthesisChart from '../../components/SynthesisChart.vue';
@@ -11,7 +12,11 @@ import type { CurrencyResult, ReportResult } from './reports.types';
 const eur: CurrencyResult = {
   currency: 'EUR',
   lastOperationDate: '2026-08-14',
-  figures: { total: m(300), averagePerPeriod: m(100), lastCompletePeriod: null },
+  figures: {
+    total: m(300),
+    averagePerPeriod: m(100),
+    lastCompletePeriod: { period: '2026-07-01', value: m(200), partial: false },
+  },
   points: [
     { period: '2026-07-01', value: m(200), partial: false },
     { period: '2026-08-01', value: m(100), partial: true },
@@ -28,6 +33,20 @@ const periodic: ReportResult = {
 
 function mountView(props: Record<string, unknown>) {
   return mount(ReportResultView, { ...withGlobalPlugins(), props: props as never });
+}
+
+// The tooltip text Chart.js would show for a point of a chart's first dataset.
+function tooltip(chartOptions: unknown, dataIndex: number): string {
+  const options = chartOptions as {
+    plugins: { tooltip: { callbacks: { label: (item: unknown) => string } } };
+  };
+  return options.plugins.tooltip.callbacks.label({
+    datasetIndex: 0,
+    dataIndex,
+    parsed: { x: 0, y: 0 },
+    formattedValue: '',
+    label: '',
+  });
 }
 
 function figures(block: ReturnType<typeof mountView>) {
@@ -83,6 +102,9 @@ describe('ReportResultView', () => {
     ]);
     expect(chart.props('periodGrouping')).toBe('month');
     expect(wrapper.text()).toContain('Aug 2026 (in progress)');
+    const line = wrapper.getComponent(Line).props('options');
+    expect(tooltip(line, 0)).toBe('−€200.00');
+    expect(tooltip(line, 1)).toBe('−€100.00 (in progress)');
   });
 
   it('draws a breakdown as ranked bars, the rest in the control grey, and emits its kind', () => {
@@ -112,7 +134,6 @@ describe('ReportResultView', () => {
     const chart = wrapper.getComponent(RankedChart);
     expect(chart.props('facets')).toMatchObject([
       {
-        kind: 'snapshot',
         currency: 'EUR',
         bars: [
           { label: 'rest', value: 20, color: '#c2410c' },
@@ -121,6 +142,8 @@ describe('ReportResultView', () => {
         ],
       },
     ]);
+    const bars = wrapper.getComponent(Bar).props('options');
+    expect([0, 1, 2].map((index) => tooltip(bars, index))).toEqual(['−€20.00', '−€6.00', '−€4.00']);
     chart.vm.$emit('select', 'EUR', 0);
     chart.vm.$emit('select', 'EUR', 2);
     expect(wrapper.emitted('select-bucket')).toEqual([
@@ -151,10 +174,76 @@ describe('ReportResultView', () => {
     expect(wrapper.findComponent(RankedChart).exists()).toBe(false);
   });
 
-  it('shows only the first figure and a mini chart when compact', () => {
-    const wrapper = mountView({ result: periodic, compact: true });
-    expect(figures(wrapper)).toEqual(['Total−€300.00', 'Total−$300.00']);
-    expect(wrapper.text()).not.toContain('Last operation');
-    expect(wrapper.findAllComponents(PeriodBarChart)[0].props('compact')).toBe(true);
+  describe('compact (the homepage card)', () => {
+    it("shows a periodic expense's last complete period and a mini chart", () => {
+      const wrapper = mountView({ result: periodic, compact: true });
+      expect(figures(wrapper)).toEqual(['Jul 2026−€200.00', 'Jul 2026−$200.00']);
+      expect(wrapper.text()).not.toContain('Last operation');
+      expect(wrapper.find('[data-testid="chart-data-table"]').exists()).toBe(false);
+      expect(wrapper.findAllComponents(PeriodBarChart)[0].props('compact')).toBe(true);
+    });
+
+    it("shows a periodic net's average per period", () => {
+      const wrapper = mountView({
+        result: { ...periodic, measure: 'net', currencies: [eur] },
+        compact: true,
+      });
+      expect(figures(wrapper)).toEqual(['Average per month+€100.00']);
+    });
+
+    it('shows a cumulative total to date and a breakdown total', () => {
+      const cumulative = mountView({
+        result: {
+          ...periodic,
+          display: 'cumulative',
+          currencies: [{ ...eur, figures: { total: m(300), periodCount: 2 } }],
+        },
+        compact: true,
+      });
+      expect(figures(cumulative)).toEqual(['Total to date−€300.00']);
+
+      const breakdown = mountView({
+        result: {
+          display: 'breakdown',
+          measure: 'income',
+          period: null,
+          currencies: [
+            {
+              currency: 'EUR',
+              lastOperationDate: null,
+              figures: {
+                total: m(30),
+                biggest: { kind: 'item', key: 'c1', label: 'Salary', value: m(30) },
+              },
+              items: [{ kind: 'item', key: 'c1', label: 'Salary', value: m(30) }],
+            },
+          ],
+        },
+        compact: true,
+      });
+      expect(figures(breakdown)).toEqual(['Total+€30.00']);
+      expect(breakdown.findComponent(RankedChart).exists()).toBe(false);
+    });
+
+    it('shows a total with its operation count and dates', () => {
+      const wrapper = mountView({
+        result: {
+          display: 'total',
+          measure: 'expense',
+          period: null,
+          currencies: [
+            {
+              currency: 'EUR',
+              lastOperationDate: '2026-10-04',
+              figures: { total: m(10) },
+              total: { value: m(10), count: 2, firstDate: '2026-10-01', lastDate: '2026-10-04' },
+            },
+          ],
+        },
+        compact: true,
+      });
+      expect(figures(wrapper)).toEqual(['Total−€10.00']);
+      expect(wrapper.text()).toContain('2 operations · Oct 1, 2026 – Oct 4, 2026');
+    });
   });
 });

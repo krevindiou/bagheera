@@ -14,8 +14,6 @@ import {
   type TooltipItem,
 } from 'chart.js';
 import { formatDisplayMoney } from '../domain/money';
-import { formatPeriodLabel } from './periodLabel';
-import type { Locale } from '../i18n/locales';
 import type { RankedChartBar, RankedChartFacet } from './rankedChart.types';
 import { useChartPalette } from './chartColors';
 
@@ -46,13 +44,9 @@ function emphasizeZero(ctx: { tick: { value: number } }): string {
 }
 
 // Hidden when every facet is empty.
-const hasData = computed(() =>
-  props.facets.some(
-    (facet) => (facet.kind === 'snapshot' ? facet.bars.length : facet.series.length) > 0,
-  ),
-);
+const hasData = computed(() => props.facets.some((facet) => facet.bars.length > 0));
 
-// Height per row, unlike the stacked chart.
+// Height per row.
 function snapshotHeight(bars: RankedChartBar[]): number {
   return Math.max(bars.length * 32, 80);
 }
@@ -62,7 +56,7 @@ function facetAriaLabel(facet: RankedChartFacet): string {
   return props.reportTitle ? `${props.reportTitle} (${facet.currency})` : facet.currency;
 }
 
-function snapshotChartData(facet: RankedChartFacet & { kind: 'snapshot' }): ChartData<'bar'> {
+function snapshotChartData(facet: RankedChartFacet): ChartData<'bar'> {
   return {
     labels: facet.bars.map((bar) => bar.label),
     datasets: [
@@ -76,7 +70,8 @@ function snapshotChartData(facet: RankedChartFacet & { kind: 'snapshot' }): Char
   };
 }
 
-function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
+function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
+  const { currency } = facet;
   return {
     indexAxis: 'y',
     responsive: true,
@@ -101,56 +96,8 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (item: TooltipItem<'bar'>) => formatDisplayMoney(item.parsed.x ?? 0, currency),
-        },
-      },
-    },
-  };
-}
-
-function stackedChartData(facet: RankedChartFacet & { kind: 'temporal' }): ChartData<'bar'> {
-  const reference = facet.series[0];
-  return {
-    labels: reference
-      ? reference.points.map((point) =>
-          formatPeriodLabel(point.period, locale.value as Locale, facet.periodGrouping),
-        )
-      : [],
-    datasets: facet.series.map((series) => ({
-      label: series.label,
-      data: series.points.map((point) => point.value),
-      backgroundColor: series.color,
-      // Every dataset shares one stack, so bars sum to the period total
-      // rather than sitting side by side.
-      stack: 'ranked',
-      categoryPercentage: 0.6,
-      barPercentage: 0.7,
-    })),
-  };
-}
-
-function stackedChartOptions(currency: string): ChartOptions<'bar'> {
-  return {
-    responsive: true,
-    maintainAspectRatio: false,
-    scales: {
-      x: {
-        stacked: true,
-        grid: { color: palette.value.grid },
-        ticks: { color: palette.value.text, autoSkip: true, maxRotation: 0 },
-      },
-      y: {
-        stacked: true,
-        grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
-        ticks: { color: palette.value.text, precision: 0, callback: formatTick },
-      },
-    },
-    plugins: {
-      legend: { display: true, labels: { color: palette.value.text } },
-      tooltip: {
-        callbacks: {
           label: (item: TooltipItem<'bar'>) =>
-            `${item.dataset.label}: ${formatDisplayMoney(item.parsed.y ?? 0, currency)}`,
+            facet.bars[item.dataIndex]?.tooltip ?? formatDisplayMoney(item.parsed.x ?? 0, currency),
         },
       },
     },
@@ -160,28 +107,21 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
 
 <template>
   <div v-if="hasData" class="ranked-chart">
-    <div v-for="facet in props.facets" :key="facet.title" class="ranked-chart-facet">
+    <div
+      v-for="facet in props.facets"
+      :key="`${facet.currency}-${facet.title}`"
+      class="ranked-chart-facet"
+    >
       <h4 v-if="facet.title" class="ranked-chart-title">{{ facet.title }}</h4>
 
       <div
-        v-if="facet.kind === 'snapshot'"
         class="ranked-chart-canvas"
         :style="{ height: `${snapshotHeight(facet.bars)}px` }"
         role="img"
         :aria-label="facetAriaLabel(facet)"
         data-testid="ranked-snapshot-chart"
       >
-        <Bar :data="snapshotChartData(facet)" :options="snapshotChartOptions(facet.currency)" />
-      </div>
-
-      <div
-        v-else
-        class="ranked-chart-canvas"
-        role="img"
-        :aria-label="facetAriaLabel(facet)"
-        data-testid="ranked-stacked-chart"
-      >
-        <Bar :data="stackedChartData(facet)" :options="stackedChartOptions(facet.currency)" />
+        <Bar :data="snapshotChartData(facet)" :options="snapshotChartOptions(facet)" />
       </div>
     </div>
   </div>
@@ -197,9 +137,5 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
   font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 12px;
-}
-
-.ranked-chart-canvas {
-  height: 240px;
 }
 </style>

@@ -126,10 +126,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
     legend: { display: false },
     tooltip: {
       callbacks: {
-        label: (item: TooltipItem<'bar'>) =>
-          props.points[item.dataIndex].partial
-            ? `${rows.value[item.dataIndex].value} (${t('reports.inProgress')})`
-            : rows.value[item.dataIndex].value,
+        label: (item: TooltipItem<'bar'>) => rows.value[item.dataIndex].tooltip,
       },
     },
   },
@@ -153,6 +150,7 @@ const ariaLabel = computed(() =>
     <ChartDataTable
       v-if="!compact"
       :rows="rows"
+      :name="currency"
       selectable
       @select="emit('select', points[$event].period)"
     />

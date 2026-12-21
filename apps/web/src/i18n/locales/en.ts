@@ -555,6 +555,7 @@ export default {
       biggest: 'Biggest item: {label}',
       operations: 'Operations',
       dates: 'Dates',
+      totalLine: '{count} operation · {first} – {last} | {count} operations · {first} – {last}',
     },
     lastOperation: 'Last operation on {date}',
     inProgress: 'in progress',

@@ -10,15 +10,14 @@ describe('RankedChart', () => {
   it('renders nothing when every facet is empty', () => {
     const wrapper = mount(RankedChart, {
       ...withGlobalPlugins(),
-      props: { facets: [{ kind: 'snapshot', title: 'USD Debit', currency: 'USD', bars: [] }] },
+      props: { facets: [{ title: 'USD Debit', currency: 'USD', bars: [] }] },
     });
     expect(wrapper.find('.ranked-chart').exists()).toBe(false);
   });
 
-  describe('snapshot facets (single-period ranking)', () => {
+  describe('ranked bars', () => {
     const facets: RankedChartFacet[] = [
       {
-        kind: 'snapshot',
         title: 'USD Debit',
         currency: 'USD',
         bars: [
@@ -64,7 +63,6 @@ describe('RankedChart', () => {
       });
       const many: RankedChartFacet[] = [
         {
-          kind: 'snapshot',
           title: 'USD Debit',
           currency: 'USD',
           bars: Array.from({ length: 10 }, (_, i) => ({
@@ -101,9 +99,25 @@ describe('RankedChart', () => {
       expect(wrapper.emitted('select')).toEqual([['USD', 1]]);
     });
 
-    it("doesn't render a stacked chart for a snapshot facet", () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      expect(wrapper.find('[data-testid="ranked-stacked-chart"]').exists()).toBe(false);
+    it('shows a bar its caller-worded tooltip, else its value as money', () => {
+      const worded: RankedChartFacet[] = [
+        {
+          ...facets[0],
+          bars: [{ ...facets[0].bars[0], tooltip: '−$100.00' }, facets[0].bars[1]],
+        },
+      ];
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: worded } });
+      const label = (
+        wrapper.findComponent(Bar).props('options') as unknown as {
+          plugins: {
+            tooltip: {
+              callbacks: { label: (item: { dataIndex: number; parsed: { x: number } }) => string };
+            };
+          };
+        }
+      ).plugins.tooltip.callbacks.label;
+      expect(label({ dataIndex: 0, parsed: { x: 100 } })).toBe('−$100.00');
+      expect(label({ dataIndex: 1, parsed: { x: 10 } })).toBe('$10.00');
     });
 
     it('draws its gridlines in the theme tokens, the zero line in the tick color', () => {
@@ -155,122 +169,17 @@ describe('RankedChart', () => {
     });
   });
 
-  describe('temporal facets (multi-period ranking)', () => {
-    const facets: RankedChartFacet[] = [
-      {
-        kind: 'temporal',
-        title: 'USD Debit',
-        currency: 'USD',
-        periodGrouping: 'month',
-        series: [
-          {
-            label: 'Food',
-            color: '#0f766e',
-            points: [
-              { period: '2026-01-01', value: 100 },
-              { period: '2026-02-01', value: 80 },
-            ],
-          },
-          {
-            label: 'Other',
-            color: 'rgba(0,0,0,0.35)',
-            points: [
-              { period: '2026-01-01', value: 10 },
-              { period: '2026-02-01', value: 20 },
-            ],
-          },
-        ],
-      },
-    ];
-
-    it.each([
-      ['year', ['2025-01-01', '2026-01-01'], ['2025', '2026']],
-      ['quarter', ['2026-01-01', '2026-04-01'], ['Q1 2026', 'Q2 2026']],
-    ] as const)('labels %s buckets by their period grouping', (periodGrouping, periods, labels) => {
-      const grouped: RankedChartFacet[] = [
-        {
-          kind: 'temporal',
-          title: 'USD',
-          currency: 'USD',
-          periodGrouping,
-          series: [
-            {
-              label: 'Food',
-              color: '#0f766e',
-              points: periods.map((period) => ({ period, value: 10 })),
-            },
-          ],
-        },
-      ];
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: grouped } });
-      expect(wrapper.findComponent(Bar).props('data')).toMatchObject({ labels });
-    });
-
-    it('renders a stacked bar chart with one dataset per label, sharing one stack', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      expect(wrapper.find('[data-testid="ranked-stacked-chart"]').exists()).toBe(true);
-      expect(wrapper.find('[data-testid="ranked-snapshot-chart"]').exists()).toBe(false);
-      const canvas = wrapper.get('[data-testid="ranked-stacked-chart"]');
-      expect(canvas.attributes('role')).toBe('img');
-      expect(canvas.attributes('aria-label')).toBe('USD');
-
-      const chart = wrapper.findComponent(Bar);
-      expect(chart.props('data')).toMatchObject({
-        labels: ['Jan 2026', 'Feb 2026'],
-        datasets: [
-          { label: 'Food', data: [100, 80], backgroundColor: '#0f766e', stack: 'ranked' },
-          {
-            label: 'Other',
-            data: [10, 20],
-            backgroundColor: 'rgba(0,0,0,0.35)',
-            stack: 'ranked',
-          },
-        ],
-      });
-    });
-
-    it('stacks both axes', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      const chart = wrapper.findComponent(Bar);
-      expect(chart.props('options')).toMatchObject({
-        scales: { x: { stacked: true }, y: { stacked: true } },
-      });
-    });
-
-    it('ticks whole numbers only on the value axis', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      expect(wrapper.findComponent(Bar).props('options')?.scales?.y?.ticks).toMatchObject({
-        precision: 0,
-      });
-    });
-
-    it('emphasizes the zero gridline on the value (y) axis, separating credit from debit', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      const options = wrapper.findComponent(Bar).props('options');
-      const grid = options?.scales?.y?.grid as {
-        color: (ctx: { tick: { value: number } }) => string;
-        lineWidth: (ctx: { tick: { value: number } }) => number;
-      };
-      expect(grid.color({ tick: { value: 0 } })).not.toBe(grid.color({ tick: { value: 5 } }));
-      expect(grid.lineWidth({ tick: { value: 0 } })).toBeGreaterThan(
-        grid.lineWidth({ tick: { value: 5 } }),
-      );
-    });
-  });
-
   it('renders one section per facet', () => {
     const wrapper = mount(RankedChart, {
       ...withGlobalPlugins(),
       props: {
         facets: [
           {
-            kind: 'snapshot',
             title: 'USD Debit',
             currency: 'USD',
             bars: [{ label: 'Food', value: 100, color: '#0f766e' }],
           },
           {
-            kind: 'snapshot',
             title: 'USD Credit',
             currency: 'USD',
             bars: [{ label: 'Salary', value: 500, color: '#2b6cb0' }],

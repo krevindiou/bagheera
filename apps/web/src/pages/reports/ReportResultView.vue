@@ -3,19 +3,26 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ReportBreakdown } from '@bagheera/reference-data';
 import RankedChart from '../../components/RankedChart.vue';
-import SynthesisChart from '../../components/SynthesisChart.vue';
+import SynthesisChart, { type SynthesisChartSeries } from '../../components/SynthesisChart.vue';
+import type { RankedChartFacet } from '../../components/rankedChart.types';
 import { useChartPalette } from '../../components/chartColors';
 import { formatPeriodLabel } from '../../components/periodLabel';
 import { formatDate, toDisplayAmount, toDisplayPoints } from '../../domain/money';
 import type { Locale } from '../../i18n/locales';
 import ChartDataTable from './ChartDataTable.vue';
 import PeriodBarChart from './PeriodBarChart.vue';
-import { breakdownItemLabel, formatMeasure, periodRows, resultFigures } from './resultFigures';
+import {
+  breakdownItemLabel,
+  formatMeasure,
+  mainFigure,
+  periodRows,
+  resultFigures,
+} from './resultFigures';
 import type { CurrencyResult, ReportOperationsFilter, ReportResult } from './reports.types';
 
 // A report's result, one block per currency (never added together): its
 // figures, its last operation date and the chart of its display. `compact`
-// is the homepage card: the first figure and a mini chart only. Selecting a
+// is the homepage card: the display's main figure and a mini chart only. Selecting a
 // bar (or its data-table row) emits the filter for its operations.
 // `breakdownBy` decides how breakdown items are named; `title` names the
 // charts for assistive tech.
@@ -40,7 +47,17 @@ const ctx = computed(() => ({
 
 function figures(currency: CurrencyResult) {
   const list = resultFigures(currency, ctx.value, t, locale.value);
-  return props.compact ? list.slice(0, 1) : list;
+  return props.compact ? [mainFigure(list, ctx.value)] : list;
+}
+
+// A total's card: its operation count and dates, under the figure.
+function totalLine({ total }: CurrencyResult) {
+  if (!total) return null;
+  return t(
+    'reports.figures.totalLine',
+    { count: total.count, first: formatDate(total.firstDate), last: formatDate(total.lastDate) },
+    total.count,
+  );
 }
 
 function selectPeriod(currency: string, bucket: string) {
@@ -67,28 +84,43 @@ function selectItem(currency: CurrencyResult, index: number) {
   });
 }
 
-function breakdownFacets(currency: CurrencyResult) {
-  const labels = itemLabels(currency);
-  return [
-    {
-      kind: 'snapshot' as const,
-      title: '',
-      currency: currency.currency,
-      bars: (currency.items ?? []).map((item, index) => ({
-        label: labels[index],
-        value: toDisplayAmount(item.value, currency.currency),
-        color: item.kind === 'rest' ? palette.value.control : palette.value.series[0],
-      })),
-    },
-  ];
-}
-
 function breakdownRows(currency: CurrencyResult) {
   const labels = itemLabels(currency);
   return (currency.items ?? []).map((item, index) => ({
     label: labels[index],
     value: formatMeasure(item.value, props.result.measure, currency.currency),
   }));
+}
+
+// Bars grow from zero by magnitude; the tooltip carries the sign.
+function breakdownFacets(currency: CurrencyResult): RankedChartFacet[] {
+  const rows = breakdownRows(currency);
+  return [
+    {
+      title: '',
+      currency: currency.currency,
+      bars: (currency.items ?? []).map((item, index) => ({
+        label: rows[index].label,
+        value: toDisplayAmount(item.value, currency.currency),
+        color: item.kind === 'rest' ? palette.value.control : palette.value.series[0],
+        tooltip: rows[index].value,
+      })),
+    },
+  ];
+}
+
+function cumulativeSeries(currency: CurrencyResult): SynthesisChartSeries[] {
+  const tooltips = cumulativeRows(currency).map((row) => row.tooltip);
+  return [
+    {
+      label: currency.currency,
+      color: palette.value.series[0],
+      points: toDisplayPoints(currency.points ?? [], currency.currency).map((point, index) => ({
+        ...point,
+        tooltip: tooltips[index],
+      })),
+    },
+  ];
 }
 
 function cumulativeRows(currency: CurrencyResult) {
@@ -128,6 +160,9 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
         <dd :class="{ 'is-credit': figure.tone === 'credit' }">{{ figure.value }}</dd>
       </div>
     </dl>
+    <p v-if="compact && result.display === 'total' && totalLine(currency)" class="result-meta">
+      {{ totalLine(currency) }}
+    </p>
     <p v-if="!compact && currency.lastOperationDate" class="result-meta">
       {{ t('reports.lastOperation', { date: formatDate(currency.lastOperationDate) }) }}
     </p>
@@ -145,19 +180,13 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
 
     <template v-else-if="result.display === 'cumulative' && currency.points">
       <SynthesisChart
-        :series="[
-          {
-            label: currency.currency,
-            color: palette.series[0],
-            points: toDisplayPoints(currency.points, currency.currency),
-          },
-        ]"
+        :series="cumulativeSeries(currency)"
         :label="chartLabel(currency.currency)"
         :period-grouping="period"
         :height="compact ? 64 : 240"
         clean
       />
-      <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" />
+      <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />
     </template>
 
     <template v-else-if="result.display === 'breakdown' && currency.items && !compact">
@@ -168,6 +197,7 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
       />
       <ChartDataTable
         :rows="breakdownRows(currency)"
+        :name="currency.currency"
         selectable
         @select="selectItem(currency, $event)"
       />
