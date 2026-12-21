@@ -189,6 +189,43 @@ describe('ReportResultService', () => {
     });
   });
 
+  it('leaves periods cut by the range out of the average and the last complete period', async () => {
+    // From 2025-07-01: 2025 holds only its second half, 2026 is in progress.
+    const cut = await service.compute(
+      { ...base, range: 'last_12_months' },
+      memberId,
+      new Date('2026-06-15T12:00:00Z'),
+    );
+    expect(eur(cut.currencies).points).toEqual([
+      { period: '2025-01-01', value: m(1009), partial: false },
+      { period: '2026-01-01', value: 0, partial: true },
+    ]);
+    expect(eur(cut.currencies).figures).toEqual({
+      total: m(1009),
+      averagePerPeriod: null,
+      lastCompletePeriod: null,
+    });
+
+    // Q1 starts before dateFrom and Q4 ends after dateTo: only Q2 and Q3 count.
+    const quarters = await compute({
+      period: 'quarter',
+      range: 'custom',
+      dateFrom: '2023-02-01',
+      dateTo: '2023-11-15',
+    });
+    expect(eur(quarters.currencies).points!.map((p) => [p.period, p.value])).toEqual([
+      ['2023-01-01', m(100)],
+      ['2023-04-01', 0],
+      ['2023-07-01', m(50)],
+      ['2023-10-01', 0],
+    ]);
+    expect(eur(quarters.currencies).figures).toEqual({
+      total: m(150),
+      averagePerPeriod: m(25),
+      lastCompletePeriod: { period: '2023-07-01', value: m(50), partial: false },
+    });
+  });
+
   it('net by month gives signed values and ignores the internal transfer', async () => {
     const result = await compute({ measure: 'net', period: 'month', range: 'current_year' });
 

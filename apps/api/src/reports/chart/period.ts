@@ -51,6 +51,13 @@ export function nextPeriodStart(key: string, period: ReportPeriod): string {
   return addMonths(key, STEP_MONTHS[period]);
 }
 
+// The last day of the period starting at `key`. Day 0 of the next period's
+// month is the last day of this one (UTC, so no timezone drift).
+export function periodEnd(key: string, period: ReportPeriod): string {
+  const { year, month } = parseIsoDate(key);
+  return new Date(Date.UTC(year, month - 1 + STEP_MONTHS[period], 0)).toISOString().slice(0, 10);
+}
+
 // `key` ('YYYY-MM-01') shifted by `months`, negative to go backward.
 export function addMonths(key: string, months: number): string {
   return periodStartFromMonthIndex(monthIndex(key) + months);
