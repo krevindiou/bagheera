@@ -1,8 +1,4 @@
-import {
-  MAX_SIGNIFICANT_RESULTS_NUMBER,
-  PAYMENT_METHOD_ID,
-  TRANSFER_PAYMENT_METHOD_IDS,
-} from '@bagheera/reference-data';
+import { PAYMENT_METHOD_ID, TRANSFER_PAYMENT_METHOD_IDS } from '@bagheera/reference-data';
 import type { components } from '../api/schema';
 import type { IconName } from '../components/appIcons';
 import { referenceName } from '../i18n/referenceNames';
@@ -86,7 +82,7 @@ export function paymentMethodIcon(id: string): IconName | null {
   return PAYMENT_METHOD_ICONS[id] ?? null;
 }
 
-export { MAX_SIGNIFICANT_RESULTS_NUMBER, TRANSFER_PAYMENT_METHOD_IDS };
+export { TRANSFER_PAYMENT_METHOD_IDS };
 
 export type SearchCriteria = Schemas['SearchCriteriaDto'];
 export type AmountComparator = Schemas['AmountComparatorDto'];

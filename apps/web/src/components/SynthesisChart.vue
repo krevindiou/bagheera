@@ -16,7 +16,7 @@ import {
   type ScriptableContext,
   type TooltipItem,
 } from 'chart.js';
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import type { ReportPeriod } from '@bagheera/reference-data';
 import { useChartPalette, verticalFillGradient } from './chartColors';
 import { formatPeriodLabel } from './periodLabel';
 import type { Locale } from '../i18n/locales';
@@ -55,7 +55,7 @@ const props = defineProps<{
   // `aria-label` always falls through to the DOM, never a component prop.
   label: string;
   // Bucket size of the points' periods; monthly unless a report says otherwise.
-  periodGrouping?: PeriodGrouping;
+  periodGrouping?: ReportPeriod;
   // For a single balance the page already names: no legend or
   // vertical lines, and a short-labelled axis fitted to the values rather
   // than starting at 0 (leave `axisBounds` out, they would stretch it).

@@ -1,58 +1,81 @@
-import { MAX_SIGNIFICANT_RESULTS_NUMBER } from '../../domain/referenceData';
 import {
-  DATA_GROUPINGS,
   FIELD_LIMITS,
-  PERIOD_GROUPINGS,
-  REPORT_TYPES,
+  REPORT_BREAKDOWN_LIMIT,
+  REPORT_BREAKDOWNS,
+  REPORT_DISPLAYS,
+  REPORT_MEASURES,
+  REPORT_PERIODS,
+  REPORT_RANGES,
 } from '@bagheera/reference-data';
 import { z } from 'zod';
+import { valueDateSchema } from '../operations/operations.schemas';
 
 const optionalDate = z.preprocess(
   (value) => (value === '' ? undefined : value),
-  z.string().optional(),
+  valueDateSchema.optional(),
 );
 
-// Field rules mirror the API DTOs.
+// Field rules mirror ReportDefinitionDto: the period only matters to the
+// periodic and cumulative displays, the breakdown fields to the breakdown one.
 export const reportSchema = z
   .object({
-    type: z.enum(REPORT_TYPES),
     title: z.string().trim().min(1).max(FIELD_LIMITS.REPORT_TITLE, 'tooLong'),
-    homepage: z.boolean().optional(),
-    valueDateStart: optionalDate,
-    valueDateEnd: optionalDate,
-    thirdParties: z.preprocess(
+    homepage: z.boolean(),
+    measure: z.enum(REPORT_MEASURES),
+    display: z.enum(REPORT_DISPLAYS),
+    period: z.enum(REPORT_PERIODS).optional(),
+    breakdownBy: z.enum(REPORT_BREAKDOWNS).optional(),
+    breakdownLimit: z
+      .number()
+      .int()
+      .min(REPORT_BREAKDOWN_LIMIT.MIN)
+      .max(REPORT_BREAKDOWN_LIMIT.MAX)
+      .optional(),
+    range: z.enum(REPORT_RANGES),
+    dateFrom: optionalDate,
+    dateTo: optionalDate,
+    thirdParty: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z.string().max(FIELD_LIMITS.REPORT_THIRD_PARTIES).optional(),
     ),
-    accountIds: z.array(z.string()).optional(),
-    categoryIds: z.array(z.string()).optional(),
-    tags: z.array(z.string()).optional(),
-    reconciledOnly: z.boolean().optional(),
-    periodGrouping: z.enum(PERIOD_GROUPINGS),
-    dataGrouping: z.enum(DATA_GROUPINGS).optional(),
-    significantResultsNumber: z
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_SIGNIFICANT_RESULTS_NUMBER)
-      .optional(),
+    tags: z.array(z.string()),
+    accountIds: z.array(z.string()),
+    categoryIds: z.array(z.string()),
   })
   .superRefine((value, ctx) => {
-    if (value.type === 'distribution') {
-      if (!value.dataGrouping) {
-        ctx.addIssue({ code: 'custom', path: ['dataGrouping'], message: 'Required' });
-      }
-      if (value.significantResultsNumber === undefined) {
-        ctx.addIssue({ code: 'custom', path: ['significantResultsNumber'], message: 'Required' });
+    const require = (path: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message: 'Required' });
+    if ((value.display === 'periodic' || value.display === 'cumulative') && !value.period) {
+      require('period');
+    }
+    if (value.display === 'breakdown') {
+      if (!value.breakdownBy) require('breakdownBy');
+      if (value.breakdownLimit === undefined) require('breakdownLimit');
+      if (value.measure === 'net') {
+        ctx.addIssue({ code: 'custom', path: ['measure'], message: 'breakdownNet' });
       }
     }
+    if (value.range === 'custom' && !value.dateFrom) require('dateFrom');
     // Mirrors the API's IsOnOrAfter.
-    if (value.valueDateStart && value.valueDateEnd && value.valueDateEnd < value.valueDateStart) {
+    if (value.dateFrom && value.dateTo && value.dateTo < value.dateFrom) {
       ctx.addIssue({
         code: 'custom',
-        path: ['valueDateEnd'],
+        path: ['dateTo'],
         message: 'End date must be on or after the start date',
       });
     }
   });
 export type ReportForm = z.infer<typeof reportSchema>;
+
+// What the editor validates a report created from a question that needs a
+// scope (reportQuestions): the question is not stored, so editing keeps
+// reportSchema.
+export const scopedReportSchema = reportSchema.superRefine((value, ctx) => {
+  if (!value.tags.length && !value.categoryIds.length && !value.thirdParty?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['tags'],
+      message: 'reports.validation.scopeRequired',
+    });
+  }
+});

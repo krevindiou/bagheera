@@ -26,9 +26,8 @@ describe('formatPeriodLabel', () => {
       expect(formatPeriodLabel('2026-01', 'en', 'month')).toBe('Jan 2026');
     });
 
-    it('defaults to a month label, and an "all" bucket reads like one', () => {
+    it('defaults to a month label', () => {
       expect(formatPeriodLabel('2026-02-01', 'en')).toBe('Feb 2026');
-      expect(formatPeriodLabel('2026-01-01', 'en', 'all')).toBe('Jan 2026');
     });
   });
 

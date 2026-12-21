@@ -603,6 +603,17 @@ export default {
       all: 'Toute la période',
     },
     quarterLabel: 'T{quarter} {year}',
+    questions: {
+      spending_on: { title: 'Combien je dépense pour… ?', defaultTitle: 'Dépenses' },
+      income: { title: 'Combien je gagne ?', defaultTitle: 'Revenus' },
+      savings: { title: 'Combien je mets de côté ?', defaultTitle: 'Épargne' },
+      where: { title: 'Où part mon argent ?', defaultTitle: 'Répartition des dépenses' },
+      project: { title: 'Combien m’a coûté ce projet ?', defaultTitle: 'Projet' },
+      free: { title: 'Rapport libre', defaultTitle: 'Nouveau rapport' },
+    },
+    validation: {
+      scopeRequired: 'Choisissez au moins un tag, une catégorie ou un tiers.',
+    },
     dataGrouping: 'Répartir par',
     dataGroupingHint: 'La dimension selon laquelle les opérations sont classées et regroupées.',
     dataGroupingOptions: {
