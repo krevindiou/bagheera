@@ -118,7 +118,10 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
       tooltip: {
         callbacks: {
           label: (item: TooltipItem<'bar'>) =>
-            amountOf(facet.bars[item.dataIndex] ?? { label: '', value: item.parsed.x ?? 0, color: '' }, currency),
+            amountOf(
+              facet.bars[item.dataIndex] ?? { label: '', value: item.parsed.x ?? 0, color: '' },
+              currency,
+            ),
         },
       },
     },

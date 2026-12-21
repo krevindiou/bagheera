@@ -156,7 +156,10 @@ describe('RankedChart', () => {
       });
       // The first (biggest) bar on top.
       expect(scales?.y).not.toHaveProperty('reverse');
-      expect(scales?.amount).toMatchObject({ grid: { display: false }, ticks: { color: '#f5f0ea' } });
+      expect(scales?.amount).toMatchObject({
+        grid: { display: false },
+        ticks: { color: '#f5f0ea' },
+      });
     });
 
     it('draws rounded bars of a fixed thickness', () => {
