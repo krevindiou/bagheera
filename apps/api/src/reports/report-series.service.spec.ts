@@ -9,6 +9,9 @@ import { currentYearStart } from './report-periods.js';
 vi.mock('./effective-accounts.js', () => ({
   effectiveAccounts: vi.fn().mockResolvedValue([{ id: 'account-1', currency: 'EUR' }]),
 }));
+vi.mock('../common/member-today.js', () => ({
+  memberToday: vi.fn().mockResolvedValue('2026-12-21'),
+}));
 vi.mock('./effective-categories.js', () => ({
   effectiveCategoryIds: vi.fn().mockResolvedValue([]),
 }));
