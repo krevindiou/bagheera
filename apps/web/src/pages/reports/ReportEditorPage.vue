@@ -2,7 +2,13 @@
 import { computed, ref, watch } from 'vue';
 import { useForm } from 'vee-validate';
 import { useI18n } from 'vue-i18n';
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRoute,
+  useRouter,
+  type RouteLocationNormalized,
+} from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   FIELD_LIMITS,
@@ -186,10 +192,12 @@ const cancelTo = computed(() =>
   reportId.value ? { name: 'reports', query: { report: reportId.value } } : { name: 'reports' },
 );
 
-// Leaving a changed form asks first, unless it was just saved.
+// Leaving a changed form asks first, unless it was just saved, no form is
+// shown (the question picker), or the way out is a signed-out page (an
+// expired session, sign-out), which nothing should hold back.
 const saved = ref(false);
-async function mayLeave() {
-  if (saved.value || !meta.value.dirty) return true;
+async function mayLeave(to: RouteLocationNormalized) {
+  if (saved.value || !formKey.value || !meta.value.dirty || !to.meta.requiresAuth) return true;
   return confirm({
     title: t('common.discardTitle'),
     body: t('common.discardBody'),
