@@ -16,11 +16,11 @@ import {
   type SynthesisChartRange,
 } from '../../components/synthesisChartRange';
 import AccountSparkline from '../../components/AccountSparkline.vue';
-import RankedChart from '../../components/RankedChart.vue';
 import { useSessionStore } from '../../stores/session.store';
 import DashboardPage from './DashboardPage.vue';
+import HomepageReportCard from './HomepageReportCard.vue';
 import StatHero from './StatHero.vue';
-import type { DashboardResponse } from './dashboard.types';
+import type { DashboardResponse, HomepageReport } from './dashboard.types';
 
 const apiClient = asMockedApiClient(realApiClient);
 
@@ -623,162 +623,38 @@ describe('DashboardPage', () => {
     expect(tiles[1].findComponent(AccountSparkline).props('color')).toBe(SECOND_COLOR);
   });
 
-  it('shows pinned reports as cards, each titled', async () => {
-    const report = (id: string, title: string) => ({
-      kind: 'series' as const,
+  it('shows one card per homepage report, in the order given, and an error card for a failed one', async () => {
+    const card = (id: string, title: string, result: HomepageReport['result']): HomepageReport => ({
       id,
-      periodGrouping: 'month' as const,
       title,
-      series: { hidden: false, axisBounds: null, series: [] },
+      measure: 'expense',
+      display: 'total',
+      period: null,
+      result,
     });
     const wrapper = await mountWithDashboard(
-      baseDashboard({ homepageReports: [report('r1', 'Monthly spend'), report('r2', 'Income')] }),
-    );
-    const cards = wrapper.findAll('.report-grid [data-testid="homepage-report"]');
-    expect(cards.map((c) => c.get('h3').text())).toEqual(['Monthly spend', 'Income']);
-  });
-
-  it('shows homepage report charts when present, with debit and credit as separate series', async () => {
-    const wrapper = await mountWithDashboard(
       baseDashboard({
         homepageReports: [
-          {
-            kind: 'series',
-            id: 'r1',
-            periodGrouping: 'month',
-            title: 'Monthly spend',
-            series: {
-              hidden: false,
-              axisBounds: null,
-              series: [
-                {
-                  currency: 'USD',
-                  debit: [{ period: '2026-01', value: m(50) }],
-                  credit: [{ period: '2026-01', value: m(20) }],
-                },
-              ],
-            },
-          },
+          card('r1', 'Holidays', {
+            display: 'total',
+            measure: 'expense',
+            period: null,
+            currencies: [],
+          }),
+          card('r2', 'Taxes', null),
         ],
       }),
     );
-    expect(wrapper.find('[data-testid="homepage-report"]').text()).toContain('Monthly spend');
-    const chart = wrapper.findComponent(SynthesisChart);
-    // Named for assistive tech with the report's own title.
-    expect(chart.props('label')).toBe('Monthly spend (USD)');
-    const usdColor = SECOND_COLOR;
-    expect(chart.props('series')).toEqual([
-      {
-        label: 'USD Expense',
-        color: usdColor,
-        dash: [8, 4],
-        points: [{ period: '2026-01', value: 50 }],
-      },
-      { label: 'USD Income', color: usdColor, points: [{ period: '2026-01', value: 20 }] },
-    ]);
+    const cards = wrapper.findAllComponents(HomepageReportCard);
+    expect(cards.map((c) => c.get('h3').text())).toEqual(['Holidays', 'Taxes']);
+    expect(cards[0].text()).toContain('No operations match this report.');
+    expect(cards[1].text()).toContain('This report could not be calculated.');
   });
 
-  it('omits the credit series for a currency with no credit points', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        homepageReports: [
-          {
-            kind: 'series',
-            id: 'r1',
-            periodGrouping: 'month',
-            title: 'Monthly spend',
-            series: {
-              hidden: false,
-              axisBounds: null,
-              series: [
-                { currency: 'USD', debit: [{ period: '2026-01', value: m(50) }], credit: [] },
-              ],
-            },
-          },
-        ],
-      }),
-    );
-    const chart = wrapper.findComponent(SynthesisChart);
-    expect(chart.props('series')).toEqual([
-      {
-        label: 'USD Expense',
-        color: SECOND_COLOR,
-        dash: [8, 4],
-        points: [{ period: '2026-01', value: 50 }],
-      },
-    ]);
-  });
-
-  it('shows a distribution chart, not the time-series chart, for a homepage distribution report', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        homepageReports: [
-          {
-            kind: 'distribution',
-            id: 'r1',
-            periodGrouping: 'month',
-            title: 'Spending by category',
-            distribution: {
-              hidden: false,
-              dataGrouping: 'category',
-              series: [
-                {
-                  currency: 'USD',
-                  debit: [
-                    {
-                      label: 'Food',
-                      uncategorized: false,
-                      points: [{ period: '2026-01-01', value: m(100) }],
-                    },
-                    {
-                      label: null,
-                      uncategorized: false,
-                      points: [{ period: '2026-01-01', value: m(10) }],
-                    },
-                  ],
-                  credit: [],
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    );
-    expect(wrapper.find('[data-testid="homepage-report"]').text()).toContain(
-      'Spending by category',
-    );
-    expect(wrapper.findComponent(SynthesisChart).exists()).toBe(false);
-    expect(wrapper.findComponent(RankedChart).props('facets')).toMatchObject([
-      {
-        kind: 'snapshot',
-        bars: [
-          { label: 'Food', value: -100 },
-          { label: 'Remaining expenses', value: -10 },
-        ],
-      },
-    ]);
-    // Passed through for its per-facet aria-label.
-    expect(wrapper.findComponent(RankedChart).props('reportTitle')).toBe('Spending by category');
-  });
-
-  it('shows a no-data message instead of an empty chart for a homepage report matching no operations', async () => {
-    const wrapper = await mountWithDashboard(
-      baseDashboard({
-        homepageReports: [
-          {
-            kind: 'series',
-            id: 'r1',
-            periodGrouping: 'month',
-            title: 'Monthly spend',
-            series: { hidden: true, axisBounds: null, series: [] },
-          },
-        ],
-      }),
-    );
-    expect(wrapper.find('[data-testid="report-chart-empty"]').text()).toBe(
-      'No operations match this report yet.',
-    );
-    expect(wrapper.findComponent(SynthesisChart).exists()).toBe(false);
+  it('leaves the reports section out when no report is on the homepage', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard());
+    expect(wrapper.findComponent(HomepageReportCard).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Reports');
   });
 
   describe('the Upcoming strip', () => {

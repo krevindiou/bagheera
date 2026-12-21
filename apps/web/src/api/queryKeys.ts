@@ -34,11 +34,12 @@ export const queryKeys = {
   operationTags: ['operation-tags'] as const,
 
   reports: ['reports'] as const,
-  // `null` until a report is expanded (the query is disabled meanwhile).
-  reportSeries: (reportId: string | null) => ['report-series', reportId] as const,
-  reportSeriesAll: ['report-series'] as const,
-  reportDistribution: (reportId: string | null) => ['report-distribution', reportId] as const,
-  reportDistributionAll: ['report-distribution'] as const,
+  // `null` while no report is shown (the query is disabled meanwhile).
+  reportResult: (reportId: string | null) => ['report-result', reportId] as const,
+  reportResultAll: ['report-result'] as const,
+  // Keyed on the unsaved definition, so going back to one reads the cache.
+  reportPreview: (definition: unknown) => ['report-preview', definition] as const,
+  reportPreviewAll: ['report-preview'] as const,
   reportOperations: (
     reportId: string,
     filter: { currency: string; bucket: string; kind?: string } | null,
@@ -57,16 +58,15 @@ export const queryKeys = {
   reportOperationsAll: ['report-operations'] as const,
 } as const;
 
-// Every query that can change when a report changes: the list, the
-// series/distribution a chart row drew from its settings, and the
-// operations behind its bars. Those sit under their own keys, so
-// invalidating the list alone leaves an open report showing what it
-// computed from the old settings.
+// Every query that can change when a report changes: the list, the results
+// and previews computed from its settings, and the operations behind its
+// bars. Those sit under their own keys, so invalidating the list alone
+// leaves an open report showing what it computed from the old settings.
 export function invalidateReportData(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.reports }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.reportSeriesAll }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.reportDistributionAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportResultAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportPreviewAll }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reportOperationsAll }),
   ]);
 }

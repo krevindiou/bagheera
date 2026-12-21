@@ -11,8 +11,8 @@ describe('queryKeys', () => {
       queryKeys.dashboard.all,
       queryKeys.webauthnCredentials,
       queryKeys.reports,
-      queryKeys.reportSeriesAll,
-      queryKeys.reportDistributionAll,
+      queryKeys.reportResultAll,
+      queryKeys.reportPreviewAll,
       queryKeys.reportOperationsAll,
     ].map((key) => key.join('/'));
 
@@ -32,8 +32,10 @@ describe('queryKeys', () => {
     );
     expect(queryKeys.chart.range('a1', '24').slice(0, 2)).toEqual(queryKeys.chart.all('a1'));
     expect(queryKeys.dashboard.range('24').slice(0, 1)).toEqual(queryKeys.dashboard.all);
-    expect(queryKeys.reportSeries('r1').slice(0, 1)).toEqual(queryKeys.reportSeriesAll);
-    expect(queryKeys.reportDistribution('r1').slice(0, 1)).toEqual(queryKeys.reportDistributionAll);
+    expect(queryKeys.reportResult('r1').slice(0, 1)).toEqual(queryKeys.reportResultAll);
+    expect(queryKeys.reportPreview({ measure: 'net' }).slice(0, 1)).toEqual(
+      queryKeys.reportPreviewAll,
+    );
     expect(queryKeys.reportOperations('r1', null, 1, 20).slice(0, 1)).toEqual(
       queryKeys.reportOperationsAll,
     );
@@ -59,7 +61,7 @@ describe('invalidateAccountData', () => {
 });
 
 describe('invalidateReportData', () => {
-  it('invalidates the reports list, every report chart (series and distribution) and their operations', async () => {
+  it('invalidates the reports list, every report result and preview, and their operations', async () => {
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
     const queryClient = { invalidateQueries } as unknown as Parameters<
       typeof invalidateReportData
@@ -69,8 +71,8 @@ describe('invalidateReportData', () => {
 
     const invalidatedKeys = invalidateQueries.mock.calls.map((call) => call[0]?.queryKey);
     expect(invalidatedKeys).toContainEqual(queryKeys.reports);
-    expect(invalidatedKeys).toContainEqual(queryKeys.reportSeriesAll);
-    expect(invalidatedKeys).toContainEqual(queryKeys.reportDistributionAll);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportResultAll);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportPreviewAll);
     expect(invalidatedKeys).toContainEqual(queryKeys.reportOperationsAll);
   });
 });

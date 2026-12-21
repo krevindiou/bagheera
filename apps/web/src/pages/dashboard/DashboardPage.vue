@@ -18,10 +18,10 @@ import { formatDisplayMoney, toDisplayPoints } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import LoadError from '../../components/LoadError.vue';
 import EmptyState from '../../components/EmptyState.vue';
-import ReportChart from '../reports/ReportChart.vue';
 import { useUpcomingSchedulers } from '../../composables/useUpcomingSchedulers';
 import UpcomingRow from '../schedulers/UpcomingRow.vue';
 import AccountCard from './AccountCard.vue';
+import HomepageReportCard from './HomepageReportCard.vue';
 import StatHero from './StatHero.vue';
 
 const { t, locale } = useI18n();
@@ -248,19 +248,11 @@ const accountCards = computed(() =>
         <section v-if="dashboard.homepageReports.length > 0">
           <h2 class="h6 mb-3">{{ $t('dashboard.reportCharts') }}</h2>
           <div class="report-grid">
-            <div
+            <HomepageReportCard
               v-for="entry in dashboard.homepageReports"
               :key="entry.id"
-              class="panel panel-lg p-4"
-              data-testid="homepage-report"
-            >
-              <h3 class="h6 mb-3">{{ entry.title }}</h3>
-              <ReportChart
-                :report="entry"
-                :period-grouping="entry.periodGrouping"
-                :title="entry.title"
-              />
-            </div>
+              :report="entry"
+            />
           </div>
         </section>
       </template>
