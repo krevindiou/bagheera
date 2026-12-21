@@ -110,16 +110,17 @@ describe('useReportPreview', () => {
     ]);
   });
 
-  it('reports a failed preview', async () => {
+  it('reports a failed preview, with the reason the API gives', async () => {
     apiClient.POST.mockResolvedValue({
       data: undefined,
-      error: { message: 'Bad' },
+      error: { message: 'Bad', code: 'category_invalid' },
       response: new Response(null, { status: 400 }),
     });
     const preview = mountPreview(ref(formForQuestion('income', (key) => key)), ref(true));
     await vi.advanceTimersByTimeAsync(400);
     await flushPromises();
     expect(preview.error.value).toBe(true);
+    expect(preview.errorMessage.value).toBe('This category does not match the operation type.');
   });
 });
 

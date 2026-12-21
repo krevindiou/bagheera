@@ -644,6 +644,7 @@ export default {
       payment_method: 'Moyen de paiement',
       account: 'Compte',
     },
+    breakdownNetHint: 'La répartition montre les dépenses ou les revenus seulement.',
     breakdownLimit: 'Postes affichés',
     breakdownLimitHint: 'Les autres sont additionnés dans une dernière barre.',
     homepage: 'Afficher sur l’accueil',

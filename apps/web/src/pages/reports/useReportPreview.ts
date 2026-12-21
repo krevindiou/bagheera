@@ -1,10 +1,10 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
 import { apiClient } from '../../api/client';
+import { errorMessage } from '../../api/errorMessage';
 import { DEFAULT_STALE_TIME_MS } from '../../api/query-client';
 import { queryKeys } from '../../api/queryKeys';
 import type { components } from '../../api/schema';
-import { unwrap } from '../../api/unwrap';
 import type { ReportForm } from './reports.schemas';
 import type { ReportResult } from './reports.types';
 
@@ -58,8 +58,14 @@ export function useReportPreview(form: Ref<ReportForm>, valid: Ref<boolean>) {
 
   const query = useQuery({
     queryKey: computed(() => queryKeys.reportPreview(definition.value)),
-    queryFn: async () =>
-      unwrap(await apiClient.POST('/reports/preview', { body: definition.value! })),
+    queryFn: async () => {
+      const { data, error, response } = await apiClient.POST('/reports/preview', {
+        body: definition.value!,
+      });
+      // The API's reason, when readable, is what the preview shows.
+      if (!response.ok) throw new Error(errorMessage(error) ?? '');
+      return data!;
+    },
     enabled: computed(() => definition.value !== null),
     placeholderData: keepPreviousData,
     staleTime: DEFAULT_STALE_TIME_MS,
@@ -70,5 +76,6 @@ export function useReportPreview(form: Ref<ReportForm>, valid: Ref<boolean>) {
     result: computed<ReportResult | undefined>(() => query.data.value),
     pending: computed(() => query.isFetching.value),
     error: computed(() => query.isError.value),
+    errorMessage: computed(() => query.error.value?.message || undefined),
   };
 }
