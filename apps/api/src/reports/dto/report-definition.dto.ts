@@ -108,7 +108,7 @@ export class ReportPreviewDto {
   @IsOptional()
   @IsArray()
   @ArrayUnique()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(FIELD_LIMITS.REPORT_ACCOUNT_SELECTION)
   @IsUUID('7', { each: true })
   accountIds?: string[];
 
