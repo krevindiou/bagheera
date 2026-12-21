@@ -67,6 +67,25 @@ describe('reportSchema', () => {
     ).toBe(true);
   });
 
+  it('ignores the breakdown fields when the display is not a breakdown', () => {
+    expect(reportSchema.safeParse({ ...base, display: 'total', breakdownLimit: 99 }).success).toBe(
+      true,
+    );
+    expect(reportSchema.safeParse({ ...base, breakdownLimit: 0 }).success).toBe(true);
+  });
+
+  it('uses i18n keys for its custom messages', () => {
+    const messages = (input: object) => {
+      const result = reportSchema.safeParse(input);
+      return result.success ? [] : result.error.issues.map((i) => i.message);
+    };
+    expect(messages({ ...base, period: undefined })).toEqual(['reports.validation.required']);
+    expect(messages({ ...breakdown, measure: 'net' })).toEqual(['reports.validation.breakdownNet']);
+    expect(
+      messages({ ...base, range: 'custom', dateFrom: '2026-02-01', dateTo: '2026-01-01' }),
+    ).toEqual(['reports.validation.dateOrder']);
+  });
+
   it('bounds the breakdown limit to 1..50', () => {
     for (const [limit, ok] of [
       [0, false],

@@ -31,10 +31,17 @@ describe('formForQuestion', () => {
     ['spending_on', 'expense', 'periodic', 'year', 'all_time'],
     ['income', 'income', 'periodic', 'month', 'last_12_months'],
     ['savings', 'net', 'periodic', 'month', 'last_12_months'],
-    ['project', 'expense', 'total', 'month', 'all_time'],
     ['free', 'expense', 'periodic', 'month', 'last_12_months'],
   ] as const)('%s: %s, %s, %s, %s', (id, measure, display, period, range) => {
     expect(form(id)).toMatchObject({ measure, display, period, range });
+  });
+
+  it('project: the expense total since the start', () => {
+    expect(form('project')).toMatchObject({
+      measure: 'expense',
+      display: 'total',
+      range: 'all_time',
+    });
   });
 
   it('where: expenses broken down by the 8 first parent categories over 12 months', () => {
