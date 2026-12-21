@@ -9,6 +9,6 @@ import { ReportService } from './report.service.js';
 @Module({
   controllers: [ReportController, ReportBatchController],
   providers: [ReportService, ReportBatchService, ReportResultService, ReportOperationsService],
-  exports: [ReportResultService],
+  exports: [ReportService, ReportResultService],
 })
 export class ReportsModule {}

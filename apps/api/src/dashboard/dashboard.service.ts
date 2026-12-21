@@ -1,6 +1,8 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { errorMessage } from '../common/error-message.js';
+import { mapWithConcurrency } from '../common/map-with-concurrency.js';
 import { balancesByAccount } from '../common/balances.js';
 import { BusinessError } from '../common/filters/business-error.js';
 import { memberToday } from '../common/member-today.js';
@@ -18,9 +20,13 @@ import { OwnershipService } from '../security/ownership.service.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { account, operation } from '../db/schema/index.js';
 import { MinorUnits } from '../common/money.js';
+import { definitionOf } from '../reports/report-definition.js';
+import { ReportResultService } from '../reports/report-result.service.js';
+import { ReportService } from '../reports/report.service.js';
 import {
   AccountsOverviewBankDto,
   DashboardResponseDto,
+  HomepageReportDto,
   MonthFlowDto,
   TotalBalanceDto,
 } from './dto/dashboard-response.dto.js';
@@ -41,6 +47,11 @@ const SPARKLINE_MONTHS = 6;
 // Calendar months, this one included, whose operations rank the overview's
 // banks and accounts: the busiest come first, and a dormant one sinks.
 const USAGE_MONTHS = 12;
+
+// Homepage reports computed at once for one dashboard. Each runs several
+// queries, and the pool's few connections serve every member: without a cap
+// one member's dashboard queues everyone else's requests behind its own.
+export const HOMEPAGE_REPORT_CONCURRENCY = 2;
 
 // Dashboards one member can have computing at once, across API instances,
 // so opening many tabs (or a script) can't multiply its queries. The slot
@@ -77,7 +88,11 @@ export class DashboardService {
     @Inject(DRIZZLE) private readonly db: NodePgDatabase,
     private readonly ownership: OwnershipService,
     private readonly inFlight: InFlightLimiter,
+    private readonly reports: ReportService,
+    private readonly reportResults: ReportResultService,
   ) {}
+
+  private readonly logger = new Logger(DashboardService.name);
 
   // Per-account sparkline: AccountService.chart's synthesis chart (window
   // ending at the account's latest operation) trimmed to the last
@@ -246,8 +261,7 @@ export class DashboardService {
       monthFlows,
       synthesisChart,
       accountsOverview,
-      // shortcut: always empty until the new report model computes homepage reports (Task 8).
-      homepageReports: [],
+      homepageReports: await this.getHomepageReports(memberId),
     };
   }
 
@@ -301,5 +315,30 @@ export class DashboardService {
       income: Number(row.income) as MinorUnits,
       expense: Number(row.expense) as MinorUnits,
     }));
+  }
+
+  // Title order (ReportService.list's). A report that fails to compute keeps
+  // its card with a null result, so one bad report doesn't take the dashboard down.
+  private async getHomepageReports(memberId: MemberId): Promise<HomepageReportDto[]> {
+    const homepage = (await this.reports.list(memberId)).filter((r) => r.homepage);
+    return mapWithConcurrency(homepage, HOMEPAGE_REPORT_CONCURRENCY, async (r) => {
+      let result: HomepageReportDto['result'] = null;
+      try {
+        result = await this.reportResults.compute(
+          definitionOf(r, r.accountIds, r.categoryIds),
+          memberId,
+        );
+      } catch (err) {
+        this.logger.error(`Homepage report ${r.id} failed: ${errorMessage(err)}`);
+      }
+      return {
+        id: r.id,
+        title: r.title,
+        measure: r.measure,
+        display: r.display,
+        period: r.period,
+        result,
+      };
+    });
   }
 }

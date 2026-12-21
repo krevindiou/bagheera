@@ -55,7 +55,14 @@ interface DashboardBody {
     id: string;
     accounts: { id: string; balance: number; reconciledBalance: number; history: number[] }[];
   }[];
-  homepageReports: { id: string; title: string }[];
+  homepageReports: {
+    id: string;
+    title: string;
+    measure: string;
+    display: string;
+    period: string | null;
+    result: { currencies: { currency: string; total?: { value: number } }[] } | null;
+  }[];
 }
 
 describe('GET /dashboard', () => {
@@ -344,6 +351,62 @@ describe('GET /dashboard', () => {
     expect((res.body as DashboardBody).monthFlows).toEqual([
       { currency: 'EUR', income: toMinorUnits(2020), expense: toMinorUnits(500) },
       { currency: 'USD', income: 0, expense: toMinorUnits(10) },
+    ]);
+  });
+
+  const homepageBody = (title: string, overrides: object = {}) => ({
+    title,
+    measure: 'expense',
+    display: 'total',
+    range: 'all_time',
+    homepage: true,
+    ...overrides,
+  });
+
+  it('includes homepage reports with their result, by title', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const accountId = await createAccount(mutate, bankId);
+    await mutate('post', '/operations', {
+      accountId,
+      type: 'debit',
+      thirdParty: 'X',
+      amount: 10,
+      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+      valueDate: '2026-01-01',
+    });
+    await mutate('post', '/reports', homepageBody('Zeta', { accountIds: [accountId] }));
+    await mutate(
+      'post',
+      '/reports',
+      homepageBody('Alpha', { display: 'periodic', period: 'month', accountIds: [accountId] }),
+    );
+
+    const res = await agent.get('/dashboard').expect(200);
+    const { homepageReports } = res.body as DashboardBody;
+    expect(homepageReports.map((r) => r.title)).toEqual(['Alpha', 'Zeta']);
+    expect(homepageReports[0]).toMatchObject({
+      measure: 'expense',
+      display: 'periodic',
+      period: 'month',
+    });
+    expect(homepageReports[0].result?.currencies.map((c) => c.currency)).toEqual(['EUR']);
+    expect(homepageReports[1].period).toBeNull();
+    expect(homepageReports[1].result?.currencies).toMatchObject([
+      { currency: 'EUR', total: { value: toMinorUnits(10) } },
+    ]);
+  });
+
+  it('excludes non-homepage reports', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    await createAccount(mutate, bankId);
+    await mutate('post', '/reports', homepageBody('On homepage'));
+    await mutate('post', '/reports', homepageBody('Not on homepage', { homepage: false }));
+
+    const res = await agent.get('/dashboard').expect(200);
+    expect((res.body as DashboardBody).homepageReports.map((r) => r.title)).toEqual([
+      'On homepage',
     ]);
   });
 
