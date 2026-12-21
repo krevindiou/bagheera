@@ -16,7 +16,14 @@ const scope: ReportScope = {
   measure: 'income',
 };
 
-type Row = { currency: string; key: string; label: string | null; kind: string; value: string; rank: number };
+type Row = {
+  currency: string;
+  key: string;
+  label: string | null;
+  kind: string;
+  value: string;
+  rank: number;
+};
 
 function dbWith(rows: Row[]) {
   const grouped = fakeSelect([], '');
@@ -90,7 +97,13 @@ describe('computeBreakdown', () => {
 
 describe('breakdown keys', () => {
   it('builds the key of each breakdown and the query of the top keys', () => {
-    for (const by of ['parent_category', 'category', 'third_party', 'payment_method', 'account'] as const) {
+    for (const by of [
+      'parent_category',
+      'category',
+      'third_party',
+      'payment_method',
+      'account',
+    ] as const) {
       expect(breakdownKey(by)).toBeDefined();
     }
     expect(topBreakdownKeys(dbWith([]), scope, 'account', 8)).toBeDefined();

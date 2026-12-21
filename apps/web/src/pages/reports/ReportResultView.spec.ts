@@ -234,7 +234,12 @@ describe('ReportResultView', () => {
     });
 
     it("draws a breakdown's top items as a mini ranked chart", () => {
-      const item = (key: string, value: number) => ({ kind: 'item' as const, key, label: key, value });
+      const item = (key: string, value: number) => ({
+        kind: 'item' as const,
+        key,
+        label: key,
+        value,
+      });
       const wrapper = mountView({
         result: {
           display: 'breakdown',

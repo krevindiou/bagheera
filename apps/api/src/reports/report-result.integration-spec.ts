@@ -73,9 +73,7 @@ describe('ReportResultService', () => {
           'Salary',
           'Interest',
           'Investment income',
-        ].map(
-          async (name) => [name, await categoryId(name)] as const,
-        ),
+        ].map(async (name) => [name, await categoryId(name)] as const),
       ),
     );
 

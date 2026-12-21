@@ -19,7 +19,9 @@ const scope: ReportScope = {
 type Row = { currency: string; period: string; value: number };
 
 function dbWith(rows: Row[]) {
-  return { select: vi.fn().mockReturnValue(fakeSelect(rows, 'orderBy')) } as unknown as NodePgDatabase;
+  return {
+    select: vi.fn().mockReturnValue(fakeSelect(rows, 'orderBy')),
+  } as unknown as NodePgDatabase;
 }
 
 const periodic = (rows: Row[], over: Partial<ReportScope> = {}, period: ReportPeriod = 'month') =>
