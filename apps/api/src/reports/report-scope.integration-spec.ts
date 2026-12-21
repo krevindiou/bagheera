@@ -123,14 +123,27 @@ describe('resolveScope', () => {
     expect(scope?.categoryIds).toEqual([child.id]);
   });
 
+  it('an unknown category selection matches nothing', async () => {
+    const { memberId } = await seed();
+
+    const scope = await resolveScope(
+      getDb(app),
+      { ...definition, categoryIds: [randomUUID()] },
+      memberId,
+    );
+
+    expect(scope).toBeNull();
+  });
+
   it("uses the member's time zone for today", async () => {
     const { memberId } = await seed('Pacific/Kiritimati');
-    // 2026-12-20 12:00 UTC is 2026-12-21 02:00 in Kiritimati (UTC+14).
-    const now = new Date('2026-12-20T12:00:00Z');
+    // 2020-06-14 12:00 UTC is 2020-06-15 02:00 in Kiritimati (UTC+14); a
+    // fixed past day, so dropping `now` can never pass by chance.
+    const now = new Date('2020-06-14T12:00:00Z');
 
     const scope = await resolveScope(getDb(app), definition, memberId, now);
 
-    expect(scope?.today).toBe('2026-12-21');
-    expect(scope?.to).toBe('2026-12-21');
+    expect(scope?.today).toBe('2020-06-15');
+    expect(scope?.to).toBe('2020-06-15');
   });
 });
