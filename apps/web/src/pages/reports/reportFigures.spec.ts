@@ -94,11 +94,15 @@ describe('reportFigures', () => {
               {
                 currency: 'EUR',
                 debit: [
-                  { label: null, points: [point('all', 500)] },
-                  { label: 'Grocer', points: [point('2026-01', 80), point('2026-02', 70)] },
-                  { label: 'Cinema', points: [point('all', 20)] },
+                  { label: null, uncategorized: false, points: [point('all', 500)] },
+                  {
+                    label: 'Grocer',
+                    uncategorized: false,
+                    points: [point('2026-01', 80), point('2026-02', 70)],
+                  },
+                  { label: 'Cinema', uncategorized: false, points: [point('all', 20)] },
                 ],
-                credit: [{ label: 'Employer', points: [point('all', 2000)] }],
+                credit: [{ label: 'Employer', uncategorized: false, points: [point('all', 2000)] }],
               },
             ],
           },
@@ -127,7 +131,7 @@ describe('reportFigures', () => {
               {
                 currency: 'EUR',
                 debit: [],
-                credit: [{ label: 'Employer', points: [point('all', 2000)] }],
+                credit: [{ label: 'Employer', uncategorized: false, points: [point('all', 2000)] }],
               },
             ],
           },
@@ -154,7 +158,11 @@ describe('reportFigures', () => {
 
   const distributionOf = (
     dataGrouping: 'category' | 'payment_method',
-    debit: { label: string | null; points: { period: string; value: number }[] }[],
+    debit: {
+      label: string | null;
+      uncategorized: boolean;
+      points: { period: string; value: number }[];
+    }[],
     hidden = false,
   ) => ({
     kind: 'distribution' as const,
@@ -167,12 +175,16 @@ describe('reportFigures', () => {
 
   it("names the biggest category or payment method in the member's language", () => {
     const [byCategory] = reportFigures(
-      distributionOf('category', [{ label: 'Housing', points: [point('all', 900)] }]),
+      distributionOf('category', [
+        { label: 'Housing', uncategorized: false, points: [point('all', 900)] },
+      ]),
       t,
     );
     expect(byCategory.figures[1].label).toBe('Biggest expense: Housing');
     const [byMethod] = reportFigures(
-      distributionOf('payment_method', [{ label: 'Credit card', points: [point('all', 50)] }]),
+      distributionOf('payment_method', [
+        { label: 'Credit card', uncategorized: false, points: [point('all', 50)] },
+      ]),
       t,
     );
     expect(byMethod.figures[1].label).toBe('Biggest expense: Credit card');
@@ -180,7 +192,9 @@ describe('reportFigures', () => {
 
   it('gives only the total when every amount is in "Other"', () => {
     const [group] = reportFigures(
-      distributionOf('category', [{ label: null, points: [point('all', 30)] }]),
+      distributionOf('category', [
+        { label: null, uncategorized: false, points: [point('all', 30)] },
+      ]),
       t,
     );
     expect(group.figures.map((f) => f.key)).toEqual(['totalExpenses']);

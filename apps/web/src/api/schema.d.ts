@@ -1453,6 +1453,7 @@ export interface components {
         };
         ReportDistributionLabelSeriesDto: {
             label: string | null;
+            uncategorized: boolean;
             points: components["schemas"]["ChartPointDto"][];
         };
         ReportDistributionSeriesDto: {

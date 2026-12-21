@@ -725,8 +725,16 @@ describe('DashboardPage', () => {
                 {
                   currency: 'USD',
                   debit: [
-                    { label: 'Food', points: [{ period: '2026-01-01', value: m(100) }] },
-                    { label: null, points: [{ period: '2026-01-01', value: m(10) }] },
+                    {
+                      label: 'Food',
+                      uncategorized: false,
+                      points: [{ period: '2026-01-01', value: m(100) }],
+                    },
+                    {
+                      label: null,
+                      uncategorized: false,
+                      points: [{ period: '2026-01-01', value: m(10) }],
+                    },
                   ],
                   credit: [],
                 },

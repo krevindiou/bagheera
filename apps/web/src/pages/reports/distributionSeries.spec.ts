@@ -15,8 +15,20 @@ describe('toDistributionFacets', () => {
       series: [
         {
           currency: 'USD',
-          debit: [{ label: 'Food', points: [{ period: '2026-01-01', value: m(100) }] }],
-          credit: [{ label: 'Salary', points: [{ period: '2026-01-01', value: m(500) }] }],
+          debit: [
+            {
+              label: 'Food',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(100) }],
+            },
+          ],
+          credit: [
+            {
+              label: 'Salary',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(500) }],
+            },
+          ],
         },
       ],
     };
@@ -41,10 +53,24 @@ describe('toDistributionFacets', () => {
         {
           currency: 'USD',
           debit: [
-            { label: 'Rent', points: [{ period: '2026-01-01', value: m(1000) }] },
-            { label: 'Coffee', points: [{ period: '2026-01-01', value: m(5) }] },
+            {
+              label: 'Rent',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(1000) }],
+            },
+            {
+              label: 'Coffee',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(5) }],
+            },
           ],
-          credit: [{ label: 'Salary', points: [{ period: '2026-01-01', value: m(500) }] }],
+          credit: [
+            {
+              label: 'Salary',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(500) }],
+            },
+          ],
         },
       ],
     };
@@ -63,8 +89,12 @@ describe('toDistributionFacets', () => {
         {
           currency: 'USD',
           debit: [
-            { label: 'Food', points: [{ period: '2026-01-01', value: m(100) }] },
-            { label: null, points: [{ period: '2026-01-01', value: m(10) }] },
+            {
+              label: 'Food',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(100) }],
+            },
+            { label: null, uncategorized: false, points: [{ period: '2026-01-01', value: m(10) }] },
           ],
           credit: [],
         },
@@ -93,6 +123,7 @@ describe('toDistributionFacets', () => {
           debit: [
             {
               label: 'Food',
+              uncategorized: false,
               points: [
                 { period: '2026-01-01', value: m(100) },
                 { period: '2026-02-01', value: 0 },
@@ -102,6 +133,7 @@ describe('toDistributionFacets', () => {
           credit: [
             {
               label: 'Salary',
+              uncategorized: false,
               points: [
                 { period: '2026-01-01', value: m(500) },
                 { period: '2026-02-01', value: m(500) },
@@ -149,6 +181,7 @@ describe('toDistributionFacets', () => {
           debit: [
             {
               label: 'Food',
+              uncategorized: false,
               points: [
                 { period: '2025-01-01', value: m(100) },
                 { period: '2026-01-01', value: m(50) },
@@ -194,8 +227,12 @@ describe('toDistributionFacets', () => {
       series: [
         {
           currency: 'USD',
-          debit: [{ label: null, points: [{ period: '2026-01-01', value: m(10) }] }],
-          credit: [{ label: null, points: [{ period: '2026-01-01', value: m(20) }] }],
+          debit: [
+            { label: null, uncategorized: false, points: [{ period: '2026-01-01', value: m(10) }] },
+          ],
+          credit: [
+            { label: null, uncategorized: false, points: [{ period: '2026-01-01', value: m(20) }] },
+          ],
         },
       ],
     };
@@ -218,8 +255,8 @@ describe('toDistributionFacets', () => {
       series: [
         {
           currency: 'USD',
-          debit: [{ label: null, points }],
-          credit: [{ label: null, points }],
+          debit: [{ label: null, uncategorized: false, points }],
+          credit: [{ label: null, uncategorized: false, points }],
         },
       ],
     };
@@ -228,6 +265,35 @@ describe('toDistributionFacets', () => {
     expect(facet.series.map((s) => s.label)).toEqual([
       'reports.otherIncome',
       'reports.otherExpenses',
+    ]);
+  });
+
+  it("names the uncategorized bucket apart from Other, in a palette color rather than Other's gray", () => {
+    const points = [
+      { period: '2025-01-01', value: m(10) },
+      { period: '2026-01-01', value: m(10) },
+    ];
+    const distribution: ReportDistribution = {
+      hidden: false,
+      dataGrouping: 'category',
+      series: [
+        {
+          currency: 'USD',
+          debit: [
+            { label: 'Food', uncategorized: false, points },
+            { label: null, uncategorized: true, points },
+            { label: null, uncategorized: false, points },
+          ],
+          credit: [],
+        },
+      ],
+    };
+    const facet = toDistributionFacets(distribution, t, 'year', SERIES)[0];
+    if (facet.kind !== 'temporal') throw new Error('expected temporal');
+    expect(facet.series.map((s) => [s.label, s.color])).toEqual([
+      ['Food', SERIES[0]],
+      ['reports.uncategorized', SERIES[1]],
+      ['reports.otherExpenses', OTHER_COLOR],
     ]);
   });
 
@@ -241,9 +307,16 @@ describe('toDistributionFacets', () => {
           currency: 'USD',
           debit: labels.map((label) => ({
             label,
+            uncategorized: false,
             points: [{ period: '2026-01-01', value: m(10) }],
           })),
-          credit: [{ label: 'Salary', points: [{ period: '2026-01-01', value: m(500) }] }],
+          credit: [
+            {
+              label: 'Salary',
+              uncategorized: false,
+              points: [{ period: '2026-01-01', value: m(500) }],
+            },
+          ],
         },
       ],
     };
@@ -261,8 +334,8 @@ describe('toDistributionFacets', () => {
       series: [
         {
           currency: 'USD',
-          debit: [{ label: 'Acme', points: point }],
-          credit: [{ label: 'Acme', points: point }],
+          debit: [{ label: 'Acme', uncategorized: false, points: point }],
+          credit: [{ label: 'Acme', uncategorized: false, points: point }],
         },
       ],
     };

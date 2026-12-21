@@ -31,7 +31,9 @@ const distribution: ReportChartData = {
     series: [
       {
         currency: 'USD',
-        debit: [{ label: 'Food', points: [{ period: '2026-01', value: m(100) }] }],
+        debit: [
+          { label: 'Food', uncategorized: false, points: [{ period: '2026-01', value: m(100) }] },
+        ],
         credit: [],
       },
     ],
@@ -80,6 +82,7 @@ describe('ReportChart', () => {
             debit: [
               {
                 label: 'Food',
+                uncategorized: false,
                 points: [
                   { period: '2025-01-01', value: m(100) },
                   { period: '2026-01-01', value: m(50) },
