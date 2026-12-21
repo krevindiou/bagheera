@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toMinorUnits as m } from '@bagheera/money';
 import { i18n, setLocale } from '../../i18n';
-import { breakdownItemLabel, formatMeasure, resultFigures } from './resultFigures';
+import { breakdownItemLabel, formatMeasure, mainFigure, resultFigures } from './resultFigures';
 import type { CurrencyResult } from './reports.types';
 
 const t = i18n.global.t as unknown as Parameters<typeof resultFigures>[2];
@@ -153,6 +153,46 @@ describe('resultFigures', () => {
       ['Operations', '1,041'],
       ['Dates', 'Mar 2, 2023 – Oct 4, 2026'],
     ]);
+  });
+
+  it('gives a total without its details the amount alone', () => {
+    const figures = resultFigures(
+      { currency: 'EUR', lastOperationDate: null, figures: { total: m(3) } },
+      { display: 'total', measure: 'expense', period: null },
+      t,
+      'en',
+    );
+    expect(labelsAndValues(figures)).toEqual([['Total', '−€3.00']]);
+  });
+
+  it('counts in months when the result names no period', () => {
+    const average = resultFigures(
+      { ...periodic, figures: { total: m(2), averagePerPeriod: m(1), lastCompletePeriod: null } },
+      { display: 'periodic', measure: 'expense', period: null },
+      t,
+      'en',
+    );
+    expect(average[1].label).toBe('Average per month');
+    const cumulative = resultFigures(
+      { currency: 'EUR', lastOperationDate: null, figures: { total: m(1) } },
+      { display: 'cumulative', measure: 'expense', period: null },
+      t,
+      'en',
+    );
+    expect(cumulative[1].value).toBe('0 months');
+  });
+});
+
+describe('mainFigure', () => {
+  it("falls back to the total when the display's main figure is missing", () => {
+    const ctx = { display: 'periodic', measure: 'expense', period: 'year' } as const;
+    const figures = resultFigures(
+      { ...periodic, figures: { ...periodic.figures, lastCompletePeriod: null } },
+      ctx,
+      t,
+      'en',
+    );
+    expect(mainFigure(figures, ctx).key).toBe('total');
   });
 });
 

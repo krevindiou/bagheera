@@ -5,6 +5,7 @@ import { toMinorUnits as m } from '@bagheera/money';
 import RankedChart from '../../components/RankedChart.vue';
 import SynthesisChart from '../../components/SynthesisChart.vue';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import ChartDataTable from './ChartDataTable.vue';
 import PeriodBarChart from './PeriodBarChart.vue';
 import ReportResultView from './ReportResultView.vue';
 import type { CurrencyResult, ReportResult } from './reports.types';
@@ -83,7 +84,7 @@ describe('ReportResultView', () => {
     ]);
   });
 
-  it('draws a cumulative report as a line', () => {
+  it('draws a cumulative report as a line', async () => {
     const wrapper = mountView({
       result: {
         ...periodic,
@@ -92,6 +93,10 @@ describe('ReportResultView', () => {
       },
     });
     const chart = wrapper.getComponent(SynthesisChart);
+    // Named by its currency alone without a report title, else by both.
+    expect(chart.props('label')).toBe('EUR');
+    await wrapper.setProps({ title: 'Savings' });
+    expect(chart.props('label')).toBe('Savings (EUR)');
     expect(chart.props('series')).toMatchObject([
       {
         points: [
@@ -146,9 +151,12 @@ describe('ReportResultView', () => {
     expect([0, 1, 2].map((index) => tooltip(bars, index))).toEqual(['−€20.00', '−€6.00', '−€4.00']);
     chart.vm.$emit('select', 'EUR', 0);
     chart.vm.$emit('select', 'EUR', 2);
+    // Its data table's rows pick their item too.
+    wrapper.getComponent(ChartDataTable).vm.$emit('select', 1);
     expect(wrapper.emitted('select-bucket')).toEqual([
       [{ currency: 'EUR', bucket: 'rest', kind: 'item', label: 'rest' }],
       [{ currency: 'EUR', bucket: 'rest', kind: 'rest', label: 'Remaining expenses' }],
+      [{ currency: 'EUR', bucket: '', kind: 'uncategorized', label: 'No category' }],
     ]);
   });
 
@@ -278,6 +286,20 @@ describe('ReportResultView', () => {
       });
       expect(figures(wrapper)).toEqual(['Total−€10.00']);
       expect(wrapper.text()).toContain('2 operations · Oct 1, 2026 – Oct 4, 2026');
+    });
+
+    it('shows a total without its details as its figure alone', () => {
+      const wrapper = mountView({
+        result: {
+          display: 'total',
+          measure: 'expense',
+          period: null,
+          currencies: [{ currency: 'EUR', lastOperationDate: null, figures: { total: m(10) } }],
+        },
+        compact: true,
+      });
+      expect(figures(wrapper)).toEqual(['Total−€10.00']);
+      expect(wrapper.find('.result-meta').exists()).toBe(false);
     });
   });
 });

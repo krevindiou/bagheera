@@ -57,6 +57,13 @@ describe('PeriodBarChart', () => {
     expect(options.plugins.tooltip.callbacks.label({ dataIndex: 0 })).toBe('−€1,840.00');
   });
 
+  it('writes the value axis ticks as whole numbers in the locale', () => {
+    const options = mountChart().getComponent(Bar).props('options') as unknown as {
+      scales: { y: { ticks: { callback: (value: number) => string } } };
+    };
+    expect(options.scales.y.ticks.callback(2500.4)).toBe('2,500');
+  });
+
   it('draws the partial bar unlike the complete ones', () => {
     const colors = mountChart().getComponent(Bar).props('data').datasets[0]
       .backgroundColor as unknown[];

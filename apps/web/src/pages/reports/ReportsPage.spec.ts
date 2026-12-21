@@ -229,6 +229,14 @@ describe('ReportsPage', () => {
     ]);
   });
 
+  it('names both ends of a custom range that has them', async () => {
+    mockGet([report({ range: 'custom', dateFrom: '2026-01-01', dateTo: '2026-03-31' })]);
+    const page = await mountPage();
+    expect(page.findAll('[data-testid="report-chip"]')[3].text()).toBe(
+      'Jan 1, 2026 – Mar 31, 2026',
+    );
+  });
+
   it('gives a cumulative report its period too', async () => {
     mockGet([report({ display: 'cumulative', period: 'month' })]);
     const page = await mountPage();
