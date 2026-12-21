@@ -74,7 +74,6 @@ export function useReportPreview(form: Ref<ReportForm>, valid: Ref<boolean>) {
 
   return {
     result: computed<ReportResult | undefined>(() => query.data.value),
-    pending: computed(() => query.isFetching.value),
     error: computed(() => query.isError.value),
     errorMessage: computed(() => query.error.value?.message || undefined),
   };

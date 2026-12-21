@@ -20,12 +20,12 @@ describe('effectiveAccounts', () => {
   const memberId = 'member-1' as MemberId;
 
   it('returns the reachable accounts for an empty selection', async () => {
-    const accounts = [{ id: 'account-1', currency: 'EUR', name: 'Checking' }];
+    const accounts = [{ id: 'account-1' }];
     expect(await effectiveAccounts(fakeDb(accounts), [], memberId)).toEqual(accounts);
   });
 
   it('returns the selected accounts still reachable for a non-empty selection', async () => {
-    const accounts = [{ id: 'account-2', currency: 'USD', name: 'Savings' }];
+    const accounts = [{ id: 'account-2' }];
     expect(await effectiveAccounts(fakeDb(accounts), ['account-2'], memberId)).toEqual(accounts);
   });
 });
