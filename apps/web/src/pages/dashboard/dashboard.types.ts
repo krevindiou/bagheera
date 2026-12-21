@@ -6,3 +6,4 @@ export type DashboardResponse = Schemas['DashboardResponseDto'];
 export type TotalBalance = Schemas['TotalBalanceDto'];
 export type OverviewAccount = Schemas['AccountsOverviewAccountDto'];
 export type MonthFlow = Schemas['MonthFlowDto'];
+export type HomepageReport = Schemas['HomepageReportDto'];

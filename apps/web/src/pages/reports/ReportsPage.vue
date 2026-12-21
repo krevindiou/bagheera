@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
-import { REPORT_TYPES, type ReportType } from '@bagheera/reference-data';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -8,27 +7,23 @@ import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { invalidateReportData, queryKeys } from '../../api/queryKeys';
 import { unwrap } from '../../api/unwrap';
-import { useConfirm } from '../../composables/useConfirm';
-import {
-  useAccountsQuery,
-  useBanksQuery,
-  useCategoriesQuery,
-  useOperationTagsQuery,
-} from '../../composables/useReferenceQueries';
-import { useToast } from '../../composables/useToast';
-import ReportChart from './ReportChart.vue';
-import ReportForm from './ReportForm.vue';
-import type { Report, ReportChartData } from './reports.types';
+import AppIcon from '../../components/AppIcon.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import ListState from '../../components/ListState.vue';
-import { reportFigures } from './reportFigures';
-import AppIcon from '../../components/AppIcon.vue';
-import MenuPopover from '../../components/MenuPopover.vue';
+import LoadError from '../../components/LoadError.vue';
+import { useConfirm } from '../../composables/useConfirm';
+import { useAccountsQuery, useCategoriesQuery } from '../../composables/useReferenceQueries';
+import { useToast } from '../../composables/useToast';
+import { formatDate } from '../../domain/money';
+import { categoryLabel } from '../../domain/referenceData';
+import QuestionPicker from './QuestionPicker.vue';
+import ReportOperations from './ReportOperations.vue';
+import ReportResultView from './ReportResultView.vue';
+import type { Report, ReportOperationsFilter } from './reports.types';
 
 const { t } = useI18n();
 const { confirm } = useConfirm();
 const { push: toast } = useToast();
-
 const queryClient = useQueryClient();
 
 const reportsQuery = useQuery({
@@ -36,58 +31,86 @@ const reportsQuery = useQuery({
   queryFn: async () => unwrap(await apiClient.GET('/reports')),
 });
 const reports = computed(() => reportsQuery.data.value ?? []);
-const reportsError = computed(() => reportsQuery.isError.value);
-const reportsPending = computed(() => reportsQuery.isPending.value);
 
 const { accounts } = useAccountsQuery();
-const { banks } = useBanksQuery();
 const { categories } = useCategoriesQuery();
-const { operationTags } = useOperationTagsQuery();
 
-async function reloadReports() {
-  await invalidateReportData(queryClient);
-}
-
-const showForm = ref(false);
-const createType = ref<ReportType>('sum');
-const createMenuOpen = ref(false);
-const createTrigger = useTemplateRef<HTMLButtonElement>('createTrigger');
-const editingReport = ref<Report | null>(null);
 // The report shown sits in the address (`?report=`), so it can be linked
 // to; none or an unknown one shows the first.
 const route = useRoute();
 const router = useRouter();
-const viewingReport = computed(
+const viewing = computed(
   () => reports.value.find((r) => r.id === route.query.report) ?? reports.value[0] ?? null,
 );
-const viewingReportId = computed(() => viewingReport.value?.id ?? null);
+const viewingId = computed(() => viewing.value?.id ?? null);
 
 function show(reportId: string | undefined) {
   void router.replace({ query: { ...route.query, report: reportId } });
 }
 
-function startCreate(type: ReportType) {
-  createMenuOpen.value = false;
-  // The clicked option leaves the page with the menu: the form hands focus
-  // back to whatever holds it as it opens.
-  createTrigger.value?.focus();
-  createType.value = type;
-  editingReport.value = null;
-  showForm.value = true;
-}
+const resultQuery = useQuery({
+  queryKey: computed(() => queryKeys.reportResult(viewingId.value)),
+  queryFn: async () =>
+    unwrap(
+      await apiClient.GET('/reports/{id}/result', {
+        params: { path: { id: viewingId.value } },
+      }),
+    ),
+  enabled: computed(() => viewingId.value !== null),
+  // Computed from operations, which do not invalidate this key.
+  staleTime: 0,
+});
 
-function startEdit(report: Report) {
-  editingReport.value = report;
-  showForm.value = true;
-}
+// The bar picked in the chart; another report starts with all operations.
+const filter = ref<ReportOperationsFilter | null>(null);
+watch(viewingId, () => {
+  filter.value = null;
+});
 
-// The saved report is shown, its chart previewing the settings: once listed,
-// or the page would fall back to the first report until then.
-async function onSaved(reportId: string) {
-  showForm.value = false;
-  editingReport.value = null;
-  await reloadReports();
-  show(reportId);
+// What the report covers, as the chips under its title.
+function chips(report: Report): string[] {
+  const list: string[] = [t(`reports.measures.${report.measure}`)];
+  if (report.tags.length) {
+    list.push(t('reports.chips.tags', { list: report.tags.join(', ') }, report.tags.length));
+  }
+  if (report.categoryIds.length) {
+    const label = categories.value
+      .filter((c) => report.categoryIds.includes(c.id))
+      .map((c) => categoryLabel(c, categories.value))
+      .join(', ');
+    list.push(t('reports.chips.categories', { list: label }, report.categoryIds.length));
+  }
+  if (report.thirdParty) list.push(t('reports.chips.thirdParty', { text: report.thirdParty }));
+  if (report.accountIds.length) {
+    const label = accounts.value
+      .filter((a) => report.accountIds.includes(a.id))
+      .map((a) => a.name)
+      .join(', ');
+    list.push(t('reports.chips.accounts', { list: label }, report.accountIds.length));
+  } else {
+    list.push(t('reports.chips.allAccounts'));
+  }
+  if (report.range !== 'custom') {
+    list.push(t(`reports.ranges.${report.range}`));
+  } else if (report.dateFrom && report.dateTo) {
+    list.push(
+      t('reports.chips.between', {
+        from: formatDate(report.dateFrom),
+        to: formatDate(report.dateTo),
+      }),
+    );
+  } else if (report.dateFrom) {
+    list.push(t('reports.chips.since', { from: formatDate(report.dateFrom) }));
+  }
+  if (report.display === 'periodic' && report.period) {
+    list.push(t(`reports.chips.perPeriod.${report.period}`));
+  } else {
+    list.push(t(`reports.displays.${report.display}`));
+    if (report.display === 'breakdown' && report.breakdownBy) {
+      list.push(t(`reports.breakdowns.${report.breakdownBy}`));
+    }
+  }
+  return list;
 }
 
 async function deleteReport(report: Report) {
@@ -104,112 +127,34 @@ async function deleteReport(report: Report) {
     toast(errorMessage(error) ?? t('reports.genericError'), 'error');
     return;
   }
-  // Dropped from the list at once, so its chart is never read again.
+  // Dropped from the list at once, so its result is never read again.
   queryClient.setQueryData<Report[]>(queryKeys.reports, (list) =>
     list?.filter((r) => r.id !== report.id),
   );
-  queryClient.removeQueries({ queryKey: queryKeys.reportSeries(report.id) });
-  queryClient.removeQueries({ queryKey: queryKeys.reportDistribution(report.id) });
+  queryClient.removeQueries({ queryKey: queryKeys.reportResult(report.id) });
   if (route.query.report === report.id) show(undefined);
   toast(t('reports.deleted'), 'success');
-  await reloadReports();
+  await invalidateReportData(queryClient);
 }
-
-const seriesQuery = useQuery({
-  queryKey: computed(() => queryKeys.reportSeries(viewingReportId.value)),
-  queryFn: async () =>
-    unwrap(
-      await apiClient.GET('/reports/{id}/series', {
-        params: { path: { id: viewingReportId.value } },
-      }),
-    ),
-  enabled: computed(
-    () => viewingReportId.value !== null && viewingReport.value?.type !== 'distribution',
-  ),
-  // Computed from operations and the report's own settings, neither of which
-  // invalidates this key.
-  staleTime: 0,
-});
-const distributionQuery = useQuery({
-  queryKey: computed(() => queryKeys.reportDistribution(viewingReportId.value)),
-  queryFn: async () =>
-    unwrap(
-      await apiClient.GET('/reports/{id}/distribution', {
-        params: { path: { id: viewingReportId.value } },
-      }),
-    ),
-  enabled: computed(
-    () => viewingReportId.value !== null && viewingReport.value?.type === 'distribution',
-  ),
-  staleTime: 0,
-});
-const viewedChart = computed<ReportChartData | null>(() => {
-  if (viewingReport.value?.type === 'distribution') {
-    const distribution = distributionQuery.data.value;
-    return distribution ? { kind: 'distribution', distribution } : null;
-  }
-  const series = seriesQuery.data.value;
-  return series ? { kind: 'series', series } : null;
-});
-// Only the active query (series vs distribution) can ever be in error —
-// the other one is disabled and stays in its initial, non-error state.
-const viewedChartError = computed(
-  () => seriesQuery.isError.value || distributionQuery.isError.value,
-);
-
-const figureGroups = computed(() =>
-  viewingReport.value && viewedChart.value
-    ? reportFigures(
-        {
-          kind: viewingReport.value.type,
-          periodGrouping: viewingReport.value.periodGrouping,
-          data: viewedChart.value,
-        },
-        t,
-      )
-    : [],
-);
 </script>
 
 <template>
   <div>
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
       <h1 class="mb-0">{{ $t('reports.title') }}</h1>
-      <MenuPopover
-        v-model:open="createMenuOpen"
-        class="new-report-menu"
-        panel-class="new-report-list"
+      <router-link
+        :to="{ name: 'reports-new' }"
+        class="btn btn-primary d-inline-flex align-items-center gap-1"
+        data-testid="report-new"
       >
-        <template #trigger="{ open: expanded, toggle }">
-          <button
-            ref="createTrigger"
-            type="button"
-            class="new-report-trigger btn btn-primary d-inline-flex align-items-center gap-1"
-            :aria-expanded="expanded"
-            @click="toggle"
-          >
-            <AppIcon name="plus" :size="16" />
-            {{ $t('reports.createTitle') }}
-            <AppIcon name="chevron" :size="12" />
-          </button>
-        </template>
-
-        <button
-          v-for="type in REPORT_TYPES"
-          :key="type"
-          type="button"
-          class="new-report-option"
-          @click="startCreate(type)"
-        >
-          <span class="new-report-name">{{ $t(`reports.${type}`) }}</span>
-          <span class="new-report-question">{{ $t(`reports.typeHint.${type}`) }}</span>
-        </button>
-      </MenuPopover>
+        <AppIcon name="plus" :size="16" />
+        {{ $t('reports.createTitle') }}
+      </router-link>
     </div>
 
     <ListState
-      :error="reportsError"
-      :loading="reportsPending"
+      :error="reportsQuery.isError.value"
+      :loading="reportsQuery.isPending.value"
       :empty="false"
       empty-text=""
       error-testid="reports-error"
@@ -220,7 +165,9 @@ const figureGroups = computed(() =>
         :title="$t('reports.empty')"
         :text="$t('reports.emptyText')"
         data-testid="reports-empty"
-      />
+      >
+        <QuestionPicker />
+      </EmptyState>
       <div v-else class="reports-layout">
         <nav class="report-list" :aria-label="$t('reports.title')">
           <button
@@ -228,88 +175,79 @@ const figureGroups = computed(() =>
             :key="item.id"
             type="button"
             class="report-item"
-            :aria-current="item.id === viewingReportId ? 'true' : undefined"
+            :aria-current="item.id === viewingId ? 'true' : undefined"
             data-testid="report-item"
             @click="show(item.id)"
           >
             <span class="report-item-title">{{ item.title }}</span>
             <span class="report-item-meta">
-              {{ $t(`reports.${item.type}`) }}
+              {{ $t(`reports.measures.${item.measure}`) }}
               <span v-if="item.homepage" class="pill pill-accent">{{ $t('reports.onHome') }}</span>
             </span>
           </button>
         </nav>
 
         <section
-          v-if="viewingReport"
+          v-if="viewing"
           class="report-detail"
           aria-labelledby="report-detail-title"
           data-testid="report-detail"
         >
           <div class="report-detail-head">
             <div>
-              <h2 id="report-detail-title" class="report-detail-title">
-                {{ viewingReport.title }}
-              </h2>
-              <p class="report-detail-question">
-                {{ $t(`reports.typeHint.${viewingReport.type}`) }}
-              </p>
+              <h2 id="report-detail-title" class="report-detail-title">{{ viewing.title }}</h2>
+              <ul class="report-chips">
+                <li
+                  v-for="chip in chips(viewing)"
+                  :key="chip"
+                  class="pill"
+                  data-testid="report-chip"
+                >
+                  {{ chip }}
+                </li>
+              </ul>
             </div>
             <div class="report-detail-actions">
-              <button
-                type="button"
+              <router-link
+                :to="{ name: 'reports-edit', params: { id: viewing.id } }"
                 class="btn btn-outline-secondary"
                 data-testid="report-edit"
-                @click="startEdit(viewingReport)"
               >
                 <AppIcon name="edit" :size="16" />
                 {{ $t('operations.edit') }}
-              </button>
+              </router-link>
               <button
                 type="button"
                 class="btn btn-outline-danger"
                 data-testid="report-delete"
-                @click="deleteReport(viewingReport)"
+                @click="deleteReport(viewing)"
               >
                 {{ $t('common.delete') }}
               </button>
             </div>
           </div>
 
-          <div v-for="group in figureGroups" :key="group.currency" class="report-figures">
-            <dl class="report-figures-list">
-              <div
-                v-for="figure in group.figures"
-                :key="figure.key"
-                class="report-figure"
-                data-testid="report-figure"
-              >
-                <dt>{{ figure.label }}</dt>
-                <dd>{{ figure.value }}</dd>
-              </div>
-            </dl>
-          </div>
+          <LoadError v-if="resultQuery.isError.value" data-testid="report-result-error" />
+          <p v-else-if="!resultQuery.data.value" role="status" class="text-muted">
+            {{ $t('common.loading') }}
+          </p>
+          <ReportResultView
+            v-else
+            :result="resultQuery.data.value"
+            :breakdown-by="viewing.breakdownBy"
+            :title="viewing.title"
+            @select-bucket="filter = $event"
+          />
 
-          <ReportChart
-            :report="viewedChart"
-            :error="viewedChartError"
-            :period-grouping="viewingReport.periodGrouping"
-            :title="viewingReport.title"
+          <ReportOperations
+            class="mt-4"
+            :report-id="viewing.id"
+            :filter="filter"
+            @clear="filter = null"
           />
         </section>
       </div>
     </ListState>
-    <ReportForm
-      v-if="showForm"
-      :accounts="accounts"
-      :banks="banks"
-      :categories="categories"
-      :tags="operationTags"
-      :report="editingReport"
-      :default-type="createType"
-      @saved="onSaved"
-      @cancel="showForm = false"
-    />
   </div>
 </template>
 
@@ -378,65 +316,24 @@ const figureGroups = computed(() =>
 }
 .report-detail-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
-.report-detail-question {
-  margin: var(--space-1) 0 0;
-  color: var(--text-muted);
+.report-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.report-chips .pill {
+  white-space: normal;
 }
 .report-detail-actions {
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
-}
-.report-figures-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-}
-.report-figure {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.report-figure dt {
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 400;
-}
-.report-figure dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.new-report-menu {
-  position: relative;
-}
-.new-report-option {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-  text-align: left;
-}
-.new-report-name {
-  display: block;
-  color: var(--text);
-}
-.new-report-question {
-  display: block;
-  font-weight: 400;
-}
-.new-report-option:hover {
-  background: var(--surface-sunk);
-  color: var(--text);
 }
 </style>

@@ -107,6 +107,19 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, titleKey: 'upcoming.title' },
       },
       {
+        // Before any `reports/:id/…`, so `new` is never read as an id.
+        path: 'reports/new',
+        name: 'reports-new',
+        component: () => import('../pages/reports/ReportEditorPage.vue'),
+        meta: { requiresAuth: true, titleKey: 'reports.createTitle' },
+      },
+      {
+        path: 'reports/:id/edit',
+        name: 'reports-edit',
+        component: () => import('../pages/reports/ReportEditorPage.vue'),
+        meta: { requiresAuth: true, titleKey: 'reports.editTitle' },
+      },
+      {
         path: 'reports',
         name: 'reports',
         component: () => import('../pages/reports/ReportsPage.vue'),
