@@ -696,7 +696,7 @@ export default {
     validation: {
       required: 'Ce champ est obligatoire.',
       breakdownNet: 'La répartition ne s’applique pas au solde : choisissez Dépenses ou Revenus.',
-      dateOrder: 'La date de fin doit suivre la date de début.',
+      dateOrder: 'La date de fin doit être égale ou postérieure à la date de début.',
       scopeRequired: 'Choisissez au moins un tag, une catégorie ou un tiers.',
     },
     otherExpenses: 'Reste des dépenses',

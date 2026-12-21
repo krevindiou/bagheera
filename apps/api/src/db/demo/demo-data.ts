@@ -381,7 +381,7 @@ const HABITS: readonly Habit[] = [
     spread: 0.2,
     times: 1,
   },
-  // Credit card: online spending and the summer trip.
+  // Credit card: online spending and the holidays.
   {
     account: 'card',
     type: 'debit',
