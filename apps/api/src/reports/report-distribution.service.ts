@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { memberToday } from '../common/member-today.js';
 import { MinorUnits } from '../common/money.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { account, category, operation, paymentMethod, report } from '../db/schema/index.js';
@@ -69,7 +70,8 @@ export class ReportDistributionService {
     // ones reaching this service.
     const limit = rpt.significantResultsNumber!;
     const grouping = rpt.periodGrouping;
-    const rows = await this.rankedRows(rpt, accountIds, categoryIds, grouping, limit);
+    const today = await memberToday(this.db, memberId);
+    const rows = await this.rankedRows(rpt, accountIds, today, categoryIds, grouping, limit);
 
     // currency -> side -> label (null = Other) -> period -> minor-units sum
     const byCurrency = new Map<
@@ -139,11 +141,12 @@ export class ReportDistributionService {
   private async rankedRows(
     rpt: typeof report.$inferSelect,
     accountIds: string[],
+    today: string,
     categoryIds: string[],
     grouping: PeriodGrouping,
     limit: number,
   ): Promise<RankedRow[]> {
-    const base = this.groupedRows(rpt, accountIds, categoryIds, grouping);
+    const base = this.groupedRows(rpt, accountIds, today, categoryIds, grouping);
     const result = await this.db.execute<RankedRow>(sql`
       with base as (${base.getSQL()}),
       ranked as (
@@ -185,10 +188,11 @@ export class ReportDistributionService {
   private groupedRows(
     rpt: typeof report.$inferSelect,
     accountIds: string[],
+    today: string,
     categoryIds: string[],
     grouping: PeriodGrouping,
   ) {
-    const conditions = reportOperationConditions(rpt, accountIds, categoryIds);
+    const conditions = reportOperationConditions(rpt, accountIds, today, categoryIds);
     const columns = {
       currency: sql<string>`${account.currency}`.as('currency'),
       period: periodExpr(operation.valueDate, grouping).as('period'),

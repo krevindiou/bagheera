@@ -214,6 +214,37 @@ describe('GET /reports/:id/series', () => {
     expect(checkingOnly.debit).toEqual([{ period: '2026-01-01', value: toMinorUnits(530) }]);
   });
 
+  it('leaves out the opening balance and operations dated after today', async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const res = await mutate('post', '/accounts', {
+      bankId,
+      name: 'Account',
+      currency: 'EUR',
+      initialBalance: 1000,
+    });
+    const accountId = (res.body as { account: { id: string } }).account.id;
+    await createOperation(mutate, accountId, 'debit', 30, '2026-01-15');
+    // Two days ahead, so it stays in the future whatever the time zone.
+    const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    await createOperation(mutate, accountId, 'credit', 200, future);
+
+    const created = await mutate('post', '/reports', {
+      type: 'sum',
+      title: 'Past only',
+      periodGrouping: 'all',
+      accountIds: [accountId],
+    });
+    const { id } = (created.body as { report: { id: string } }).report;
+
+    const series = await agent.get(`/reports/${id}/series`).expect(200);
+    const body = series.body as {
+      series: { debit: { value: number }[]; credit: { value: number }[] }[];
+    };
+    expect(body.series[0].debit.map((p) => p.value)).toEqual([toMinorUnits(30)]);
+    expect(body.series[0].credit.map((p) => p.value)).toEqual([0]);
+  });
+
   it("groups everything into a single bucket for 'all'", async () => {
     const { agent, mutate } = await seedSignedInMember(app);
     const bankId = await createBank(mutate);

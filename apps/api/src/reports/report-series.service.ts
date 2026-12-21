@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { computeAxisBounds } from '../common/chart-axis.js';
+import { memberToday } from '../common/member-today.js';
 import { MinorUnits } from '../common/money.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { account, operation, report } from '../db/schema/index.js';
@@ -51,6 +52,7 @@ export class ReportSeriesService {
     const conditions = reportOperationConditions(
       rpt,
       accounts.map((a) => a.id),
+      await memberToday(this.db, memberId),
       categoryIds,
     );
 
