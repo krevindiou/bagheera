@@ -41,6 +41,10 @@ export function previewDefinition(dto: ReportPreviewDto): ReportDefinition {
   };
 }
 
+function accountsNotFound(): BusinessError {
+  return new BusinessError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Account not found.');
+}
+
 @Injectable()
 export class ReportService {
   constructor(
@@ -89,6 +93,16 @@ export class ReportService {
     return map;
   }
 
+  // The submitted accounts the member can reach; foreign ones are dropped
+  // silently, but a selection left with none would save as "every account".
+  private async ownedAccountIds(memberId: MemberId, ids: string[]): Promise<string[]> {
+    const owned = await this.ownership.filterOwnedAccountIds(ids, memberId);
+    if (ids.length > 0 && owned.length === 0) {
+      throw accountsNotFound();
+    }
+    return owned;
+  }
+
   // Categories aren't member-owned, only checked to exist: an unknown one
   // would otherwise fail the link's foreign key.
   private async requireKnownCategoryIds(ids: string[]): Promise<string[]> {
@@ -110,7 +124,7 @@ export class ReportService {
       .select()
       .from(report)
       .where(eq(report.memberId, memberId))
-      .orderBy(asc(report.title));
+      .orderBy(asc(report.title), asc(report.id));
 
     const accountIds = await this.accountIdsByReport(rows.map((row) => row.id));
     const categoryIds = await this.categoryIdsByReport(rows.map((row) => row.id));
@@ -132,7 +146,7 @@ export class ReportService {
   }
 
   async create(memberId: MemberId, dto: ReportDefinitionDto): Promise<ReportDto> {
-    const accountIds = await this.ownership.filterOwnedAccountIds(dto.accountIds ?? [], memberId);
+    const accountIds = await this.ownedAccountIds(memberId, dto.accountIds ?? []);
     const categoryIds = await this.requireKnownCategoryIds(dto.categoryIds ?? []);
 
     const created = await this.db.transaction(async (tx) => {
@@ -166,14 +180,15 @@ export class ReportService {
   // A full replacement: account and category selections included.
   async update(memberId: MemberId, id: string, dto: ReportDefinitionDto): Promise<ReportDto> {
     await this.ownership.requireOwnedReport(id as ReportId, memberId);
-    const accountIds = await this.ownership.filterOwnedAccountIds(dto.accountIds ?? [], memberId);
+    const requestedIds = dto.accountIds ?? [];
+    const accountIds = await this.ownership.filterOwnedAccountIds(requestedIds, memberId);
     const categoryIds = await this.requireKnownCategoryIds(dto.categoryIds ?? []);
 
     return this.db.transaction(async (tx) => {
       // A selection emptied only because every account it named has since
       // been deleted stays narrowed to nothing: dropping those links too
       // would read as "no selection" and widen the report to every account.
-      const requestedIds = dto.accountIds ?? [];
+      // A new selection matching none of the member's accounts is refused.
       const linkedIds =
         requestedIds.length > 0 && accountIds.length === 0
           ? (
@@ -188,6 +203,9 @@ export class ReportService {
                 )
             ).map((link) => link.accountId)
           : accountIds;
+      if (requestedIds.length > 0 && linkedIds.length === 0) {
+        throw accountsNotFound();
+      }
 
       const [row] = await tx
         .update(report)
