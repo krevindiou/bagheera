@@ -63,7 +63,17 @@ describe('ReportResultService', () => {
       (await db.select({ id: category.id }).from(category).where(eq(category.name, name)))[0].id;
     ids = Object.fromEntries(
       await Promise.all(
-        ['Food', 'Groceries', 'Restaurants', 'Rent', 'Housing', 'Fuel', 'Salary', 'Interest'].map(
+        [
+          'Food',
+          'Groceries',
+          'Restaurants',
+          'Rent',
+          'Housing',
+          'Fuel',
+          'Salary',
+          'Interest',
+          'Investment income',
+        ].map(
           async (name) => [name, await categoryId(name)] as const,
         ),
       ),
@@ -108,8 +118,17 @@ describe('ReportResultService', () => {
       credit(savings.id, '2025-03-01', 5, 'Bank', 'Interest'),
       debit(checking.id, '2025-06-12', 20, 'Shop', null),
       debit(checking.id, '2025-07-01', 10, 'Bistro', 'Restaurants'),
-      // After the member's today: a plan, not yet counted.
+      // After the member's today: plans, not yet counted.
+      debit(checking.id, '2025-07-02', 7, 'Tomorrow', 'Restaurants'),
       debit(checking.id, '2025-07-05', 999, 'Later', 'Restaurants'),
+      // Money the account already held: never counted.
+      {
+        accountId: checking.id,
+        valueDate: '2023-01-01',
+        credit: toMinorUnits(5000),
+        thirdParty: 'Opening balance',
+        paymentMethodId: PAYMENT_METHOD_ID.INITIAL_BALANCE,
+      },
       debit(usdAccount.id, '2025-04-04', 40, 'Store', 'Groceries'),
       // Internal transfer, checking → savings: both legs left out.
       {
@@ -197,11 +216,11 @@ describe('ReportResultService', () => {
       new Date('2026-06-15T12:00:00Z'),
     );
     expect(eur(cut.currencies).points).toEqual([
-      { period: '2025-01-01', value: m(1009), partial: false },
+      { period: '2025-01-01', value: m(1016), partial: false },
       { period: '2026-01-01', value: 0, partial: true },
     ]);
     expect(eur(cut.currencies).figures).toEqual({
-      total: m(1009),
+      total: m(1016),
       averagePerPeriod: null,
       lastCompletePeriod: null,
     });
@@ -300,6 +319,74 @@ describe('ReportResultService', () => {
       firstDate: '2023-03-10',
       lastDate: '2025-07-01',
     });
+  });
+
+  it('cumulative runs over income and over net', async () => {
+    const income = await compute({ measure: 'income', display: 'cumulative' });
+    expect(eur(income.currencies).points!.map((p) => p.value)).toEqual([m(1000), m(1000), m(1005)]);
+    expect(eur(income.currencies).figures).toEqual({ total: m(1005), periodCount: 3 });
+
+    const net = await compute({ measure: 'net', display: 'cumulative' });
+    expect(eur(net.currencies).points!.map((p) => p.value)).toEqual([m(850), m(850), m(795)]);
+  });
+
+  it('total of income leaves the opening balance out', async () => {
+    const result = await compute({ measure: 'income', display: 'total', period: null });
+
+    expect(eur(result.currencies).total).toEqual({
+      value: m(1005),
+      count: 2,
+      firstDate: '2023-08-20',
+      lastDate: '2025-03-01',
+    });
+  });
+
+  it('total of net signs both sides', async () => {
+    const result = await compute({ measure: 'net', display: 'total', period: null });
+
+    expect(eur(result.currencies).total).toEqual({
+      value: m(795),
+      count: 7,
+      firstDate: '2023-03-10',
+      lastDate: '2025-07-01',
+    });
+  });
+
+  it("leaves out an operation dated the member's tomorrow until its day", async () => {
+    const total = (now: Date) =>
+      service.compute({ ...base, display: 'total', period: null }, memberId, now);
+
+    expect(eur((await total(NOW)).currencies).total).toMatchObject({
+      count: 5,
+      lastDate: '2025-07-01',
+    });
+    const nextDay = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
+    expect(eur((await total(nextDay)).currencies).total).toMatchObject({
+      count: 6,
+      lastDate: '2025-07-02',
+    });
+  });
+
+  it('counts a transfer to an account outside the report', async () => {
+    const result = await compute({ display: 'total', period: null, accountIds: [checkingId] });
+
+    // The 200 to savings, left out while savings is in the report.
+    expect(eur(result.currencies).total).toMatchObject({ value: m(410), count: 6 });
+  });
+
+  it('breakdown by parent category keys a top-level category by its own id', async () => {
+    const result = await compute({
+      measure: 'income',
+      display: 'breakdown',
+      period: null,
+      breakdownBy: 'parent_category',
+      breakdownLimit: 8,
+    });
+
+    expect(eur(result.currencies).items).toEqual([
+      { key: ids.Salary, label: 'Salary', kind: 'item', value: m(1000) },
+      { key: ids['Investment income'], label: 'Investment income', kind: 'item', value: m(5) },
+    ]);
   });
 
   it('keeps currencies apart, sorted by code', async () => {

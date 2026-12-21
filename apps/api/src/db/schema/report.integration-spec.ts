@@ -100,6 +100,18 @@ describe('report schema', () => {
       ).rejects.toMatchObject({ cause: { code: '23514' } });
     });
 
+    // A null limit makes `between` null, which a check would let through.
+    it('rejects a breakdown report without a limit', async () => {
+      const { member } = await insertMemberBankAccount(getDb(app));
+      await expect(
+        insertReport(getDb(app), member.id, {
+          display: 'breakdown',
+          breakdownBy: 'category',
+          breakdownLimit: null,
+        }),
+      ).rejects.toMatchObject({ cause: { code: '23514' } });
+    });
+
     it('rejects a periodic report without a period', async () => {
       const { member } = await insertMemberBankAccount(getDb(app));
       await expect(
