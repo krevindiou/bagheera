@@ -6,8 +6,6 @@ import { reachableAccountsOf } from '../security/reachable.js';
 
 export interface EffectiveAccount {
   id: string;
-  currency: string;
-  name: string;
 }
 
 // The accounts feeding a report: the selected ones, or every reachable one
@@ -21,7 +19,7 @@ export function effectiveAccounts(
 ): Promise<EffectiveAccount[]> {
   const reachable = reachableAccountsOf(db, memberId);
   return db
-    .select({ id: account.id, currency: account.currency, name: account.name })
+    .select({ id: account.id })
     .from(account)
     .where(accountIds.length === 0 ? reachable : and(inArray(account.id, accountIds), reachable));
 }
