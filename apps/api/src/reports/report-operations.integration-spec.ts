@@ -169,9 +169,7 @@ describe('GET /reports/:id/operations', () => {
     });
 
     const result = await member.agent.get(`/reports/${id}/result`).expect(200);
-    expect(
-      (result.body as { currencies: { items: unknown[] }[] }).currencies[0].items,
-    ).toEqual([
+    expect((result.body as { currencies: { items: unknown[] }[] }).currencies[0].items).toEqual([
       { key: 'Named', label: 'Named', kind: 'item', value: toMinorUnits(9) },
       { key: '', label: null, kind: 'item', value: toMinorUnits(7) },
     ]);

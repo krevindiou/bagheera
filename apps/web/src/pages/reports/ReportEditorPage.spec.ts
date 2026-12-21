@@ -445,7 +445,8 @@ describe('ReportEditorPage', () => {
       if (path === '/operations/autocomplete/tags') return ok({ tags: ['holidays'] });
       if (path === '/banks') return ok([{ id: 'b1', name: 'Bank' }]);
       if (path === '/accounts') return ok([{ id: 'a1', bankId: 'b1', name: 'Checking' }]);
-      if (path === '/operations/autocomplete') return ok([{ thirdParty: 'Shopper', categoryId: null }]);
+      if (path === '/operations/autocomplete')
+        return ok([{ thirdParty: 'Shopper', categoryId: null }]);
       return ok([]);
     });
     apiClient.PATCH.mockResolvedValue(ok({ message: 'ok', report: byPayment }));
@@ -544,17 +545,17 @@ describe('ReportEditorPage', () => {
     await page.get('#report-title').setValue('Holidays');
     await submitAndSettle(page);
 
-    expect(listed?.map((r) => r.id)).toEqual([
-      'r0',
-      'r5',
-      'r9',
-    ]);
+    expect(listed?.map((r) => r.id)).toEqual(['r0', 'r5', 'r9']);
   });
 
   it('says when the reports could not be read', async () => {
     apiClient.GET.mockImplementation(async (path: string) =>
       path === '/reports'
-        ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+        ? {
+            data: undefined,
+            error: { message: 'down' },
+            response: new Response(null, { status: 500 }),
+          }
         : ok([]),
     );
     const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });

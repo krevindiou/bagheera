@@ -151,7 +151,11 @@ describe('ReportOperations', () => {
   it('says when the operations could not be read', async () => {
     apiClient.GET.mockImplementation(async (path: string) =>
       path === '/reports/{id}/operations'
-        ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+        ? {
+            data: undefined,
+            error: { message: 'down' },
+            response: new Response(null, { status: 500 }),
+          }
         : ok([]),
     );
     const wrapper = await mountList(null);
