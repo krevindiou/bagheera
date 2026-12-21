@@ -971,6 +971,7 @@ export default {
     transfer_same_account: 'Vous ne pouvez pas faire un virement vers le même compte.',
     payment_method_invalid: "Ce moyen de paiement ne correspond pas au type de l'opération.",
     category_invalid: "Cette catégorie ne correspond pas au type de l'opération.",
+    category_not_found: 'Cette catégorie est introuvable.',
     tags_limit_exceeded: 'Une opération dépasserait {max} tags.',
     step_up_required: "Veuillez d'abord confirmer avec votre passkey.",
     step_up_failed: 'La confirmation par passkey a échoué. Veuillez réessayer.',

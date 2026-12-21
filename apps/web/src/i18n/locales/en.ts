@@ -953,6 +953,7 @@ export default {
     transfer_same_account: 'You cannot transfer to the same account.',
     payment_method_invalid: 'This payment method does not match the operation type.',
     category_invalid: 'This category does not match the operation type.',
+    category_not_found: 'This category could not be found.',
     tags_limit_exceeded: 'An operation would carry more than {max} tags.',
     step_up_required: 'Please confirm with your passkey first.',
     step_up_failed: 'Passkey confirmation failed. Please try again.',

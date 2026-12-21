@@ -114,7 +114,7 @@ export class ReportService {
       .from(category)
       .where(inArray(category.id, ids));
     if (rows.length !== ids.length) {
-      throw new BusinessError(HttpStatus.BAD_REQUEST, 'category_invalid', 'Unknown category.');
+      throw new BusinessError(HttpStatus.BAD_REQUEST, 'category_not_found', 'Unknown category.');
     }
     return ids;
   }

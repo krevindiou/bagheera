@@ -194,6 +194,7 @@ describe('reports', () => {
       body({ categoryIds: [categoryIds[0], UNKNOWN_ID] }),
     );
     expect(res.status).toBe(400);
+    expect((res.body as { code: string }).code).toBe('category_not_found');
     const saved = await create(mutate);
     const patched = await mutate(
       'patch',
@@ -201,6 +202,7 @@ describe('reports', () => {
       body({ categoryIds: [UNKNOWN_ID] }),
     );
     expect(patched.status).toBe(400);
+    expect((patched.body as { code: string }).code).toBe('category_not_found');
   });
 
   it('drops foreign account ids silently', async () => {
