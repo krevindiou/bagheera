@@ -83,9 +83,25 @@ describe('ReportEditorPage', () => {
     router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/reports', name: 'reports', component: { template: '<div />' } },
-        { path: '/reports/new', name: 'reports-new', component: ReportEditorPage },
-        { path: '/reports/:id/edit', name: 'reports-edit', component: ReportEditorPage },
+        {
+          path: '/reports',
+          name: 'reports',
+          component: { template: '<div />' },
+          meta: { requiresAuth: true },
+        },
+        { path: '/sign-in', name: 'sign-in', component: { template: '<div />' } },
+        {
+          path: '/reports/new',
+          name: 'reports-new',
+          component: ReportEditorPage,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: '/reports/:id/edit',
+          name: 'reports-edit',
+          component: ReportEditorPage,
+          meta: { requiresAuth: true },
+        },
       ],
     });
     apiClient.GET.mockReset().mockImplementation(async (path: string) => {
@@ -283,6 +299,59 @@ describe('ReportEditorPage', () => {
     await flushPromises();
     settle(true);
     await flushPromises();
+    expect(router.currentRoute.value.name).toBe('reports');
+  });
+
+  it('lets an expired session or a sign-out leave a changed form without asking', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await page.get('#report-title').setValue('Salary');
+    await router.push({ name: 'sign-in' });
+    await flushPromises();
+    expect(useConfirm().state.visible).toBe(false);
+    expect(router.currentRoute.value.name).toBe('sign-in');
+  });
+
+  it('asks once on the way back to the picker, then not again', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await page.get('#report-title').setValue('Salary');
+    const { state, settle } = useConfirm();
+
+    const back = router.push({ name: 'reports-new' });
+    await flushPromises();
+    expect(state.visible).toBe(true);
+    settle(true);
+    await back;
+    await flushPromises();
+    expect(page.findAll('[data-testid="question-card"]')).toHaveLength(6);
+
+    // Picking a question starts a fresh form.
+    await page.findAll('[data-testid="question-card"]')[3].trigger('click');
+    await flushPromises();
+    expect(state.visible).toBe(false);
+    expect(router.currentRoute.value.query).toEqual({ question: 'where' });
+    expect((page.get('#report-title').element as HTMLInputElement).value).toBe(
+      'Spending breakdown',
+    );
+
+    // And leaving that untouched form asks nothing.
+    await router.push({ name: 'reports' });
+    await flushPromises();
+    expect(state.visible).toBe(false);
+    expect(router.currentRoute.value.name).toBe('reports');
+  });
+
+  it('leaves the picker without asking, whatever was typed before', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await page.get('#report-title').setValue('Salary');
+    const back = router.push({ name: 'reports-new' });
+    await flushPromises();
+    useConfirm().settle(true);
+    await back;
+    await flushPromises();
+
+    await router.push({ name: 'reports' });
+    await flushPromises();
+    expect(useConfirm().state.visible).toBe(false);
     expect(router.currentRoute.value.name).toBe('reports');
   });
 
