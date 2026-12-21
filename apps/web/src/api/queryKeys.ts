@@ -39,10 +39,26 @@ export const queryKeys = {
   reportSeriesAll: ['report-series'] as const,
   reportDistribution: (reportId: string | null) => ['report-distribution', reportId] as const,
   reportDistributionAll: ['report-distribution'] as const,
+  reportOperations: (
+    reportId: string,
+    filter: { currency: string; bucket: string; kind?: string } | null,
+    page: number,
+    pageSize: number,
+  ) =>
+    [
+      'report-operations',
+      reportId,
+      filter?.currency ?? null,
+      filter?.bucket ?? null,
+      filter?.kind ?? null,
+      page,
+      pageSize,
+    ] as const,
+  reportOperationsAll: ['report-operations'] as const,
 } as const;
 
-// Every query that can change when a report changes: the list, and the
-// series/distribution a chart row drew from its settings. Those two sit
+// Every query that can change when a report changes: the list, the
+// series/distribution a chart row drew from its settings, and its operations. Those two sit
 // under their own keys, so invalidating the list alone leaves an open chart
 // showing the figures it computed from the old settings.
 export function invalidateReportData(queryClient: QueryClient) {
@@ -50,6 +66,7 @@ export function invalidateReportData(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.reports }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reportSeriesAll }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reportDistributionAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportOperationsAll }),
   ]);
 }
 

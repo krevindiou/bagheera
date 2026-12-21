@@ -28,6 +28,7 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
     stroke: () => {},
     clip: () => {},
     createLinearGradient: () => ({ addColorStop: () => {} }),
+    createPattern: () => null,
   };
 } as unknown as typeof HTMLCanvasElement.prototype.getContext;
 

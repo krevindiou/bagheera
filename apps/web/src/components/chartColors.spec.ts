@@ -29,11 +29,17 @@ describe('readChartPalette', () => {
       '--chart-3': '#0e8a7a',
       '--border': '#e2ddd6',
       '--text-faint': '#6b645d',
+      '--success': '#6fd39a',
+      '--text-muted': '#b3a99d',
+      '--border-control': '#7d7368',
     });
     expect(readChartPalette()).toEqual({
       series: ['#c2410c', '#2563c9', '#0e8a7a'],
       grid: '#e2ddd6',
       text: '#6b645d',
+      credit: '#6fd39a',
+      muted: '#b3a99d',
+      control: '#7d7368',
     });
   });
 
