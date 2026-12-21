@@ -1,14 +1,11 @@
 // Period arithmetic for chart aggregation, on plain 'YYYY-MM-DD' strings
-// (never a JS `Date`, so no timezone drift). 'all' grouping is the
-// caller's.
+// (never a JS `Date`, so no timezone drift).
 
-import type { PeriodGrouping } from '@bagheera/reference-data';
+import type { ReportPeriod } from '@bagheera/reference-data';
 
 import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '../../common/value-date.js';
 
-export type BucketGrouping = Exclude<PeriodGrouping, 'all'>;
-
-const STEP_MONTHS: Record<BucketGrouping, number> = { month: 1, quarter: 3, year: 12 };
+const STEP_MONTHS: Record<ReportPeriod, number> = { month: 1, quarter: 3, year: 12 };
 
 function parseIsoDate(iso: string): { year: number; month: number } {
   const [year, month] = iso.split('-').map(Number);
@@ -37,12 +34,12 @@ function periodStartFromMonthIndex(index: number): string {
 export const MAX_PERIODS = monthIndex(MAX_VALUE_DATE) - monthIndex(MIN_VALUE_DATE) + 1;
 
 // Floors a date down to the first day of its containing period.
-export function periodStart(date: string, grouping: BucketGrouping): string {
+export function periodStart(date: string, period: ReportPeriod): string {
   const { year, month } = parseIsoDate(date);
-  if (grouping === 'year') {
+  if (period === 'year') {
     return formatPeriodStart(year, 1);
   }
-  if (grouping === 'quarter') {
+  if (period === 'quarter') {
     const quarterStartMonth = Math.floor((month - 1) / 3) * 3 + 1;
     return formatPeriodStart(year, quarterStartMonth);
   }
@@ -50,8 +47,8 @@ export function periodStart(date: string, grouping: BucketGrouping): string {
 }
 
 // The period start one step after `key` (a period start).
-export function nextPeriodStart(key: string, grouping: BucketGrouping): string {
-  return addMonths(key, STEP_MONTHS[grouping]);
+export function nextPeriodStart(key: string, period: ReportPeriod): string {
+  return addMonths(key, STEP_MONTHS[period]);
 }
 
 // `key` ('YYYY-MM-01') shifted by `months`, negative to go backward.
@@ -63,8 +60,8 @@ export function addMonths(key: string, months: number): string {
 // series' gaps. Walks month indices: past year 9999, '10000-01-01' sorts
 // before '9999-12-01' as a string. Keeps the MAX_PERIODS most recent keys,
 // still on `first`'s period grid.
-export function fillPeriodGaps(first: string, last: string, grouping: BucketGrouping): string[] {
-  const step = STEP_MONTHS[grouping];
+export function fillPeriodGaps(first: string, last: string, period: ReportPeriod): string[] {
+  const step = STEP_MONTHS[period];
   const firstIndex = monthIndex(first);
   const lastIndex = monthIndex(last);
   const total = Math.floor((lastIndex - firstIndex) / step) + 1;

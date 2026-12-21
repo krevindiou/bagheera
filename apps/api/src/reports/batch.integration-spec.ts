@@ -6,6 +6,14 @@ import { SecurityEventType } from '../security/audit.service.js';
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 
+async function insertReport(app: INestApplication<Server>, memberId: string, title: string) {
+  const [row] = await getDb(app)
+    .insert(report)
+    .values({ memberId, title, measure: 'expense', display: 'total', range: 'all_time' })
+    .returning({ id: report.id });
+  return row.id;
+}
+
 async function countEvents(
   app: INestApplication<Server>,
   eventType: SecurityEventType,
@@ -31,20 +39,10 @@ describe('POST /reports/batch/delete', () => {
 
   it('deletes only owned ids and records report_batch_deleted', async () => {
     const { mutate, memberId } = await seedSignedInMember(app);
-    const created = await mutate('post', '/reports', {
-      type: 'sum',
-      title: 'Mine',
-      periodGrouping: 'month',
-    });
-    const { id: ownId } = (created.body as { report: { id: string } }).report;
+    const ownId = await insertReport(app, memberId, 'Mine');
 
-    const { mutate: otherMutate } = await seedSignedInMember(app);
-    const foreignCreated = await otherMutate('post', '/reports', {
-      type: 'sum',
-      title: 'Not mine',
-      periodGrouping: 'month',
-    });
-    const { id: foreignId } = (foreignCreated.body as { report: { id: string } }).report;
+    const other = await seedSignedInMember(app);
+    const foreignId = await insertReport(app, other.memberId, 'Not mine');
 
     const res = await mutate('post', '/reports/batch/delete', {
       ids: [ownId, foreignId],
@@ -73,13 +71,8 @@ describe('POST /reports/batch/delete', () => {
 
   it('records no event when every id is foreign or unknown', async () => {
     const { mutate, memberId } = await seedSignedInMember(app);
-    const { mutate: otherMutate } = await seedSignedInMember(app);
-    const foreignCreated = await otherMutate('post', '/reports', {
-      type: 'sum',
-      title: 'Not mine',
-      periodGrouping: 'month',
-    });
-    const { id: foreignId } = (foreignCreated.body as { report: { id: string } }).report;
+    const other = await seedSignedInMember(app);
+    const foreignId = await insertReport(app, other.memberId, 'Not mine');
 
     const res = await mutate('post', '/reports/batch/delete', {
       ids: [foreignId, '01900000-0000-7000-8000-000000000000'],

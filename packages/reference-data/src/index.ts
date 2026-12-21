@@ -35,19 +35,37 @@ export type EntryType = (typeof ENTRY_TYPES)[number];
 export const FREQUENCY_UNITS = ['day', 'week', 'month', 'year'] as const;
 export type FrequencyUnit = (typeof FREQUENCY_UNITS)[number];
 
-// A report's aggregation kind, chart period grouping and, for a distribution
-// report, the dimension operations are ranked by. The API's `report_type`,
-// `period_grouping` and `data_grouping` pg enums derive from these lists.
-export const REPORT_TYPES = ['sum', 'average', 'distribution'] as const;
-export const PERIOD_GROUPINGS = ['month', 'quarter', 'year', 'all'] as const;
-export const DATA_GROUPINGS = ['category', 'third_party', 'payment_method'] as const;
-export type ReportType = (typeof REPORT_TYPES)[number];
-export type PeriodGrouping = (typeof PERIOD_GROUPINGS)[number];
-export type DataGrouping = (typeof DATA_GROUPINGS)[number];
+// A report's model: what it sums (`net` = income minus expenses), how it
+// shows it, the chart period, the breakdown dimension and the date range.
+// The API's `report_measure`, `report_display`, `report_period`,
+// `report_breakdown` and `report_range` pg enums derive from these lists.
+export const REPORT_MEASURES = ['expense', 'income', 'net'] as const;
+export const REPORT_DISPLAYS = ['periodic', 'cumulative', 'breakdown', 'total'] as const;
+export const REPORT_PERIODS = ['month', 'quarter', 'year'] as const;
+export const REPORT_BREAKDOWNS = [
+  'parent_category',
+  'category',
+  'third_party',
+  'payment_method',
+  'account',
+] as const;
+export const REPORT_RANGES = [
+  'last_3_months',
+  'last_12_months',
+  'current_year',
+  'previous_year',
+  'all_time',
+  'custom',
+] as const;
+export type ReportMeasure = (typeof REPORT_MEASURES)[number];
+export type ReportDisplay = (typeof REPORT_DISPLAYS)[number];
+export type ReportPeriod = (typeof REPORT_PERIODS)[number];
+export type ReportBreakdown = (typeof REPORT_BREAKDOWNS)[number];
+export type ReportRange = (typeof REPORT_RANGES)[number];
 
-// Most labels a distribution report shows before folding the rest into
-// "Other"; the API's CreateReportDto and the web report form both cap at it.
-export const MAX_SIGNIFICANT_RESULTS_NUMBER = 50;
+// Labels a breakdown report shows before folding the rest into "Other"; the
+// `report_breakdown_required` check constraint derives from MIN and MAX.
+export const REPORT_BREAKDOWN_LIMIT = { DEFAULT: 8, MIN: 1, MAX: 50 } as const;
 
 // Bank file import: the largest file and the most data rows (header
 // excluded) accepted; shared so the web can refuse a file before uploading it.

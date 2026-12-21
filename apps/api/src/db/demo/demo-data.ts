@@ -5,11 +5,14 @@
 // reaches past the charts' 24-month range.
 import {
   PAYMENT_METHOD_ID,
-  type DataGrouping,
+  REPORT_BREAKDOWN_LIMIT,
   type EntryType,
   type FrequencyUnit,
-  type PeriodGrouping,
-  type ReportType,
+  type ReportBreakdown,
+  type ReportDisplay,
+  type ReportMeasure,
+  type ReportPeriod,
+  type ReportRange,
 } from '@bagheera/reference-data';
 import { toMinorUnits, type MinorUnits } from '../../common/money.js';
 
@@ -66,13 +69,15 @@ export interface DemoBank {
 }
 
 export interface DemoReport {
-  type: ReportType;
   title: string;
+  measure: ReportMeasure;
+  display: ReportDisplay;
+  period: ReportPeriod | null;
+  breakdownBy: ReportBreakdown | null;
+  breakdownLimit: number | null;
+  range: ReportRange;
+  dateFrom: string | null;
   homepage: boolean;
-  periodGrouping: PeriodGrouping;
-  dataGrouping: DataGrouping | null;
-  significantResultsNumber: number | null;
-  valueDateStart: string | null;
   /** Empty: every account. */
   accounts: AccountKey[];
   /** Empty: every category. */
@@ -105,7 +110,8 @@ export const HISTORY_MONTHS = 30;
 // member who has not checked the latest statement yet would have them.
 const UNRECONCILED_DAYS = 10;
 
-const SUMMER_TRIP_TAG = 'summer trip';
+const HOLIDAYS_TAG = 'holidays';
+const KITCHEN_TAG = 'kitchen';
 
 // A number in [0, 1) drawn from integers: varied amounts and days, the same on every run.
 function noise(...keys: number[]): number {
@@ -406,7 +412,7 @@ const HABITS: readonly Habit[] = [
     spread: 0.2,
     times: 1,
     inMonths: [7],
-    tags: [SUMMER_TRIP_TAG],
+    tags: [HOLIDAYS_TAG],
   },
   {
     account: 'card',
@@ -418,7 +424,7 @@ const HABITS: readonly Habit[] = [
     spread: 0.2,
     times: 1,
     inMonths: [7],
-    tags: [SUMMER_TRIP_TAG],
+    tags: [HOLIDAYS_TAG],
   },
   {
     account: 'card',
@@ -430,7 +436,7 @@ const HABITS: readonly Habit[] = [
     spread: 0.2,
     times: 1,
     inMonths: [7],
-    tags: [SUMMER_TRIP_TAG],
+    tags: [HOLIDAYS_TAG],
   },
   // Investment account: buying fund shares each quarter.
   {
@@ -488,6 +494,20 @@ const HABITS: readonly Habit[] = [
     spread: 0.2,
     times: 1,
     window: [HISTORY_MONTHS - 1, HISTORY_MONTHS - 6],
+  },
+  // Joint account: the kitchen renovation, a few months back. Last, so the
+  // habits above keep their noise keys.
+  {
+    account: 'joint',
+    type: 'debit',
+    thirdParties: ['Kitchen Works', 'Home Depot'],
+    category: ['Housing', 'Home maintenance'],
+    paymentMethodId: PM.CREDIT_CARD,
+    amount: 450,
+    spread: 0.3,
+    times: 1,
+    window: [8, 6],
+    tags: [KITCHEN_TAG],
   },
 ];
 
@@ -783,57 +803,50 @@ export function demoPlan(today: string): DemoPlan {
   ];
 
   const report = (
-    type: ReportType,
     title: string,
-    periodGrouping: PeriodGrouping,
-    options: Partial<Omit<DemoReport, 'type' | 'title' | 'periodGrouping'>> = {},
+    measure: ReportMeasure,
+    display: ReportDisplay,
+    range: ReportRange,
+    options: Partial<Omit<DemoReport, 'title' | 'measure' | 'display' | 'range'>> = {},
   ): DemoReport => ({
-    type,
     title,
+    measure,
+    display,
+    period: null,
+    breakdownBy: null,
+    breakdownLimit: null,
+    range,
+    dateFrom: null,
     homepage: false,
-    periodGrouping,
-    dataGrouping: null,
-    significantResultsNumber: null,
-    valueDateStart: null,
     accounts: [],
     categories: [],
     tags: [],
     ...options,
   });
   const reports: DemoReport[] = [
-    report('sum', 'Monthly cash flow', 'month', { homepage: true }),
-    report('distribution', 'Spending by category', 'all', {
+    report('Holidays', 'expense', 'periodic', 'all_time', {
+      period: 'year',
+      tags: [HOLIDAYS_TAG],
       homepage: true,
-      dataGrouping: 'category',
-      significantResultsNumber: 8,
     }),
-    report('distribution', 'Top merchants by year', 'year', {
-      dataGrouping: 'third_party',
-      significantResultsNumber: 10,
-      accounts: ['checking', 'card'],
+    report('Monthly savings', 'net', 'periodic', 'last_12_months', {
+      period: 'month',
+      homepage: true,
     }),
-    report('average', 'Average food spending', 'quarter', {
-      accounts: ['checking', 'joint'],
-      categories: [
-        ['Food', 'Groceries'],
-        ['Food', 'Bakery'],
-        ['Food', 'Restaurants'],
-        ['Food', 'Coffee and snacks'],
-      ],
+    report('Where my money goes', 'expense', 'breakdown', 'last_12_months', {
+      breakdownBy: 'parent_category',
+      breakdownLimit: REPORT_BREAKDOWN_LIMIT.DEFAULT,
     }),
-    report('distribution', 'Payment methods', 'year', {
-      dataGrouping: 'payment_method',
-      significantResultsNumber: 6,
+    report('Rent since I moved in', 'expense', 'cumulative', 'custom', {
+      period: 'month',
+      dateFrom: daysBefore(today, 365),
+      categories: [['Housing', 'Rent']],
     }),
-    report('sum', 'Housing, last 12 months', 'month', {
-      valueDateStart: daysBefore(today, 365),
-      categories: [
-        ['Housing', 'Rent'],
-        ['Housing', 'Utilities'],
-        ['Housing', 'Home maintenance'],
-      ],
+    report('Kitchen renovation', 'expense', 'total', 'all_time', { tags: [KITCHEN_TAG] }),
+    report('Salary', 'income', 'periodic', 'last_12_months', {
+      period: 'month',
+      categories: [['Salary']],
     }),
-    report('sum', 'Summer trips', 'year', { tags: [SUMMER_TRIP_TAG] }),
   ];
 
   return { banks, reports };

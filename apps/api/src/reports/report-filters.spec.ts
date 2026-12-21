@@ -1,18 +1,14 @@
 import { reportOperationConditions } from './report-filters.js';
 import { report } from '../db/schema/index.js';
 
-type ReportPick = Pick<
-  typeof report.$inferSelect,
-  'valueDateStart' | 'valueDateEnd' | 'thirdParties' | 'reconciledOnly' | 'tags'
->;
+type ReportPick = Pick<typeof report.$inferSelect, 'dateFrom' | 'dateTo' | 'thirdParty' | 'tags'>;
 
 const TODAY = '2026-12-21';
 
 const baseReport: ReportPick = {
-  valueDateStart: null,
-  valueDateEnd: null,
-  thirdParties: null,
-  reconciledOnly: false,
+  dateFrom: null,
+  dateTo: null,
+  thirdParty: null,
   tags: [],
 };
 
@@ -22,18 +18,18 @@ describe('reportOperationConditions', () => {
     expect(conditions).toHaveLength(4);
   });
 
-  it('adds a lower bound when valueDateStart is set', () => {
+  it('adds a lower bound when dateFrom is set', () => {
     const conditions = reportOperationConditions(
-      { ...baseReport, valueDateStart: '2026-01-01' },
+      { ...baseReport, dateFrom: '2026-01-01' },
       ['account-1'],
       TODAY,
     );
     expect(conditions).toHaveLength(5);
   });
 
-  it('adds an upper bound when valueDateEnd is set', () => {
+  it('adds an upper bound when dateTo is set', () => {
     const conditions = reportOperationConditions(
-      { ...baseReport, valueDateEnd: '2026-12-31' },
+      { ...baseReport, dateTo: '2026-12-31' },
       ['account-1'],
       TODAY,
     );
@@ -49,18 +45,9 @@ describe('reportOperationConditions', () => {
     expect(conditions).toHaveLength(5);
   });
 
-  it('adds a third-party text search when thirdParties is set', () => {
+  it('adds a third-party text search when thirdParty is set', () => {
     const conditions = reportOperationConditions(
-      { ...baseReport, thirdParties: 'landlord' },
-      ['account-1'],
-      TODAY,
-    );
-    expect(conditions).toHaveLength(5);
-  });
-
-  it('adds a reconciled-only condition when reconciledOnly is true', () => {
-    const conditions = reportOperationConditions(
-      { ...baseReport, reconciledOnly: true },
+      { ...baseReport, thirdParty: 'landlord' },
       ['account-1'],
       TODAY,
     );
@@ -83,17 +70,16 @@ describe('reportOperationConditions', () => {
   it('combines every filter when all are set', () => {
     const conditions = reportOperationConditions(
       {
-        valueDateStart: '2026-01-01',
-        valueDateEnd: '2026-12-31',
-        thirdParties: 'landlord',
-        reconciledOnly: true,
+        dateFrom: '2026-01-01',
+        dateTo: '2026-12-31',
+        thirdParty: 'landlord',
         tags: ['Kitchen'],
       },
       ['account-1'],
       TODAY,
       ['cat-1'],
     );
-    // accountIds + internal transfers + opening balance + future + start + end + thirdParties + reconciledOnly + categoryIds + tags
-    expect(conditions).toHaveLength(10);
+    // accountIds + internal transfers + opening balance + future + from + to + thirdParty + categoryIds + tags
+    expect(conditions).toHaveLength(9);
   });
 });
