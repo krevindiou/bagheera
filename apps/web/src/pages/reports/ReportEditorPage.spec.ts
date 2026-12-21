@@ -19,6 +19,8 @@ import { apiClient as realApiClient } from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
+import CategorySelect from '../../components/CategorySelect.vue';
+import TagsInput from '../../components/TagsInput.vue';
 import type { Category } from '../../domain/referenceData';
 import ReportEditorPage from './ReportEditorPage.vue';
 import ReportResultView from './ReportResultView.vue';
@@ -422,6 +424,141 @@ describe('ReportEditorPage', () => {
     await page.get('#report-range').setValue('custom');
     expect(page.find('#report-date-from').exists()).toBe(true);
     expect(page.find('#report-date-to').exists()).toBe(true);
+  });
+
+  it('saves every setting edited', async () => {
+    const byPayment: Report = {
+      ...holidays,
+      id: 'r2',
+      title: 'Cards',
+      homepage: false,
+      display: 'breakdown',
+      period: null,
+      breakdownBy: 'payment_method',
+      breakdownLimit: 5,
+      tags: [],
+      categoryIds: [],
+    };
+    apiClient.GET.mockImplementation(async (path: string) => {
+      if (path === '/reports') return ok([holidays, byPayment]);
+      if (path === '/reference-data/categories') return ok(categories);
+      if (path === '/operations/autocomplete/tags') return ok({ tags: ['holidays'] });
+      if (path === '/banks') return ok([{ id: 'b1', name: 'Bank' }]);
+      if (path === '/accounts') return ok([{ id: 'a1', bankId: 'b1', name: 'Checking' }]);
+      if (path === '/operations/autocomplete') return ok([{ thirdParty: 'Shopper', categoryId: null }]);
+      return ok([]);
+    });
+    apiClient.PATCH.mockResolvedValue(ok({ message: 'ok', report: byPayment }));
+    const page = await mountAt({ name: 'reports-edit', params: { id: 'r2' } });
+
+    // A breakdown report has no period: the form offers the default one.
+    await page.get('#report-display-periodic').setValue(true);
+    expect(checkedValue(page, 'report-period')).toBe('month');
+    await page.get('#report-period-quarter').setValue(true);
+    await page.get('#report-display-breakdown').setValue(true);
+    await page.get('#report-breakdown-by').setValue('account');
+    await page.get('#report-breakdown-limit').setValue('3');
+    page.getComponent(TagsInput).vm.$emit('update:modelValue', ['trip']);
+    page.getComponent(CategorySelect).vm.$emit('update:modelValue', ['c2']);
+    await page.get('#report-accounts-a1').setValue(true);
+    await page.get('#report-third-party').setValue('Shop');
+    await vi.waitFor(() =>
+      expect(page.find('#report-third-party-suggestions option').attributes('value')).toBe(
+        'Shopper',
+      ),
+    );
+    await page.get('#report-range').setValue('custom');
+    await page.get('#report-date-from').setValue('2026-01-01');
+    await page.get('#report-date-to').setValue('2026-06-30');
+    await submitAndSettle(page);
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/reports/{id}', {
+      params: { path: { id: 'r2' } },
+      body: {
+        title: 'Cards',
+        homepage: false,
+        measure: 'expense',
+        display: 'breakdown',
+        breakdownBy: 'account',
+        breakdownLimit: 3,
+        range: 'custom',
+        dateFrom: '2026-01-01',
+        dateTo: '2026-06-30',
+        thirdParty: 'Shop',
+        tags: ['trip'],
+        accountIds: ['a1'],
+        categoryIds: ['c2'],
+      },
+    });
+  });
+
+  it('names what is wrong with the title and an unreadable limit', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'where' } });
+    await page.get('#report-title').setValue('x'.repeat(65));
+    await page.get('#report-breakdown-limit').setValue('');
+    await submitAndSettle(page);
+
+    expect(page.text()).toContain('64 characters');
+    expect(page.get('#report-breakdown-limit').attributes('aria-invalid')).toBe('true');
+    expect(apiClient.POST).not.toHaveBeenCalledWith('/reports', expect.anything());
+  });
+
+  it('says a save failed when the API gives no reason', async () => {
+    apiClient.POST.mockImplementation(async (path: string) =>
+      path === '/reports'
+        ? { data: undefined, error: undefined, response: new Response(null, { status: 500 }) }
+        : ok(result),
+    );
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await submitAndSettle(page);
+    expect(queuedToastText()).toContain('Something went wrong. Please try again.');
+  });
+
+  it('says the preview failed when the API gives no reason', async () => {
+    apiClient.POST.mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 500 }),
+    });
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await vi.waitFor(() =>
+      expect(page.get('[data-testid="report-preview-error"]').text()).toBe(
+        'The preview could not be calculated.',
+      ),
+    );
+  });
+
+  it('lists a saved report after another of the same title by id', async () => {
+    apiClient.POST.mockImplementation(async (path: string) =>
+      path === '/reports' ? ok({ message: 'ok', report: { ...holidays, id: 'r5' } }) : ok(result),
+    );
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    queryClient.setQueryData(queryKeys.reports, [
+      { ...holidays, id: 'r0' },
+      { ...holidays, id: 'r9' },
+    ]);
+    let listed: Report[] | undefined;
+    router.beforeEach((to) => {
+      if (to.name === 'reports') listed = queryClient.getQueryData<Report[]>(queryKeys.reports);
+    });
+    await page.get('#report-title').setValue('Holidays');
+    await submitAndSettle(page);
+
+    expect(listed?.map((r) => r.id)).toEqual([
+      'r0',
+      'r5',
+      'r9',
+    ]);
+  });
+
+  it('says when the reports could not be read', async () => {
+    apiClient.GET.mockImplementation(async (path: string) =>
+      path === '/reports'
+        ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+        : ok([]),
+    );
+    const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });
+    expect(page.text()).toContain("Couldn't load this. Please try again.");
   });
 
   it('goes back to the reports when the edited one no longer exists', async () => {

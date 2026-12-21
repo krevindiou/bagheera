@@ -114,6 +114,50 @@ describe('ReportOperations', () => {
     ]);
   });
 
+  it("names the operation's category, and takes the filter's currency for an unknown account", async () => {
+    apiClient.GET.mockImplementation(async (path: string) =>
+      path === '/reports/{id}/operations'
+        ? ok({
+            items: [{ ...operation, accountId: 'gone', categoryId: 'c2' }],
+            total: 1,
+            page: 1,
+            pageSize: 20,
+          })
+        : path === '/reference-data/categories'
+          ? ok([
+              { id: 'c1', parentId: null, type: 'debit', name: 'Food' },
+              { id: 'c2', parentId: 'c1', type: 'debit', name: 'Groceries' },
+            ])
+          : ok([]),
+    );
+    const row = (await mountList({ currency: 'USD', bucket: 'c2', kind: 'item', label: 'x' })).get(
+      '[data-testid="operation-row"]',
+    );
+    expect(row.text()).toContain('Food › Groceries');
+    expect(row.text()).toContain('−$642.00');
+  });
+
+  it('shows an amount without a currency when neither the account nor a filter gives one', async () => {
+    apiClient.GET.mockImplementation(async (path: string) =>
+      path === '/reports/{id}/operations'
+        ? ok({ items: [{ ...operation, accountId: 'gone' }], total: 1, page: 1, pageSize: 20 })
+        : ok([]),
+    );
+    const row = (await mountList(null)).get('[data-testid="operation-row"]');
+    expect(row.text()).toContain('642.00');
+    expect(row.text()).not.toContain('€');
+  });
+
+  it('says when the operations could not be read', async () => {
+    apiClient.GET.mockImplementation(async (path: string) =>
+      path === '/reports/{id}/operations'
+        ? { data: undefined, error: { message: 'down' }, response: new Response(null, { status: 500 }) }
+        : ok([]),
+    );
+    const wrapper = await mountList(null);
+    expect(wrapper.text()).toContain("Couldn't load this. Please try again.");
+  });
+
   it('says so when no operation matches', async () => {
     apiClient.GET.mockImplementation(async (path: string) =>
       path === '/reports/{id}/operations'
