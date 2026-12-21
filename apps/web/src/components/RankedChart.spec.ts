@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { Bar } from 'vue-chartjs';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
-import { setLocale } from '../i18n';
 import RankedChart from './RankedChart.vue';
 import type { RankedChartFacet } from './rankedChart.types';
 
@@ -56,16 +55,16 @@ describe('RankedChart', () => {
       );
     });
 
-    it('draws bars only, in a short chart, when compact', () => {
+    it('draws shorter rows with smaller text when compact', () => {
       const wrapper = mount(RankedChart, {
         ...withGlobalPlugins(),
         props: { facets, compact: true },
       });
       expect(wrapper.get('[data-testid="ranked-snapshot-chart"]').attributes('style')).toContain(
-        'height: 40px',
+        'height: 48px',
       );
       expect(wrapper.getComponent(Bar).props('options')).toMatchObject({
-        scales: { x: { display: false }, y: { display: false } },
+        scales: { y: { ticks: { font: { size: 12 } } }, amount: { ticks: { font: { size: 12 } } } },
       });
     });
 
@@ -112,13 +111,25 @@ describe('RankedChart', () => {
       expect(wrapper.emitted('select')).toEqual([['USD', 1]]);
     });
 
-    it('shows a bar its caller-worded tooltip, else its value as money', () => {
-      const worded: RankedChartFacet[] = [
-        {
-          ...facets[0],
-          bars: [{ ...facets[0].bars[0], tooltip: '−$100.00' }, facets[0].bars[1]],
-        },
-      ];
+    const worded: RankedChartFacet[] = [
+      {
+        ...facets[0],
+        bars: [{ ...facets[0].bars[0], amount: '−$100.00' }, facets[0].bars[1]],
+      },
+    ];
+
+    it('shows each row its caller-worded amount at its end, else its value as money', () => {
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: worded } });
+      expect(wrapper.findComponent(Bar).props('options')?.scales?.amount).toMatchObject({
+        type: 'category',
+        position: 'right',
+        labels: ['−$100.00', '$10.00'],
+        offset: true,
+        ticks: { font: { weight: 'bold' }, crossAlign: 'far', autoSkip: false },
+      });
+    });
+
+    it('repeats the amount in the tooltip', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: worded } });
       const label = (
         wrapper.findComponent(Bar).props('options') as unknown as {
@@ -133,52 +144,44 @@ describe('RankedChart', () => {
       expect(label({ dataIndex: 1, parsed: { x: 10 } })).toBe('$10.00');
     });
 
-    it('draws its gridlines in the theme tokens, the zero line in the tick color', () => {
-      document.documentElement.style.setProperty('--border', '#36302a');
-      document.documentElement.style.setProperty('--text-faint', '#9c9286');
+    it('draws no value axis and no gridlines, names and amounts in the ink token', () => {
+      document.documentElement.style.setProperty('--text', '#f5f0ea');
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       document.documentElement.removeAttribute('style');
-      const options = wrapper.findComponent(Bar).props('options');
-      const grid = options?.scales?.x?.grid as {
-        color: (ctx: { tick: { value: number } }) => string;
-      };
-      expect(grid.color({ tick: { value: 5 } })).toBe('#36302a');
-      expect(grid.color({ tick: { value: 0 } })).toBe('#9c9286');
-      expect(options?.scales?.y?.ticks).toMatchObject({ color: '#9c9286' });
+      const scales = wrapper.findComponent(Bar).props('options')?.scales;
+      expect(scales?.x).toMatchObject({ display: false });
+      expect(scales?.y).toMatchObject({
+        grid: { display: false },
+        ticks: { color: '#f5f0ea', crossAlign: 'far', autoSkip: false },
+      });
+      // The first (biggest) bar on top.
+      expect(scales?.y).not.toHaveProperty('reverse');
+      expect(scales?.amount).toMatchObject({ grid: { display: false }, ticks: { color: '#f5f0ea' } });
     });
 
-    it.each([
-      ['fr', '120\u202f000'],
-      ['en', '120,000'],
-    ] as const)('formats value ticks in the app locale (%s)', async (locale, expected) => {
-      await setLocale(locale);
+    it('draws rounded bars of a fixed thickness', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      const ticks = wrapper.findComponent(Bar).props('options')?.scales?.x?.ticks as {
-        callback: (value: number) => string;
-      };
-      const tick = ticks.callback(120000);
-      await setLocale('en');
-      expect(tick).toBe(expected);
-    });
-
-    it('ticks whole numbers only, so rounded labels never repeat', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      expect(wrapper.findComponent(Bar).props('options')?.scales?.x?.ticks).toMatchObject({
-        precision: 0,
+      expect(wrapper.findComponent(Bar).props('data').datasets[0]).toMatchObject({
+        barThickness: 16,
+        borderRadius: 4,
+        borderSkipped: false,
       });
     });
 
-    it('emphasizes the zero gridline on the value (x) axis, separating credit from debit', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
-      const options = wrapper.findComponent(Bar).props('options');
-      const grid = options?.scales?.x?.grid as {
-        color: (ctx: { tick: { value: number } }) => string;
-        lineWidth: (ctx: { tick: { value: number } }) => number;
+    it('cuts a long name on the axis, keeping it whole for the tooltip', () => {
+      const long: RankedChartFacet[] = [
+        {
+          ...facets[0],
+          bars: [{ label: 'Mobilier et électroménager du salon', value: 1, color: '#000' }],
+        },
+      ];
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: long } });
+      const chart = wrapper.findComponent(Bar);
+      const ticks = chart.props('options')?.scales?.y?.ticks as {
+        callback: (value: number, index: number) => string;
       };
-      expect(grid.color({ tick: { value: 0 } })).not.toBe(grid.color({ tick: { value: 5 } }));
-      expect(grid.lineWidth({ tick: { value: 0 } })).toBeGreaterThan(
-        grid.lineWidth({ tick: { value: 5 } }),
-      );
+      expect(ticks.callback(0, 0)).toBe('Mobilier et électroména…');
+      expect(chart.props('data').labels).toEqual(['Mobilier et électroménager du salon']);
     });
   });
 

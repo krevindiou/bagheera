@@ -95,7 +95,7 @@ function breakdownRows(currency: CurrencyResult) {
 // The homepage card's mini chart: the biggest named items only.
 const COMPACT_ITEMS = 3;
 
-// Bars grow from zero by magnitude; the tooltip carries the sign.
+// Bars grow from zero by magnitude; the amount carries the sign.
 function breakdownFacets(currency: CurrencyResult): RankedChartFacet[] {
   const rows = breakdownRows(currency);
   const items = currency.items ?? [];
@@ -103,7 +103,7 @@ function breakdownFacets(currency: CurrencyResult): RankedChartFacet[] {
     label: rows[index].label,
     value: toDisplayAmount(item.value, currency.currency),
     color: item.kind === 'rest' ? palette.value.control : palette.value.series[0],
-    tooltip: rows[index].value,
+    amount: rows[index].value,
   }));
   return [
     {

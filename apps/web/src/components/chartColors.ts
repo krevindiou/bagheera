@@ -6,6 +6,8 @@ export interface ChartPalette {
   series: [string, string, string];
   grid: string;
   text: string;
+  // Text that must read as content, not as an axis (a ranked chart's amounts).
+  ink: string;
   // A net's bars: credit green above zero, muted ink below; "rest" bars in the control grey.
   credit: string;
   muted: string;
@@ -18,6 +20,7 @@ const LIGHT_FALLBACK: ChartPalette = {
   series: ['#c2410c', '#2563c9', '#0e8a7a'],
   grid: '#e2ddd6',
   text: '#6b645d',
+  ink: '#1c1917',
   credit: '#24683f',
   muted: '#57534e',
   control: '#8a8178',
@@ -28,7 +31,7 @@ const LIGHT_FALLBACK: ChartPalette = {
  * variables, so they are read off <html> as values: --chart-1..3 for the
  * series (validated for color-vision deficiencies and 3:1 on --surface in
  * both themes), --border for gridlines, --text-faint for ticks and legends,
- * --success, --text-muted and --border-control for the others.
+ * --text for content text, --success, --text-muted and --border-control for the others.
  */
 export function readChartPalette(): ChartPalette {
   const style = getComputedStyle(document.documentElement);
@@ -41,6 +44,7 @@ export function readChartPalette(): ChartPalette {
     ],
     grid: read('--border', LIGHT_FALLBACK.grid),
     text: read('--text-faint', LIGHT_FALLBACK.text),
+    ink: read('--text', LIGHT_FALLBACK.ink),
     credit: read('--success', LIGHT_FALLBACK.credit),
     muted: read('--text-muted', LIGHT_FALLBACK.muted),
     control: read('--border-control', LIGHT_FALLBACK.control),
