@@ -25,7 +25,12 @@ function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
 
 // `reportTitle`: this component only sees per-currency facets, not the
 // report itself, so the caller passes its title in for the aria-label.
-const props = defineProps<{ facets: RankedChartFacet[]; reportTitle?: string }>();
+// `compact` is a homepage card's mini chart: bars only.
+const props = defineProps<{
+  facets: RankedChartFacet[];
+  reportTitle?: string;
+  compact?: boolean;
+}>();
 // A clicked snapshot bar, by its facet's currency and its index in `bars`.
 const emit = defineEmits<{ select: [currency: string, index: number] }>();
 
@@ -48,7 +53,7 @@ const hasData = computed(() => props.facets.some((facet) => facet.bars.length > 
 
 // Height per row.
 function snapshotHeight(bars: RankedChartBar[]): number {
-  return Math.max(bars.length * 32, 80);
+  return props.compact ? bars.length * 20 : Math.max(bars.length * 32, 80);
 }
 
 // facet.title is just the currency — the visible heading, not a duplicate.
@@ -81,12 +86,14 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
     maintainAspectRatio: false,
     scales: {
       x: {
+        display: !props.compact,
         beginAtZero: true,
         grid: { color: emphasizeZero, lineWidth: emphasizeZeroWidth },
         ticks: { color: palette.value.text, precision: 0, callback: formatTick },
       },
       // Highest-ranked on top.
       y: {
+        display: !props.compact,
         reverse: true,
         grid: { color: palette.value.grid },
         ticks: { color: palette.value.text },

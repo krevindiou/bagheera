@@ -222,7 +222,41 @@ describe('ReportResultView', () => {
         compact: true,
       });
       expect(figures(breakdown)).toEqual(['Total+€30.00']);
-      expect(breakdown.findComponent(RankedChart).exists()).toBe(false);
+      expect(breakdown.find('[data-testid="chart-data-table"]').exists()).toBe(false);
+    });
+
+    it("draws a breakdown's top items as a mini ranked chart", () => {
+      const item = (key: string, value: number) => ({ kind: 'item' as const, key, label: key, value });
+      const wrapper = mountView({
+        result: {
+          display: 'breakdown',
+          measure: 'expense',
+          period: null,
+          currencies: [
+            {
+              currency: 'EUR',
+              lastOperationDate: null,
+              figures: { total: m(100), biggest: item('a', m(40)) },
+              items: [
+                item('a', m(40)),
+                item('b', m(30)),
+                item('c', m(20)),
+                item('d', m(5)),
+                { kind: 'rest', key: 'rest', label: null, value: m(5) },
+              ],
+            },
+          ],
+        },
+        breakdownBy: 'third_party',
+        compact: true,
+      });
+      const chart = wrapper.getComponent(RankedChart);
+      expect(chart.props('compact')).toBe(true);
+      expect(chart.props('facets')[0].bars.map((bar: { label: string }) => bar.label)).toEqual([
+        'a',
+        'b',
+        'c',
+      ]);
     });
 
     it('shows a total with its operation count and dates', () => {
