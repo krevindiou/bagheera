@@ -805,14 +805,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/reports/{id}/series": {
+    "/reports/preview": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["ReportController_series"];
+        get?: never;
+        put?: never;
+        post: operations["ReportController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_result"];
         put?: never;
         post?: never;
         delete?: never;
@@ -821,14 +837,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/reports/{id}/distribution": {
+    "/reports/{id}/operations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["ReportController_distribution"];
+        get: operations["ReportController_listOperations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1419,21 +1435,24 @@ export interface components {
         };
         ReportDto: {
             /** @enum {string} */
-            type: "sum" | "average" | "distribution";
+            measure: "expense" | "income" | "net";
             /** @enum {string} */
-            periodGrouping: "month" | "quarter" | "year" | "all";
+            display: "periodic" | "cumulative" | "breakdown" | "total";
             /** @enum {string|null} */
-            dataGrouping: "category" | "third_party" | "payment_method" | null;
+            period: "month" | "quarter" | "year" | null;
+            /** @enum {string|null} */
+            breakdownBy: "parent_category" | "category" | "third_party" | "payment_method" | "account" | null;
+            /** @enum {string} */
+            range: "last_3_months" | "last_12_months" | "current_year" | "previous_year" | "all_time" | "custom";
             id: string;
             memberId: string;
             title: string;
-            homepage: boolean;
-            valueDateStart: string | null;
-            valueDateEnd: string | null;
-            thirdParties: string | null;
-            reconciledOnly: boolean | null;
+            breakdownLimit: number | null;
+            dateFrom: string | null;
+            dateTo: string | null;
+            thirdParty: string | null;
             tags: string[];
-            significantResultsNumber: number | null;
+            homepage: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1441,93 +1460,95 @@ export interface components {
             accountIds: string[];
             categoryIds: string[];
         };
-        ReportSeriesEntryDto: {
-            currency: string;
-            credit: components["schemas"]["ChartPointDto"][];
-            debit: components["schemas"]["ChartPointDto"][];
-        };
-        ReportSeriesDto: {
-            hidden: boolean;
-            axisBounds: components["schemas"]["AxisBoundsDto"] | null;
-            series: components["schemas"]["ReportSeriesEntryDto"][];
-        };
-        ReportDistributionLabelSeriesDto: {
-            label: string | null;
-            uncategorized: boolean;
-            points: components["schemas"]["ChartPointDto"][];
-        };
-        ReportDistributionSeriesDto: {
-            currency: string;
-            debit: components["schemas"]["ReportDistributionLabelSeriesDto"][];
-            credit: components["schemas"]["ReportDistributionLabelSeriesDto"][];
-        };
-        ReportDistributionDto: {
-            /** @enum {string} */
-            dataGrouping: "category" | "third_party" | "payment_method";
-            hidden: boolean;
-            series: components["schemas"]["ReportDistributionSeriesDto"][];
-        };
-        CreateReportDto: {
-            /** @enum {string} */
-            type: "sum" | "average" | "distribution";
+        ReportDefinitionDto: {
             title: string;
             homepage?: boolean;
-            valueDateStart?: string;
-            valueDateEnd?: string;
-            thirdParties?: string;
-            accountIds?: string[];
-            reconciledOnly?: boolean;
-            categoryIds?: string[];
+            /** @enum {string} */
+            measure: "expense" | "income" | "net";
+            /** @enum {string} */
+            display: "periodic" | "cumulative" | "breakdown" | "total";
+            /** @enum {string} */
+            period?: "month" | "quarter" | "year";
+            /** @enum {string} */
+            breakdownBy?: "parent_category" | "category" | "third_party" | "payment_method" | "account";
+            breakdownLimit?: number;
+            /** @enum {string} */
+            range: "last_3_months" | "last_12_months" | "current_year" | "previous_year" | "all_time" | "custom";
+            dateFrom?: string;
+            dateTo?: string;
+            thirdParty?: string;
             tags?: string[];
-            /** @enum {string} */
-            periodGrouping: "month" | "quarter" | "year" | "all";
-            /** @enum {string} */
-            dataGrouping?: "category" | "third_party" | "payment_method";
-            significantResultsNumber?: number;
+            accountIds?: string[];
+            categoryIds?: string[];
         };
         ReportSavedResponseDto: {
             message: string;
             report: components["schemas"]["ReportDto"];
         };
-        UpdateReportDto: {
+        ReportPreviewDto: {
             /** @enum {string} */
-            type: "sum" | "average" | "distribution";
-            title: string;
-            homepage?: boolean;
-            valueDateStart?: string;
-            valueDateEnd?: string;
-            thirdParties?: string;
-            accountIds?: string[];
-            reconciledOnly?: boolean;
-            categoryIds?: string[];
+            measure: "expense" | "income" | "net";
+            /** @enum {string} */
+            display: "periodic" | "cumulative" | "breakdown" | "total";
+            /** @enum {string} */
+            period?: "month" | "quarter" | "year";
+            /** @enum {string} */
+            breakdownBy?: "parent_category" | "category" | "third_party" | "payment_method" | "account";
+            breakdownLimit?: number;
+            /** @enum {string} */
+            range: "last_3_months" | "last_12_months" | "current_year" | "previous_year" | "all_time" | "custom";
+            dateFrom?: string;
+            dateTo?: string;
+            thirdParty?: string;
             tags?: string[];
+            accountIds?: string[];
+            categoryIds?: string[];
+        };
+        PeriodPointDto: {
+            period: string;
+            value: number;
+            partial: boolean;
+        };
+        BreakdownItemDto: {
             /** @enum {string} */
-            periodGrouping: "month" | "quarter" | "year" | "all";
+            kind: "item" | "uncategorized" | "rest";
+            key: string;
+            label: string | null;
+            value: number;
+        };
+        ReportFiguresDto: {
+            total: number;
+            averagePerPeriod?: number | null;
+            lastCompletePeriod?: components["schemas"]["PeriodPointDto"] | null;
+            periodCount?: number;
+            biggest?: components["schemas"]["BreakdownItemDto"] | null;
+        };
+        ReportTotalDto: {
+            value: number;
+            count: number;
+            firstDate: string;
+            lastDate: string;
+        };
+        CurrencyResultDto: {
+            points?: components["schemas"]["PeriodPointDto"][];
+            items?: components["schemas"]["BreakdownItemDto"][];
+            currency: string;
+            lastOperationDate: string | null;
+            figures: components["schemas"]["ReportFiguresDto"];
+            total?: components["schemas"]["ReportTotalDto"];
+        };
+        ReportResultDto: {
             /** @enum {string} */
-            dataGrouping?: "category" | "third_party" | "payment_method";
-            significantResultsNumber?: number;
+            display: "periodic" | "cumulative" | "breakdown" | "total";
+            /** @enum {string} */
+            measure: "expense" | "income" | "net";
+            /** @enum {string|null} */
+            period: "month" | "quarter" | "year" | null;
+            currencies: components["schemas"]["CurrencyResultDto"][];
         };
         ReportBatchDeleteResponseDto: {
             message: string;
             deletedCount: number;
-        };
-        SeriesHomepageReportDto: {
-            /** @enum {string} */
-            kind: "series";
-            /** @enum {string} */
-            periodGrouping: "month" | "quarter" | "year" | "all";
-            id: string;
-            title: string;
-            series: components["schemas"]["ReportSeriesDto"];
-        };
-        DistributionHomepageReportDto: {
-            /** @enum {string} */
-            kind: "distribution";
-            /** @enum {string} */
-            periodGrouping: "month" | "quarter" | "year" | "all";
-            id: string;
-            title: string;
-            distribution: components["schemas"]["ReportDistributionDto"];
         };
         TotalBalanceDto: {
             currency: string;
@@ -1562,14 +1583,25 @@ export interface components {
             name: string;
             accounts: components["schemas"]["AccountsOverviewAccountDto"][];
         };
+        HomepageReportDto: {
+            /** @enum {string} */
+            measure: "expense" | "income" | "net";
+            /** @enum {string} */
+            display: "periodic" | "cumulative" | "breakdown" | "total";
+            /** @enum {string|null} */
+            period: "month" | "quarter" | "year" | null;
+            result: components["schemas"]["ReportResultDto"] | null;
+            id: string;
+            title: string;
+        };
         DashboardResponseDto: {
             /** @enum {string|null} */
             onboarding: "no-bank" | "no-account" | null;
-            homepageReports: (components["schemas"]["SeriesHomepageReportDto"] | components["schemas"]["DistributionHomepageReportDto"])[];
             totalBalances: components["schemas"]["TotalBalanceDto"][];
             monthFlows: components["schemas"]["MonthFlowDto"][];
             synthesisChart: components["schemas"]["SynthesisChartDto"];
             accountsOverview: components["schemas"]["AccountsOverviewBankDto"][];
+            homepageReports: components["schemas"]["HomepageReportDto"][];
         };
     };
     responses: never;
@@ -2889,7 +2921,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateReportDto"];
+                "application/json": components["schemas"]["ReportDefinitionDto"];
             };
         };
         responses: {
@@ -2903,28 +2935,30 @@ export interface operations {
             };
         };
     };
-    ReportController_series: {
+    ReportController_preview: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPreviewDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportSeriesDto"];
+                    "application/json": components["schemas"]["ReportResultDto"];
                 };
             };
         };
     };
-    ReportController_distribution: {
+    ReportController_result: {
         parameters: {
             query?: never;
             header?: never;
@@ -2940,7 +2974,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportDistributionDto"];
+                    "application/json": components["schemas"]["ReportResultDto"];
+                };
+            };
+        };
+    };
+    ReportController_listOperations: {
+        parameters: {
+            query: {
+                pageSize?: 20 | 50 | 100;
+                page: number;
+                currency?: "AED" | "AFN" | "ALL" | "AMD" | "ANG" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BGN" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHF" | "CLP" | "CNY" | "COP" | "CRC" | "CUC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HRK" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SLL" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "UYU" | "UZS" | "VES" | "VND" | "VUV" | "WST" | "XAF" | "XCD" | "XCG" | "XDR" | "XOF" | "XPF" | "XSU" | "YER" | "ZAR" | "ZMW" | "ZWG" | "ZWL";
+                bucket?: string;
+                kind?: "item" | "uncategorized" | "rest";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationListDto"];
                 };
             };
         };
@@ -2977,7 +3038,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateReportDto"];
+                "application/json": components["schemas"]["ReportDefinitionDto"];
             };
         };
         responses: {
@@ -2986,7 +3047,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponseDto"];
+                    "application/json": components["schemas"]["ReportSavedResponseDto"];
                 };
             };
         };
