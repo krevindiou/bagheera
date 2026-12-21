@@ -40,13 +40,13 @@ export const reportSchema = z
     categoryIds: z.array(z.string()),
   })
   .superRefine((value, ctx) => {
-    const require = (path: string) =>
+    const requireField = (path: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message: 'reports.validation.required' });
     if ((value.display === 'periodic' || value.display === 'cumulative') && !value.period) {
-      require('period');
+      requireField('period');
     }
     if (value.display === 'breakdown') {
-      if (!value.breakdownBy) require('breakdownBy');
+      if (!value.breakdownBy) requireField('breakdownBy');
       const limit = value.breakdownLimit;
       if (
         limit === undefined ||
@@ -54,7 +54,7 @@ export const reportSchema = z
         limit < REPORT_BREAKDOWN_LIMIT.MIN ||
         limit > REPORT_BREAKDOWN_LIMIT.MAX
       ) {
-        require('breakdownLimit');
+        requireField('breakdownLimit');
       }
       if (value.measure === 'net') {
         ctx.addIssue({
@@ -64,7 +64,7 @@ export const reportSchema = z
         });
       }
     }
-    if (value.range === 'custom' && !value.dateFrom) require('dateFrom');
+    if (value.range === 'custom' && !value.dateFrom) requireField('dateFrom');
     // Mirrors the API's IsOnOrAfter.
     if (value.dateFrom && value.dateTo && value.dateTo < value.dateFrom) {
       ctx.addIssue({
