@@ -6,6 +6,10 @@ export interface ChartPalette {
   series: [string, string, string];
   grid: string;
   text: string;
+  // A net's bars: credit green above zero, muted ink below; "rest" bars in the control grey.
+  credit: string;
+  muted: string;
+  control: string;
 }
 
 // The light theme's values (styles/theme.css), used when the tokens are not
@@ -14,13 +18,17 @@ const LIGHT_FALLBACK: ChartPalette = {
   series: ['#c2410c', '#2563c9', '#0e8a7a'],
   grid: '#e2ddd6',
   text: '#6b645d',
+  credit: '#24683f',
+  muted: '#57534e',
+  control: '#8a8178',
 };
 
 /**
  * The chart colors from the design tokens. Chart.js can't read CSS
  * variables, so they are read off <html> as values: --chart-1..3 for the
  * series (validated for color-vision deficiencies and 3:1 on --surface in
- * both themes), --border for gridlines, --text-faint for ticks and legends.
+ * both themes), --border for gridlines, --text-faint for ticks and legends,
+ * --success, --text-muted and --border-control for the others.
  */
 export function readChartPalette(): ChartPalette {
   const style = getComputedStyle(document.documentElement);
@@ -33,6 +41,9 @@ export function readChartPalette(): ChartPalette {
     ],
     grid: read('--border', LIGHT_FALLBACK.grid),
     text: read('--text-faint', LIGHT_FALLBACK.text),
+    credit: read('--success', LIGHT_FALLBACK.credit),
+    muted: read('--text-muted', LIGHT_FALLBACK.muted),
+    control: read('--border-control', LIGHT_FALLBACK.control),
   };
 }
 
@@ -59,7 +70,7 @@ export function assignLabelColors(
   return colors;
 }
 
-function withAlpha(hex: string, alpha: number): string {
+export function withAlpha(hex: string, alpha: number): string {
   const match = /^#([0-9a-f]{6})$/i.exec(hex);
   if (!match) return hex;
   const value = parseInt(match[1], 16);

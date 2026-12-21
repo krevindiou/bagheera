@@ -13,6 +13,7 @@ describe('queryKeys', () => {
       queryKeys.reports,
       queryKeys.reportSeriesAll,
       queryKeys.reportDistributionAll,
+      queryKeys.reportOperationsAll,
     ].map((key) => key.join('/'));
 
     expect(new Set(staticKeys).size).toBe(staticKeys.length);
@@ -33,6 +34,9 @@ describe('queryKeys', () => {
     expect(queryKeys.dashboard.range('24').slice(0, 1)).toEqual(queryKeys.dashboard.all);
     expect(queryKeys.reportSeries('r1').slice(0, 1)).toEqual(queryKeys.reportSeriesAll);
     expect(queryKeys.reportDistribution('r1').slice(0, 1)).toEqual(queryKeys.reportDistributionAll);
+    expect(queryKeys.reportOperations('r1', null, 1, 20).slice(0, 1)).toEqual(
+      queryKeys.reportOperationsAll,
+    );
   });
 });
 
@@ -55,7 +59,7 @@ describe('invalidateAccountData', () => {
 });
 
 describe('invalidateReportData', () => {
-  it('invalidates the reports list and every report chart (series and distribution)', async () => {
+  it('invalidates the reports list, every report chart (series and distribution) and their operations', async () => {
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
     const queryClient = { invalidateQueries } as unknown as Parameters<
       typeof invalidateReportData
@@ -67,5 +71,6 @@ describe('invalidateReportData', () => {
     expect(invalidatedKeys).toContainEqual(queryKeys.reports);
     expect(invalidatedKeys).toContainEqual(queryKeys.reportSeriesAll);
     expect(invalidatedKeys).toContainEqual(queryKeys.reportDistributionAll);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportOperationsAll);
   });
 });

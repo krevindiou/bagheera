@@ -91,6 +91,16 @@ describe('RankedChart', () => {
       expect(tallHeight).toBeGreaterThan(shortHeight);
     });
 
+    it('emits the currency and index of a clicked bar', () => {
+      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
+      const options = wrapper.findComponent(Bar).props('options') as unknown as {
+        onClick: (event: unknown, elements: { index: number }[]) => void;
+      };
+      options.onClick({}, [{ index: 1 }]);
+      options.onClick({}, []);
+      expect(wrapper.emitted('select')).toEqual([['USD', 1]]);
+    });
+
     it("doesn't render a stacked chart for a snapshot facet", () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       expect(wrapper.find('[data-testid="ranked-stacked-chart"]').exists()).toBe(false);

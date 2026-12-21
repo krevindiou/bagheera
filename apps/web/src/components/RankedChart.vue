@@ -28,6 +28,8 @@ function emphasizeZeroWidth(ctx: { tick: { value: number } }): number {
 // `reportTitle`: this component only sees per-currency facets, not the
 // report itself, so the caller passes its title in for the aria-label.
 const props = defineProps<{ facets: RankedChartFacet[]; reportTitle?: string }>();
+// A clicked snapshot bar, by its facet's currency and its index in `bars`.
+const emit = defineEmits<{ select: [currency: string, index: number] }>();
 
 const { locale } = useI18n();
 const palette = useChartPalette();
@@ -78,6 +80,9 @@ function snapshotChartOptions(currency: string): ChartOptions<'bar'> {
   return {
     indexAxis: 'y',
     responsive: true,
+    onClick: (_event, elements) => {
+      if (elements[0]) emit('select', currency, elements[0].index);
+    },
     maintainAspectRatio: false,
     scales: {
       x: {
@@ -156,7 +161,7 @@ function stackedChartOptions(currency: string): ChartOptions<'bar'> {
 <template>
   <div v-if="hasData" class="ranked-chart">
     <div v-for="facet in props.facets" :key="facet.title" class="ranked-chart-facet">
-      <h4 class="ranked-chart-title">{{ facet.title }}</h4>
+      <h4 v-if="facet.title" class="ranked-chart-title">{{ facet.title }}</h4>
 
       <div
         v-if="facet.kind === 'snapshot'"
