@@ -1,10 +1,12 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
-  DATA_GROUPINGS,
   ENTRY_TYPES,
   FREQUENCY_UNITS,
-  PERIOD_GROUPINGS,
-  REPORT_TYPES,
+  REPORT_BREAKDOWNS,
+  REPORT_DISPLAYS,
+  REPORT_MEASURES,
+  REPORT_PERIODS,
+  REPORT_RANGES,
 } from '@bagheera/reference-data';
 import { SUPPORTED_LOCALES } from '../../common/locale.js';
 
@@ -18,13 +20,12 @@ export const localeEnum = pgEnum('locale', SUPPORTED_LOCALES);
 // Scheduler recurrence unit.
 export const frequencyUnitEnum = pgEnum('frequency_unit', FREQUENCY_UNITS);
 
-// Report aggregation kind and chart period grouping.
-export const reportTypeEnum = pgEnum('report_type', REPORT_TYPES);
-export const periodGroupingEnum = pgEnum('period_grouping', PERIOD_GROUPINGS);
-
-// Grouping key for a 'distribution' report — which dimension operations are
-// ranked by.
-export const dataGroupingEnum = pgEnum('data_grouping', DATA_GROUPINGS);
+// A report's measure, display, chart period, breakdown dimension and date range.
+export const reportMeasureEnum = pgEnum('report_measure', REPORT_MEASURES);
+export const reportDisplayEnum = pgEnum('report_display', REPORT_DISPLAYS);
+export const reportPeriodEnum = pgEnum('report_period', REPORT_PERIODS);
+export const reportBreakdownEnum = pgEnum('report_breakdown', REPORT_BREAKDOWNS);
+export const reportRangeEnum = pgEnum('report_range', REPORT_RANGES);
 
 // Audit-log event kinds (see AuditService).
 export const securityEventTypeEnum = pgEnum('security_event_type', [

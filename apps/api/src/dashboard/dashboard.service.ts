@@ -3,7 +3,6 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { balancesByAccount } from '../common/balances.js';
 import { BusinessError } from '../common/filters/business-error.js';
-import { mapWithConcurrency } from '../common/map-with-concurrency.js';
 import { memberToday } from '../common/member-today.js';
 import { MonthlyNet, monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net.js';
 import {
@@ -17,16 +16,12 @@ import { InFlightLimit, InFlightLimiter } from '../security/in-flight-limiter.js
 import { isFullyActive, reachableAccountsOf } from '../security/reachable.js';
 import { OwnershipService } from '../security/ownership.service.js';
 import { DRIZZLE } from '../db/db.constants.js';
-import { account, operation, report } from '../db/schema/index.js';
+import { account, operation } from '../db/schema/index.js';
 import { MinorUnits } from '../common/money.js';
-import { ReportDistributionService } from '../reports/report-distribution.service.js';
-import { ReportSeriesService } from '../reports/report-series.service.js';
 import {
   AccountsOverviewBankDto,
   DashboardResponseDto,
-  DistributionHomepageReportDto,
   MonthFlowDto,
-  SeriesHomepageReportDto,
   TotalBalanceDto,
 } from './dto/dashboard-response.dto.js';
 
@@ -38,8 +33,6 @@ export type MonthFlow = MonthFlowDto;
 
 export type AccountsOverviewBank = AccountsOverviewBankDto;
 
-export type HomepageReport = SeriesHomepageReportDto | DistributionHomepageReportDto;
-
 export type DashboardResponse = DashboardResponseDto;
 
 // Sparkline tiles have no axis or labels, so a short window reads best.
@@ -49,13 +42,8 @@ const SPARKLINE_MONTHS = 6;
 // banks and accounts: the busiest come first, and a dormant one sinks.
 const USAGE_MONTHS = 12;
 
-// Homepage reports computed at once for one dashboard. Each runs several
-// queries, and the pool's few connections serve every member: without a cap
-// one member's dashboard queues everyone else's requests behind its own.
-export const HOMEPAGE_REPORT_CONCURRENCY = 2;
-
 // Dashboards one member can have computing at once, across API instances,
-// so opening many tabs (or a script) can't multiply the cap above. The slot
+// so opening many tabs (or a script) can't multiply its queries. The slot
 // TTL only frees a slot whose holder died without releasing it.
 export const DASHBOARD_IN_FLIGHT: InFlightLimit = { max: 2, slotTtlMs: 60_000 };
 
@@ -88,8 +76,6 @@ export class DashboardService {
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase,
     private readonly ownership: OwnershipService,
-    private readonly reportSeries: ReportSeriesService,
-    private readonly reportDistributions: ReportDistributionService,
     private readonly inFlight: InFlightLimiter,
   ) {}
 
@@ -254,15 +240,14 @@ export class DashboardService {
       .sort(byUsageThenName)
       .map(({ bank }) => bank);
 
-    const homepageReports = await this.getHomepageReports(memberId);
-
     return {
       onboarding,
       totalBalances,
       monthFlows,
       synthesisChart,
       accountsOverview,
-      homepageReports,
+      // shortcut: always empty until the new report model computes homepage reports (Task 8).
+      homepageReports: [],
     };
   }
 
@@ -316,37 +301,5 @@ export class DashboardService {
       income: Number(row.income) as MinorUnits,
       expense: Number(row.expense) as MinorUnits,
     }));
-  }
-
-  private async getHomepageReports(memberId: string): Promise<HomepageReport[]> {
-    const homepageReports = await this.db
-      .select()
-      .from(report)
-      .where(and(eq(report.memberId, memberId), eq(report.homepage, true)));
-
-    // Every homepage report is kept, an empty one too: the web shows it with
-    // its no-data message, as on the Reports page.
-    return mapWithConcurrency(
-      homepageReports,
-      HOMEPAGE_REPORT_CONCURRENCY,
-      async (rpt): Promise<HomepageReport> => {
-        if (rpt.type === 'distribution') {
-          return {
-            kind: 'distribution',
-            id: rpt.id,
-            title: rpt.title,
-            periodGrouping: rpt.periodGrouping,
-            distribution: await this.reportDistributions.computeDistribution(rpt, memberId),
-          };
-        }
-        return {
-          kind: 'series',
-          id: rpt.id,
-          title: rpt.title,
-          periodGrouping: rpt.periodGrouping,
-          series: await this.reportSeries.computeSeries(rpt, memberId),
-        };
-      },
-    );
   }
 }

@@ -1,7 +1,4 @@
-import {
-  MAX_SIGNIFICANT_RESULTS_NUMBER,
-  TRANSFER_PAYMENT_METHOD_IDS,
-} from '@bagheera/reference-data';
+import { REPORT_BREAKDOWN_LIMIT, TRANSFER_PAYMENT_METHOD_IDS } from '@bagheera/reference-data';
 import { categorySeeds, paymentMethodSeeds } from '../seed-data.js';
 import {
   dayOfMonthBefore,
@@ -173,13 +170,17 @@ describe('demoPlan', () => {
       expect(r.accounts.every((key) => keys.has(key))).toBe(true);
       expect(r.categories.every((path) => categoryType(path) !== undefined)).toBe(true);
       expect(r.tags.every((tag) => tags.has(tag))).toBe(true);
-      if (r.type === 'distribution') {
-        expect(r.dataGrouping).not.toBeNull();
-        expect(r.significantResultsNumber).toBeGreaterThan(0);
-        expect(r.significantResultsNumber).toBeLessThanOrEqual(MAX_SIGNIFICANT_RESULTS_NUMBER);
+      // The report table's check constraints.
+      expect(r.period !== null).toBe(r.display === 'periodic' || r.display === 'cumulative');
+      if (r.display === 'breakdown') {
+        expect(r.breakdownBy).not.toBeNull();
+        expect(r.breakdownLimit).toBeGreaterThanOrEqual(REPORT_BREAKDOWN_LIMIT.MIN);
+        expect(r.breakdownLimit).toBeLessThanOrEqual(REPORT_BREAKDOWN_LIMIT.MAX);
+        expect(r.measure).not.toBe('net');
       } else {
-        expect([r.dataGrouping, r.significantResultsNumber]).toEqual([null, null]);
+        expect([r.breakdownBy, r.breakdownLimit]).toEqual([null, null]);
       }
+      expect(r.dateFrom !== null).toBe(r.range === 'custom');
     }
   });
 });

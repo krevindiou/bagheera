@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { eq } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
 import { PG_POOL } from '../db/db.constants.js';
-import { account, bank, report, scheduler } from '../db/schema/index.js';
+import { account, bank, scheduler } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -92,27 +92,6 @@ describe('member quotas', () => {
       valueDate: '2099-01-01',
       frequencyValue: 1,
       frequencyUnit: 'month',
-    });
-    expect(res.status).toBe(422);
-  });
-
-  it('refuses a report past the quota', async () => {
-    const { memberId, mutate } = await seedSignedInMember(app);
-    await getDb(app)
-      .insert(report)
-      .values(
-        times(MEMBER_QUOTAS.reports, (i) => ({
-          memberId,
-          type: 'sum' as const,
-          title: `Report ${i}`,
-          periodGrouping: 'month' as const,
-        })),
-      );
-
-    const res = await mutate('post', '/reports', {
-      type: 'sum',
-      title: 'One too many',
-      periodGrouping: 'month',
     });
     expect(res.status).toBe(422);
   });

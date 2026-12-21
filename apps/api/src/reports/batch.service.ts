@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { MemberId } from '../security/ids.js';
 import { DRIZZLE } from '../db/db.constants.js';
-import { report, reportAccount, reportCategory } from '../db/schema/index.js';
+import { report } from '../db/schema/index.js';
 import { AuditService } from '../security/audit.service.js';
 import { OwnershipService } from '../security/ownership.service.js';
 
@@ -23,11 +23,8 @@ export class ReportBatchService {
   ): Promise<{ deletedCount: number }> {
     const owned = await this.ownership.filterOwnedReportIds(ids, memberId);
     if (owned.length > 0) {
-      await this.db.transaction(async (tx) => {
-        await tx.delete(reportAccount).where(inArray(reportAccount.reportId, owned));
-        await tx.delete(reportCategory).where(inArray(reportCategory.reportId, owned));
-        await tx.delete(report).where(inArray(report.id, owned));
-      });
+      // Their account and category links go with them (on delete cascade).
+      await this.db.delete(report).where(inArray(report.id, owned));
       await this.audit.record('report_batch_deleted', memberId, ip);
     }
     return { deletedCount: owned.length };

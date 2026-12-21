@@ -11,6 +11,12 @@ import {
   PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
   PAYMENT_METHOD_ID,
+  REPORT_BREAKDOWN_LIMIT,
+  REPORT_BREAKDOWNS,
+  REPORT_DISPLAYS,
+  REPORT_MEASURES,
+  REPORT_PERIODS,
+  REPORT_RANGES,
   SUPPORTED_LOCALES,
   TRANSFER_PAYMENT_METHOD_IDS,
 } from './index.js';
@@ -35,6 +41,35 @@ describe('BUSINESS_ERROR_CODES', () => {
   it('holds distinct, non-empty codes', () => {
     expect(new Set(BUSINESS_ERROR_CODES).size).toBe(BUSINESS_ERROR_CODES.length);
     expect(BUSINESS_ERROR_CODES.every((code) => code.length > 0)).toBe(true);
+  });
+});
+
+describe('reference-data report lists', () => {
+  it('holds the report model values', () => {
+    expect(REPORT_MEASURES).toEqual(['expense', 'income', 'net']);
+    expect(REPORT_DISPLAYS).toEqual(['periodic', 'cumulative', 'breakdown', 'total']);
+    expect(REPORT_PERIODS).toEqual(['month', 'quarter', 'year']);
+    expect(REPORT_BREAKDOWNS).toEqual([
+      'parent_category',
+      'category',
+      'third_party',
+      'payment_method',
+      'account',
+    ]);
+    expect(REPORT_RANGES).toEqual([
+      'last_3_months',
+      'last_12_months',
+      'current_year',
+      'previous_year',
+      'all_time',
+      'custom',
+    ]);
+  });
+
+  it('defaults the breakdown limit within its bounds', () => {
+    const { DEFAULT, MIN, MAX } = REPORT_BREAKDOWN_LIMIT;
+    expect(DEFAULT).toBeGreaterThanOrEqual(MIN);
+    expect(DEFAULT).toBeLessThanOrEqual(MAX);
   });
 });
 
