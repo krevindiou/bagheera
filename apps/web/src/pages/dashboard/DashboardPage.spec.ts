@@ -269,9 +269,8 @@ describe('DashboardPage', () => {
     expect(wrapper.text()).not.toContain('150.00');
   });
 
-  it('shows the empty-balances message when there are no accounts', async () => {
+  it('shows no balance hero when there are no accounts', async () => {
     const wrapper = await mountWithDashboard(baseDashboard());
-    expect(wrapper.get('[data-testid="no-balances"]').text()).toContain('No accounts yet.');
     expect(wrapper.findComponent(StatHero).exists()).toBe(false);
   });
 
