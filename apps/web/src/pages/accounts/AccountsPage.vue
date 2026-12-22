@@ -274,8 +274,19 @@ function onAccountCreated(accountId: string) {
       :loading="listPending"
       :empty="banks.length === 0"
       :empty-text="$t('accounts.empty')"
+      empty-icon="card"
       error-testid="accounts-error"
     >
+      <template #empty-action>
+        <button
+          v-if="creationStep === 'closed'"
+          type="button"
+          class="btn btn-primary"
+          @click="startCreateAccount"
+        >
+          {{ $t('accounts.addAccount') }}
+        </button>
+      </template>
       <div class="bank-cards">
         <section
           v-for="bank in activeBanks"

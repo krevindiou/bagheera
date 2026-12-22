@@ -177,8 +177,14 @@ async function onSaved() {
       :loading="isPending"
       :empty="list.items.length === 0"
       :empty-text="$t('schedulers.empty')"
+      empty-icon="clock"
       error-testid="schedulers-error"
     >
+      <template #empty-action>
+        <button v-if="isFullyActive" type="button" class="btn btn-primary" @click="startCreate">
+          {{ $t('schedulers.addScheduler') }}
+        </button>
+      </template>
       <div class="table-responsive">
         <table class="table" data-testid="schedulers-table">
           <thead>
