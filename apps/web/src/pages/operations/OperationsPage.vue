@@ -42,6 +42,7 @@ import SearchPanel from './search.vue';
 import OperationFilterBar from './OperationFilterBar.vue';
 import PagerNav from '../../components/PagerNav.vue';
 import ListState from '../../components/ListState.vue';
+import { newOperationOpen } from '../../layouts/useNewOperation';
 import AppIcon from '../../components/AppIcon.vue';
 import OperationRow from './OperationRow.vue';
 import { groupByDay } from './groupByDay';
@@ -247,20 +248,6 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       {{ $t('nav.accounts') }}
     </router-link>
 
-    <p
-      v-if="
-        isFullyActive &&
-        !operationsPending &&
-        list.items.length === 0 &&
-        !hasActiveSearch &&
-        !operationsError
-      "
-      class="text-muted mb-3"
-      data-testid="onboarding-tip"
-    >
-      {{ $t('operations.firstOperationTip') }}
-    </p>
-
     <SynthesisChartPanel
       v-if="chartSeries.length > 0 || chartFailed"
       v-model:range="chartRange"
@@ -300,6 +287,17 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :empty-icon="hasActiveSearch ? 'search' : 'cash'"
         error-testid="operations-error"
       >
+        <template #empty-action>
+          <button
+            v-if="isFullyActive && !hasActiveSearch"
+            type="button"
+            class="btn btn-primary"
+            data-testid="empty-new-operation"
+            @click="newOperationOpen = true"
+          >
+            {{ $t('nav.newOperation') }}
+          </button>
+        </template>
         <div
           class="operations-list"
           :class="{ 'is-selecting': selectedIds.size > 0 }"
