@@ -48,7 +48,7 @@ const hasData = computed(() => props.facets.some((facet) => facet.bars.length > 
 
 // Height per row, plus the value axis below them.
 function snapshotHeight(bars: RankedChartBar[]): number {
-  return props.compact ? bars.length * 24 : bars.length * 30 + 32;
+  return bars.length * (props.compact ? 24 : 30) + 32;
 }
 
 function formatTick(value: number | string): string {
@@ -89,7 +89,6 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
       // The value axis and its gridlines, like the other charts; the amount
       // itself shows on hover.
       x: {
-        display: !props.compact,
         beginAtZero: true,
         grid: { color: palette.value.grid },
         border: { display: false },

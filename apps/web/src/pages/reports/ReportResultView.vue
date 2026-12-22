@@ -191,7 +191,7 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
         :series="cumulativeSeries(currency)"
         :label="chartLabel(currency.currency)"
         :period-grouping="period"
-        :height="compact ? 64 : 240"
+        :height="compact ? 140 : 240"
         clean
       />
       <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />

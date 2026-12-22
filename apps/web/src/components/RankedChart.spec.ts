@@ -55,16 +55,16 @@ describe('RankedChart', () => {
       );
     });
 
-    it('draws shorter rows with smaller text and no value axis when compact', () => {
+    it('draws shorter rows with smaller text, value axis kept, when compact', () => {
       const wrapper = mount(RankedChart, {
         ...withGlobalPlugins(),
         props: { facets, compact: true },
       });
       expect(wrapper.get('[data-testid="ranked-snapshot-chart"]').attributes('style')).toContain(
-        'height: 48px',
+        'height: 80px',
       );
       expect(wrapper.getComponent(Bar).props('options')).toMatchObject({
-        scales: { x: { display: false }, y: { ticks: { font: { size: 12 } } } },
+        scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 12 } } } },
       });
     });
 
@@ -138,8 +138,8 @@ describe('RankedChart', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       document.documentElement.removeAttribute('style');
       const scales = wrapper.findComponent(Bar).props('options')?.scales;
+      expect(scales?.x).not.toHaveProperty('display');
       expect(scales?.x).toMatchObject({
-        display: true,
         beginAtZero: true,
         grid: { color: expect.any(String) },
         ticks: { maxTicksLimit: 6, precision: 0 },

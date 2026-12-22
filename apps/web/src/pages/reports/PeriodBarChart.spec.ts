@@ -99,12 +99,14 @@ describe('PeriodBarChart', () => {
     expect(wrapper.emitted('select')).toEqual([['2026-01-01']]);
   });
 
-  it('leaves out the axes and the data table when compact', () => {
+  it('keeps the axes but leaves out the data table when compact', () => {
     const wrapper = mount(PeriodBarChart, {
       ...withGlobalPlugins(),
       props: { points, period: 'year', measure: 'expense', currency: 'EUR', compact: true },
     });
     expect(wrapper.find('[data-testid="chart-data-table"]').exists()).toBe(false);
-    expect(wrapper.getComponent(Bar).props('options')?.scales?.x?.display).toBe(false);
+    const scales = wrapper.getComponent(Bar).props('options')?.scales;
+    expect(scales?.x).not.toHaveProperty('display');
+    expect(scales?.y).not.toHaveProperty('display');
   });
 });
