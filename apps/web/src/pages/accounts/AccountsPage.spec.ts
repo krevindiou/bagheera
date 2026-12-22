@@ -109,6 +109,20 @@ describe('AccountsPage', () => {
     expect(wrapper.find('button.btn-primary').text()).toBe('New account');
   });
 
+  it('offers New account once, in the empty card, and it starts the bank choice', async () => {
+    mockData([], []);
+    await router.push({ name: 'accounts' });
+    const wrapper = mount(AccountsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    expect(wrapper.findAll('button.btn-primary')).toHaveLength(1);
+    expect(wrapper.find('.empty-state [data-testid="empty-add-account"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="empty-add-account"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="empty-add-account"]').exists()).toBe(false);
+    expect(wrapper.find('.empty-action').exists()).toBe(false);
+  });
+
   it('shows a loading status instead of the empty state while banks are still loading', async () => {
     let resolveBanks!: (value: unknown) => void;
     apiClient.GET.mockImplementation(async (path: string) => {

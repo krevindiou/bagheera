@@ -32,6 +32,10 @@ const { accounts, accountsQuery } = useAccountsQuery();
 // either one failing leaves it unusable.
 const listPending = computed(() => banksQuery.isPending.value || accountsQuery.isPending.value);
 const listError = computed(() => banksQuery.isError.value || accountsQuery.isError.value);
+// The empty card carries its own New account button: the header one steps aside.
+const showsEmptyState = computed(
+  () => !listPending.value && !listError.value && banks.value.length === 0,
+);
 
 async function reload() {
   await Promise.all([
@@ -259,7 +263,7 @@ function onAccountCreated(accountId: string) {
     <div class="d-flex justify-content-between align-items-center mb-4">
       <h1 class="mb-0">{{ $t('accounts.title') }}</h1>
       <button
-        v-if="creationStep === 'closed'"
+        v-if="creationStep === 'closed' && !showsEmptyState"
         type="button"
         class="btn btn-primary d-inline-flex align-items-center gap-1"
         @click="startCreateAccount"
@@ -277,11 +281,11 @@ function onAccountCreated(accountId: string) {
       empty-icon="card"
       error-testid="accounts-error"
     >
-      <template #empty-action>
+      <template v-if="creationStep === 'closed'" #empty-action>
         <button
-          v-if="creationStep === 'closed'"
           type="button"
           class="btn btn-primary"
+          data-testid="empty-add-account"
           @click="startCreateAccount"
         >
           {{ $t('accounts.addAccount') }}
