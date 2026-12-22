@@ -75,6 +75,7 @@ async function reload() {
         :loading="isPending"
         :empty="items.length === 0"
         :empty-text="$t('settings.labelCorrections.empty')"
+        empty-icon="edit"
         error-testid="label-corrections-error"
       >
         <p class="text-muted small" data-testid="label-corrections-count">

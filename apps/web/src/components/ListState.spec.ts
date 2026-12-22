@@ -3,7 +3,10 @@ import { mount } from '@vue/test-utils';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import ListState from './ListState.vue';
 
-function mountState(props: { error?: boolean; loading?: boolean; empty?: boolean }) {
+function mountState(
+  props: { error?: boolean; loading?: boolean; empty?: boolean; emptyIcon?: 'card' },
+  slots: Record<string, string> = {},
+) {
   return mount(ListState, {
     ...withGlobalPlugins(),
     props: {
@@ -14,7 +17,7 @@ function mountState(props: { error?: boolean; loading?: boolean; empty?: boolean
       errorTestid: 'x-error',
       ...props,
     },
-    slots: { default: '<table data-testid="content"></table>' },
+    slots: { default: '<table data-testid="content"></table>', ...slots },
   });
 }
 
@@ -41,6 +44,24 @@ describe('ListState', () => {
 
     expect(wrapper.get('p.text-muted').text()).toBe('Nothing here');
     expect(wrapper.find('[data-testid="content"]').exists()).toBe(false);
+  });
+
+  it('renders the empty state card, with its action, when given an icon', () => {
+    const wrapper = mountState(
+      { empty: true, emptyIcon: 'card' },
+      { 'empty-action': '<button data-testid="act">Add</button>' },
+    );
+
+    expect(wrapper.get('.empty-state .empty-title').text()).toBe('Nothing here');
+    expect(wrapper.get('.empty-state [data-testid="act"]').text()).toBe('Add');
+    expect(wrapper.find('p.text-muted').exists()).toBe(false);
+  });
+
+  it('renders the empty state card without an action area when no action is given', () => {
+    const wrapper = mountState({ empty: true, emptyIcon: 'card' });
+
+    expect(wrapper.find('.empty-state').exists()).toBe(true);
+    expect(wrapper.find('.empty-action').exists()).toBe(false);
   });
 
   it('shows the error rather than the empty text when both apply', () => {

@@ -297,6 +297,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :loading="operationsPending"
         :empty="list.items.length === 0"
         :empty-text="hasActiveSearch ? $t('operations.emptySearch') : $t('operations.empty')"
+        :empty-icon="hasActiveSearch ? 'search' : 'cash'"
         error-testid="operations-error"
       >
         <div
