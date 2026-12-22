@@ -82,13 +82,6 @@ deploy: ## Roll published images out to production: make deploy [TAG=<version>],
 	@# A worktree's COMPOSE_PROJECT_NAME would override compose.prod.yml's `name: bagheera`.
 	env -u COMPOSE_PROJECT_NAME scripts/deploy.sh $(TAG)
 
-# packages/*/dist is gitignored and the api imports it: a fresh checkout or worktree has none, and
-# without it the api never compiles. Built once; later edits to packages/*/src are a manual rebuild (CLAUDE.md).
-packages/money/dist:
-	$(COMPOSE) run --rm --no-deps --workdir /app api pnpm --filter 'api^...' build || { rm -rf packages/*/dist; exit 1; }
-
-up: packages/money/dist
-
 up: ## Start stack: make up [UP_ARGS="-d --wait"] to detach and wait until healthy
 	$(COMPOSE) up $(UP_ARGS)
 

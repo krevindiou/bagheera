@@ -111,7 +111,7 @@ Once auto-merge is armed, watch the PR until it is merged or closed (`gh pr view
 
 ## Architecture
 
-Monorepo (pnpm workspace): `apps/api` (NestJS), `apps/web` (Vue 3 SPA), `packages/` (cross-stack code both depend on — `packages/money` and `packages/reference-data`, see below). A `packages/*` member ships compiled output (`main`/`types` point at `dist/`, built via its own `pnpm build`) since the API's production image runs `node dist/main.js` with no TS loader — editing a package's `src/` needs `pnpm --filter <package> build` (or a container restart) to reach a running dev container, unlike `apps/api`/`apps/web`'s own hot reload.
+Monorepo (pnpm workspace): `apps/api` (NestJS), `apps/web` (Vue 3 SPA), `packages/` (cross-stack code both depend on — `packages/money` and `packages/reference-data`, see below). A `packages/*` member ships compiled output (`main`/`types` point at `dist/`, built via its own `pnpm build`) since the API's production image runs `node dist/main.js` with no TS loader — the `api` container builds `packages/*` each time it starts (`docker/compose.yml`), so a pull is picked up by `make down && make up` or a restart of the `api` container, but editing a package's `src/` while the stack runs needs `pnpm --filter <package> build` (`make exec-api CMD=...`) to reach it, unlike `apps/api`/`apps/web`'s own hot reload.
 
 ### Domain
 
