@@ -730,7 +730,6 @@ export default {
       months24: '{amount} sur 24 mois',
       all: '{amount} depuis le début',
     },
-    noBalances: 'Aucun compte pour le moment.',
     synthesisChart: 'Évolution du solde',
     yourAccounts: 'Vos comptes',
     addAccount: 'Nouveau compte',

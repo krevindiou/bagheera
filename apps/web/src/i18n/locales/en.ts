@@ -715,7 +715,6 @@ export default {
       months24: '{amount} over 24 months',
       all: '{amount} since the start',
     },
-    noBalances: 'No accounts yet.',
     synthesisChart: 'Balance trend',
     yourAccounts: 'Your accounts',
     addAccount: 'New account',

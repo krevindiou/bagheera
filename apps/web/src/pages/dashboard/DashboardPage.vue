@@ -175,12 +175,6 @@ const accountCards = computed(() =>
       </EmptyState>
 
       <template v-if="!dashboard.onboarding">
-        <EmptyState
-          v-if="!heroCurrency"
-          class="mb-4"
-          :title="$t('dashboard.noBalances')"
-          data-testid="no-balances"
-        />
         <div
           v-if="heroCurrency || !dashboard.synthesisChart.hidden"
           class="hero-row mb-4"
