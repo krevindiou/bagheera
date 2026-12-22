@@ -55,7 +55,11 @@ describe('HomepageReportCard', () => {
 
   it('spans the whole row for a report in several currencies, half of it otherwise', () => {
     expect(mountCard(card).get('article').classes()).not.toContain('is-wide');
-    expect(mountCard({ ...card, result: null }).get('article').classes()).not.toContain('is-wide');
+    expect(
+      mountCard({ ...card, result: null })
+        .get('article')
+        .classes(),
+    ).not.toContain('is-wide');
     const [eur] = card.result!.currencies;
     const twoCurrencies = {
       ...card,

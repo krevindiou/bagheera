@@ -196,7 +196,11 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
           :height="compact ? 140 : 240"
           clean
         />
-        <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />
+        <ChartDataTable
+          v-if="!compact"
+          :rows="cumulativeRows(currency)"
+          :name="currency.currency"
+        />
       </template>
 
       <template v-else-if="result.display === 'breakdown' && currency.items">
