@@ -55,7 +55,7 @@ describe('RankedChart', () => {
       );
     });
 
-    it('draws shorter rows with smaller text when compact', () => {
+    it('draws shorter rows with smaller text and no value axis when compact', () => {
       const wrapper = mount(RankedChart, {
         ...withGlobalPlugins(),
         props: { facets, compact: true },
@@ -64,7 +64,7 @@ describe('RankedChart', () => {
         'height: 48px',
       );
       expect(wrapper.getComponent(Bar).props('options')).toMatchObject({
-        scales: { y: { ticks: { font: { size: 12 } } }, amount: { ticks: { font: { size: 12 } } } },
+        scales: { x: { display: false }, y: { ticks: { font: { size: 12 } } } },
       });
     });
 
@@ -118,18 +118,7 @@ describe('RankedChart', () => {
       },
     ];
 
-    it('shows each row its caller-worded amount at its end, else its value as money', () => {
-      const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: worded } });
-      expect(wrapper.findComponent(Bar).props('options')?.scales?.amount).toMatchObject({
-        type: 'category',
-        position: 'right',
-        labels: ['−$100.00', '$10.00'],
-        offset: true,
-        ticks: { font: { weight: 'bold' }, crossAlign: 'far', autoSkip: false },
-      });
-    });
-
-    it('repeats the amount in the tooltip', () => {
+    it('shows each amount in the tooltip, caller-worded or else as money', () => {
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets: worded } });
       const label = (
         wrapper.findComponent(Bar).props('options') as unknown as {
@@ -144,22 +133,27 @@ describe('RankedChart', () => {
       expect(label({ dataIndex: 1, parsed: { x: 10 } })).toBe('$10.00');
     });
 
-    it('draws no value axis and no gridlines, names and amounts in the ink token', () => {
+    it('draws a value axis with gridlines like the other charts, names in the ink token', () => {
       document.documentElement.style.setProperty('--text', '#f5f0ea');
       const wrapper = mount(RankedChart, { ...withGlobalPlugins(), props: { facets } });
       document.documentElement.removeAttribute('style');
       const scales = wrapper.findComponent(Bar).props('options')?.scales;
-      expect(scales?.x).toMatchObject({ display: false });
+      expect(scales?.x).toMatchObject({
+        display: true,
+        beginAtZero: true,
+        grid: { color: expect.any(String) },
+        ticks: { maxTicksLimit: 6, precision: 0 },
+      });
+      const tick = (scales?.x?.ticks as { callback: (value: number) => string }).callback;
+      expect(tick(1500)).toBe('1,500');
       expect(scales?.y).toMatchObject({
         grid: { display: false },
-        ticks: { color: '#f5f0ea', crossAlign: 'far', autoSkip: false },
+        ticks: { color: '#f5f0ea', autoSkip: false },
       });
       // The first (biggest) bar on top.
       expect(scales?.y).not.toHaveProperty('reverse');
-      expect(scales?.amount).toMatchObject({
-        grid: { display: false },
-        ticks: { color: '#f5f0ea' },
-      });
+      // No amount column: the amount shows on hover.
+      expect(scales).not.toHaveProperty('amount');
     });
 
     it('draws rounded bars of a fixed thickness', () => {

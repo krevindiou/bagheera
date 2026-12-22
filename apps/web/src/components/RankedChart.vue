@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Bar } from 'vue-chartjs';
 import {
   BarElement,
@@ -29,6 +30,7 @@ const props = defineProps<{
 // A clicked snapshot bar, by its facet's currency and its index in `bars`.
 const emit = defineEmits<{ select: [currency: string, index: number] }>();
 
+const { locale } = useI18n();
 const palette = useChartPalette();
 
 // A long name would squeeze the bars: cut it, the tooltip keeps it whole.
@@ -44,9 +46,13 @@ function amountOf(bar: RankedChartBar, currency: string): string {
 // Hidden when every facet is empty.
 const hasData = computed(() => props.facets.some((facet) => facet.bars.length > 0));
 
-// Height per row.
+// Height per row, plus the value axis below them.
 function snapshotHeight(bars: RankedChartBar[]): number {
-  return bars.length * (props.compact ? 24 : 30);
+  return props.compact ? bars.length * 24 : bars.length * 30 + 32;
+}
+
+function formatTick(value: number | string): string {
+  return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format(Number(value));
 }
 
 // facet.title is just the currency — the visible heading, not a duplicate.
@@ -79,37 +85,25 @@ function snapshotChartOptions(facet: RankedChartFacet): ChartOptions<'bar'> {
       if (elements[0]) emit('select', currency, elements[0].index);
     },
     maintainAspectRatio: false,
-    // A row reads name, bar, amount: no value axis, no gridlines.
     scales: {
-      x: { display: false, beginAtZero: true },
+      // The value axis and its gridlines, like the other charts; the amount
+      // itself shows on hover.
+      x: {
+        display: !props.compact,
+        beginAtZero: true,
+        grid: { color: palette.value.grid },
+        border: { display: false },
+        ticks: { color: palette.value.text, maxTicksLimit: 6, precision: 0, callback: formatTick },
+      },
       // Highest-ranked on top: a horizontal chart draws its first label there.
       y: {
         grid: { display: false },
-        border: { display: false },
         ticks: {
           color: palette.value.ink,
           font: { size: fontSize },
-          // Names flush left, like the amounts flush right.
-          crossAlign: 'far',
-          // Every row keeps its name and amount, however short the chart.
+          // Every row keeps its name, however short the chart.
           autoSkip: false,
           callback: (_value, index) => shorten(facet.bars[index]?.label ?? ''),
-        },
-      },
-      // The amounts, as a second category axis on the right, so Chart.js
-      // sizes their column.
-      amount: {
-        type: 'category',
-        position: 'right',
-        labels: facet.bars.map((bar) => amountOf(bar, currency)),
-        offset: true,
-        grid: { display: false },
-        border: { display: false },
-        ticks: {
-          color: palette.value.ink,
-          font: { size: fontSize, weight: 'bold' },
-          crossAlign: 'far',
-          autoSkip: false,
         },
       },
     },
