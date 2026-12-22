@@ -287,9 +287,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         :empty-icon="hasActiveSearch ? 'search' : 'cash'"
         error-testid="operations-error"
       >
-        <template #empty-action>
+        <template v-if="isFullyActive && !hasActiveSearch" #empty-action>
           <button
-            v-if="isFullyActive && !hasActiveSearch"
             type="button"
             class="btn btn-primary"
             data-testid="empty-new-operation"

@@ -81,6 +81,10 @@ const list = computed(
 );
 const isError = computed(() => schedulersQuery.isError.value);
 const isPending = computed(() => schedulersQuery.isPending.value);
+// The empty card carries its own add button: the header one steps aside.
+const showsEmptyState = computed(
+  () => !isPending.value && !isError.value && list.value.items.length === 0,
+);
 watch(
   () => schedulersQuery.data.value,
   () => {
@@ -160,7 +164,7 @@ async function onSaved() {
         {{ $t('schedulers.title') }}<span v-if="account"> — {{ account.name }}</span>
       </h1>
       <button
-        v-if="isFullyActive"
+        v-if="isFullyActive && !showsEmptyState"
         type="button"
         class="btn btn-primary d-inline-flex align-items-center gap-1"
         @click="startCreate"
@@ -180,8 +184,13 @@ async function onSaved() {
       empty-icon="clock"
       error-testid="schedulers-error"
     >
-      <template #empty-action>
-        <button v-if="isFullyActive" type="button" class="btn btn-primary" @click="startCreate">
+      <template v-if="isFullyActive" #empty-action>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="empty-add-scheduler"
+          @click="startCreate"
+        >
           {{ $t('schedulers.addScheduler') }}
         </button>
       </template>

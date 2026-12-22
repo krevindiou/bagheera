@@ -64,6 +64,20 @@ describe('ListState', () => {
     expect(wrapper.find('.empty-action').exists()).toBe(false);
   });
 
+  it('renders no action area when the action slot is declared but switched off', () => {
+    const wrapper = mount(
+      {
+        components: { ListState },
+        template:
+          '<ListState :error="false" :empty="true" empty-text="Nothing" empty-icon="card"><template v-if="false" #empty-action><button>Add</button></template></ListState>',
+      },
+      withGlobalPlugins(),
+    );
+
+    expect(wrapper.find('.empty-state').exists()).toBe(true);
+    expect(wrapper.find('.empty-action').exists()).toBe(false);
+  });
+
   it('shows the error rather than the empty text when both apply', () => {
     const wrapper = mountState({ error: true, empty: true });
 

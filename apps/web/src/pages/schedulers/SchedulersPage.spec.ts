@@ -142,6 +142,17 @@ describe('SchedulersPage', () => {
     wrapper = mount(SchedulersPage, withGlobalPlugins(router));
     await flushPromises();
     expect(wrapper.find('button.btn-primary').exists()).toBe(false);
+    expect(wrapper.find('.empty-state').exists()).toBe(true);
+    expect(wrapper.find('.empty-action').exists()).toBe(false);
+  });
+
+  it('offers Add scheduler once, in the empty card, and it opens the form', async () => {
+    wrapper = mount(SchedulersPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    expect(wrapper.findAll('button.btn-primary')).toHaveLength(1);
+    await wrapper.get('[data-testid="empty-add-scheduler"]').trigger('click');
+    expect(wrapper.find('#scheduler-third-party').exists()).toBe(true);
   });
 
   it('shows the empty state when there are no schedulers', async () => {
