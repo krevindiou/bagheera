@@ -571,7 +571,7 @@ describe('DashboardPage', () => {
   it('says so when no account is active, still offering to add one', async () => {
     const wrapper = await mountWithDashboard(baseDashboard());
     const section = wrapper.get('[data-testid="your-accounts"]');
-    expect(section.text()).toContain('No active accounts.');
+    expect(section.get('.empty-state').text()).toContain('No active accounts.');
     expect(section.find('[data-testid="add-account"]').exists()).toBe(true);
   });
 

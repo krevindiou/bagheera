@@ -209,9 +209,13 @@ const accountCards = computed(() =>
 
         <section class="mb-4" data-testid="your-accounts">
           <h2 class="h6 mb-3">{{ $t('dashboard.yourAccounts') }}</h2>
-          <p v-if="accountCards.length === 0" class="text-muted">
-            {{ $t('dashboard.noAccounts') }}
-          </p>
+          <EmptyState
+            v-if="accountCards.length === 0"
+            class="mb-3"
+            icon="card"
+            :title="$t('dashboard.noAccounts')"
+            data-testid="no-active-accounts"
+          />
           <div class="account-grid">
             <AccountCard
               v-for="card in accountCards"
