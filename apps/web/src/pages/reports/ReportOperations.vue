@@ -85,7 +85,7 @@ const categoryNames = computed(
 <template>
   <div class="report-operations">
     <div v-if="filter" class="report-operations-filter" data-testid="report-operations-filter">
-      <span class="badge">{{ t('reports.filteredBy', { label: filter.label }) }}</span>
+      <span class="pill pill-accent">{{ t('reports.filteredBy', { label: filter.label }) }}</span>
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="emit('clear')">
         {{ t('reports.showAll') }}
       </button>
