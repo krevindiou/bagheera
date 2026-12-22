@@ -18,6 +18,7 @@ const [ACCENT_COLOR, SECOND_COLOR] = readChartPalette().series;
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import type { Account, Bank } from '../accounts/accounts.types';
+import { newOperationOpen } from '../../layouts/useNewOperation';
 import OperationForm from './OperationForm.vue';
 import OperationsPage from './OperationsPage.vue';
 import { formatDate, formatDayLabel } from '../../domain/money';
@@ -253,17 +254,21 @@ describe('OperationsPage', () => {
     expect(wrapper.find('[data-testid="account-balance"]').text()).toContain('$1,000.00');
   });
 
-  it('shows the onboarding tip only for a fully active account with no operations and no active search', async () => {
+  it('offers New operation in the empty state, opening the global dialog', async () => {
+    newOperationOpen.value = false;
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="empty-new-operation"]').trigger('click');
+    expect(newOperationOpen.value).toBe(true);
+    newOperationOpen.value = false;
   });
 
-  it('hides the onboarding tip for a closed account', async () => {
+  it('offers no New operation in the empty state for a closed account', async () => {
     mockGet({ accounts: [{ ...account, closed: true }] });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);
+    expect(wrapper.find('.empty-state').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="empty-new-operation"]').exists()).toBe(false);
   });
 
   it('shows an error message instead of the empty state when the list fails to load', async () => {
@@ -289,10 +294,10 @@ describe('OperationsPage', () => {
       "Couldn't load this. Please try again.",
     );
     expect(wrapper.find('table').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);
+    expect(wrapper.find('.empty-state').exists()).toBe(false);
   });
 
-  it('shows a loading status instead of the empty state and onboarding tip while operations are still loading', async () => {
+  it('shows a loading status instead of the empty state while operations are still loading', async () => {
     let resolveOperations!: (value: unknown) => void;
     apiClient.GET.mockImplementation(async (path: string) => {
       const ok = (data: unknown) => ({ data, error: undefined, response: new Response() });
@@ -309,7 +314,7 @@ describe('OperationsPage', () => {
 
     expect(wrapper.get('[role="status"]').text()).toBe('Loading…');
     expect(wrapper.text()).not.toContain('No operations yet.');
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);
+    expect(wrapper.find('.empty-state').exists()).toBe(false);
 
     resolveOperations({
       data: { items: [], total: 0, page: 1, pageSize: 20 },
@@ -319,7 +324,7 @@ describe('OperationsPage', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('No operations yet.');
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="empty-new-operation"]').exists()).toBe(true);
   });
 
   it('lists operations with reconciled/scheduler icons and signed, formatted amounts', async () => {
@@ -874,7 +879,7 @@ describe('OperationsPage', () => {
     expect(wrapper.find('[data-testid="filter-chip"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('No operations match this search.');
     expect(wrapper.text()).not.toContain('No operations yet.');
-    expect(wrapper.find('[data-testid="onboarding-tip"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="empty-new-operation"]').exists()).toBe(false);
   });
 
   it('shows batch actions once rows are selected, and refreshes after a batch action completes', async () => {
@@ -1162,7 +1167,8 @@ describe('OperationsPage', () => {
     });
   });
 
-  it('offers no New operation of its own: the top bar and the tab bar carry it', async () => {
+  it('offers no New operation of its own once there are operations: the top bar and the tab bar carry it', async () => {
+    mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
     expect(wrapper.find('button.btn-primary').exists()).toBe(false);

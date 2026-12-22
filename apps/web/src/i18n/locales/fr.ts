@@ -227,7 +227,6 @@ export default {
     future: 'À venir',
     badge: { reconciled: 'Rapprochée', scheduled: 'Planifiée' },
     accountTabs: 'Comptes',
-    firstOperationTip: 'Vous y êtes ! Ajoutez simplement votre première opération.',
     valueDate: 'Date de valeur',
     notes: 'Notes',
     tags: 'Tags',
