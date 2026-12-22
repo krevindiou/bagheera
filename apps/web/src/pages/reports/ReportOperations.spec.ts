@@ -97,6 +97,8 @@ describe('ReportOperations', () => {
     const wrapper = await mountList({ currency: 'EUR', bucket: '2025-01-01', label: '2025' });
     const chip = wrapper.get('[data-testid="report-operations-filter"]');
     expect(chip.text()).toContain('Filtered: 2025');
+    // The theme's accent pill: a bare .badge drew white text on no fill.
+    expect(chip.get('.pill.pill-accent').text()).toBe('Filtered: 2025');
     await chip.get('button').trigger('click');
     expect(wrapper.emitted('clear')).toHaveLength(1);
   });
