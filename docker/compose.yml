@@ -71,7 +71,7 @@ services:
     # Build packages/*, migrate, then start, so `docker compose up` alone is enough — no
     # separate build or `db:migrate` step on a fresh checkout or after a pull.
     # packages/*/dist is gitignored and bind-mounted, so nothing else refreshes it;
-    # only the api builds it (web depends on api), so two containers never write it at once.
+    # only the api builds it (web depends on api), so this stack never writes it twice at once.
     # DEMO_DATA (set in a worktree, docker/compose.worktree.yml) adds the demo member and dataset in between;
     # optional, so its failure never keeps the api down.
     command: sh -c 'pnpm --filter "api^..." build && pnpm --filter api db:migrate && if [ "$$DEMO_DATA" = true ]; then pnpm --filter api db:demo || echo "Demo data failed (see above), the api starts without it."; fi && pnpm --filter api start:dev'
