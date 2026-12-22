@@ -26,7 +26,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
 // One bar per period of a currency, in --chart-1 (a net: credit green above
 // zero, muted ink below). The current period is drawn hatched and lighter,
 // and named "in progress". Clicking a bar, or its row in the data table,
-// emits its period. `compact` is the homepage's mini chart: bars only.
+// emits its period. `compact` is the homepage's mini chart: shorter, no data table.
 const props = defineProps<{
   points: PeriodPoint[];
   period: ReportPeriod;
@@ -112,12 +112,10 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
   },
   scales: {
     x: {
-      display: !props.compact,
       grid: { display: false },
       ticks: { color: palette.value.text, autoSkip: true, maxRotation: 0 },
     },
     y: {
-      display: !props.compact,
       grid: { color: palette.value.grid },
       ticks: { color: palette.value.text, maxTicksLimit: 6, precision: 0, callback: formatTick },
     },
@@ -162,6 +160,6 @@ const ariaLabel = computed(() =>
   height: 240px;
 }
 .period-bar-chart.is-compact {
-  height: 64px;
+  height: 140px;
 }
 </style>
