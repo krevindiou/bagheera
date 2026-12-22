@@ -191,6 +191,13 @@ describe('ReportResultView', () => {
       expect(wrapper.findAllComponents(PeriodBarChart)[0].props('compact')).toBe(true);
     });
 
+    it('lays its currencies side by side, unlike the report page', () => {
+      const side = (compact: boolean) =>
+        mountView({ result: periodic, compact }).get('.result-currencies').classes();
+      expect(side(true)).toContain('is-side-by-side');
+      expect(side(false)).not.toContain('is-side-by-side');
+    });
+
     it("shows a periodic net's average per period", () => {
       const wrapper = mountView({
         result: { ...periodic, measure: 'net', currencies: [eur] },

@@ -148,76 +148,84 @@ const chartLabel = (currency: string) => (props.title ? `${props.title} (${curre
   <p v-if="result.currencies.length === 0" class="text-muted mb-0">
     {{ t('reports.noOperations') }}
   </p>
-  <section
-    v-for="currency in result.currencies"
-    :key="currency.currency"
-    class="result-currency"
-    data-testid="result-currency"
-  >
-    <h3 v-if="result.currencies.length > 1" class="result-currency-title">
-      {{ currency.currency }}
-    </h3>
-    <dl class="result-figures">
-      <div
-        v-for="figure in figures(currency)"
-        :key="figure.key"
-        class="result-figure"
-        data-testid="result-figure"
-      >
-        <dt>{{ figure.label }}</dt>
-        <dd :class="{ 'is-credit': figure.tone === 'credit' }">{{ figure.value }}</dd>
-      </div>
-    </dl>
-    <p v-if="compact && result.display === 'total' && totalLine(currency)" class="result-meta">
-      {{ totalLine(currency) }}
-    </p>
-    <p v-if="!compact && currency.lastOperationDate" class="result-meta">
-      {{ t('reports.lastOperation', { date: formatDate(currency.lastOperationDate) }) }}
-    </p>
+  <!-- On a homepage card, a report's currencies side by side. -->
+  <div class="result-currencies" :class="{ 'is-side-by-side': compact }">
+    <section
+      v-for="currency in result.currencies"
+      :key="currency.currency"
+      class="result-currency"
+      data-testid="result-currency"
+    >
+      <h3 v-if="result.currencies.length > 1" class="result-currency-title">
+        {{ currency.currency }}
+      </h3>
+      <dl class="result-figures">
+        <div
+          v-for="figure in figures(currency)"
+          :key="figure.key"
+          class="result-figure"
+          data-testid="result-figure"
+        >
+          <dt>{{ figure.label }}</dt>
+          <dd :class="{ 'is-credit': figure.tone === 'credit' }">{{ figure.value }}</dd>
+        </div>
+      </dl>
+      <p v-if="compact && result.display === 'total' && totalLine(currency)" class="result-meta">
+        {{ totalLine(currency) }}
+      </p>
+      <p v-if="!compact && currency.lastOperationDate" class="result-meta">
+        {{ t('reports.lastOperation', { date: formatDate(currency.lastOperationDate) }) }}
+      </p>
 
-    <PeriodBarChart
-      v-if="result.display === 'periodic' && currency.points"
-      :points="currency.points"
-      :period="period"
-      :measure="result.measure"
-      :currency="currency.currency"
-      :label="title"
-      :compact="compact"
-      @select="selectPeriod(currency.currency, $event)"
-    />
-
-    <template v-else-if="result.display === 'cumulative' && currency.points">
-      <SynthesisChart
-        :series="cumulativeSeries(currency)"
-        :label="chartLabel(currency.currency)"
-        :period-grouping="period"
-        :height="compact ? 140 : 240"
-        clean
-      />
-      <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />
-    </template>
-
-    <template v-else-if="result.display === 'breakdown' && currency.items">
-      <RankedChart
-        :facets="breakdownFacets(currency)"
-        :report-title="title"
+      <PeriodBarChart
+        v-if="result.display === 'periodic' && currency.points"
+        :points="currency.points"
+        :period="period"
+        :measure="result.measure"
+        :currency="currency.currency"
+        :label="title"
         :compact="compact"
-        @select="(_currency, index) => selectItem(currency, index)"
+        @select="selectPeriod(currency.currency, $event)"
       />
-      <ChartDataTable
-        v-if="!compact"
-        :rows="breakdownRows(currency)"
-        :name="currency.currency"
-        selectable
-        @select="selectItem(currency, $event)"
-      />
-    </template>
-  </section>
+
+      <template v-else-if="result.display === 'cumulative' && currency.points">
+        <SynthesisChart
+          :series="cumulativeSeries(currency)"
+          :label="chartLabel(currency.currency)"
+          :period-grouping="period"
+          :height="compact ? 140 : 240"
+          clean
+        />
+        <ChartDataTable v-if="!compact" :rows="cumulativeRows(currency)" :name="currency.currency" />
+      </template>
+
+      <template v-else-if="result.display === 'breakdown' && currency.items">
+        <RankedChart
+          :facets="breakdownFacets(currency)"
+          :report-title="title"
+          :compact="compact"
+          @select="(_currency, index) => selectItem(currency, index)"
+        />
+        <ChartDataTable
+          v-if="!compact"
+          :rows="breakdownRows(currency)"
+          :name="currency.currency"
+          selectable
+          @select="selectItem(currency, $event)"
+        />
+      </template>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.result-currency + .result-currency {
+.result-currencies:not(.is-side-by-side) .result-currency + .result-currency {
   margin-top: 32px;
+}
+.result-currencies.is-side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px 32px;
 }
 .result-currency-title {
   font-size: 13px;

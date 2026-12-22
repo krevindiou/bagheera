@@ -52,4 +52,15 @@ describe('HomepageReportCard', () => {
     expect(wrapper.get('h3 a').attributes('href')).toBe('/reports?report=r1');
     expect(wrapper.findComponent(ReportResultView).exists()).toBe(false);
   });
+
+  it('spans the whole row for a report in several currencies, half of it otherwise', () => {
+    expect(mountCard(card).get('article').classes()).not.toContain('is-wide');
+    expect(mountCard({ ...card, result: null }).get('article').classes()).not.toContain('is-wide');
+    const [eur] = card.result!.currencies;
+    const twoCurrencies = {
+      ...card,
+      result: { ...card.result!, currencies: [eur, { ...eur, currency: 'USD' }] },
+    };
+    expect(mountCard(twoCurrencies).get('article').classes()).toContain('is-wide');
+  });
 });
