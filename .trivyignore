@@ -2,11 +2,20 @@
 # Caddy doesn't parse untrusted HTML. Drop once the image bundles x/net >= 0.62.0.
 CVE-2026-78661 exp:2027-01-31
 
-# Go net/http panic when a handler reads a MaxBytesReader-limited body while
-# writing the response header, in the caddy binary shipped by caddy:2-alpine
-# (Go 1.27.3, fixed in 1.27.4). The Caddyfile only serves static files and sets
-# no request body limit. Drop once the image is built with Go >= 1.27.4.
-CVE-2026-97054 exp:2026-12-19
+# Go 1.27.3 stdlib and golang.org/x/net 0.60.0 in the caddy binary shipped by
+# caddy:2-alpine (fixed in Go 1.27.5 and x/net 0.64.0), none reachable here: the
+# Caddyfile only serves static files, with no reverse proxy, no upstream HTTPS
+# proxy, no form or multipart parsing and no untrusted JSON decoding.
+# - CVE-2026-97044: DoS on a long label in a Unicode hostname (x/net/idna, net/http).
+# - CVE-2026-97048, CVE-2026-97049: header parsing allocations in form/multipart parsing.
+# - CVE-2026-97050: encoding/json error-value blow-up on malicious input.
+# - CVE-2026-97053: net/http client pooling behind an https:// proxy.
+# Drop once the image is built with Go >= 1.27.5 and x/net >= 0.64.0.
+CVE-2026-97044 exp:2027-01-19
+CVE-2026-97048 exp:2027-01-19
+CVE-2026-97049 exp:2027-01-19
+CVE-2026-97050 exp:2027-01-19
+CVE-2026-97053 exp:2027-01-19
 
 # klauspost/compress zstd decoder panics on a crafted two-block frame, in the
 # caddy binary shipped by caddy:2-alpine (v1.20.1, fixed in 1.20.2). The
