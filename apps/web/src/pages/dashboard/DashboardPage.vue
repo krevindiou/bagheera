@@ -305,6 +305,8 @@ const accountCards = computed(() =>
 .report-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A full-row card leaves no hole: the next half card moves up beside the previous one. */
+  grid-auto-flow: dense;
   gap: var(--space-5);
 }
 @media (max-width: 899.98px) {
