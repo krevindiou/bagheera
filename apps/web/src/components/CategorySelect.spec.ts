@@ -34,7 +34,8 @@ function mountSelect(
       groups,
       allCategories: categories,
       ...options.props,
-      'onUpdate:modelValue': (value: string | string[] | undefined) => wrapper.setProps({ modelValue: value }),
+      'onUpdate:modelValue': (value: string | string[] | undefined) =>
+        wrapper.setProps({ modelValue: value }),
     },
     attrs: options.attrs,
   });
