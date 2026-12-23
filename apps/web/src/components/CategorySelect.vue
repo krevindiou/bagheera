@@ -247,7 +247,9 @@ watch([active, flat], async () => {
         <ul
           role="group"
           class="list-unstyled m-0"
-          :aria-labelledby="group.label === null ? undefined : `${uid}-group-${group.options[0]!.id}`"
+          :aria-labelledby="
+            group.label === null ? undefined : `${uid}-group-${group.options[0]!.id}`
+          "
         >
           <li
             v-if="group.label !== null"
