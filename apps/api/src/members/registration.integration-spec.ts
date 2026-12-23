@@ -14,7 +14,10 @@ import {
   uniqueEmail,
 } from '../test-support/auth-fixture.js';
 import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app.js';
-import { SIGNUP_MAIL_DAILY_CAP } from './signup-mail-throttle.js';
+import {
+  SIGNUP_MAIL_DAILY_CAP,
+  SIGNUP_MAIL_DAILY_CAP_PER_SOURCE,
+} from './signup-mail-throttle.js';
 import { SignupRequestService } from './signup-request.service.js';
 import { SIGNUP_TOKEN_TTL_MS } from './signup-token.js';
 
@@ -204,6 +207,26 @@ describe('registration', () => {
       } finally {
         await valkey.del(dailyKey);
       }
+    });
+
+    it('stops sign-up mail from a source once its own daily cap is spent, not from others', async () => {
+      const handler = app.get(SignupRequestService);
+      const request = (sourceAddress: string) => ({
+        email: uniqueEmail(),
+        country: 'FR',
+        locale: 'en',
+        sourceAddress,
+      });
+      for (let i = 0; i < SIGNUP_MAIL_DAILY_CAP_PER_SOURCE; i++) {
+        await handler.handle(request(`2001:db8:5:${i}::1`));
+      }
+      expect(sentEmails()).toHaveLength(SIGNUP_MAIL_DAILY_CAP_PER_SOURCE);
+
+      await handler.handle(request('2001:db8:5:ffff::1'));
+      expect(sentEmails()).toHaveLength(SIGNUP_MAIL_DAILY_CAP_PER_SOURCE);
+
+      await handler.handle(request('2001:db8:6::1'));
+      expect(sentEmails()).toHaveLength(SIGNUP_MAIL_DAILY_CAP_PER_SOURCE + 1);
     });
   });
 });

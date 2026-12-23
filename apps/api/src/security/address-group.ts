@@ -49,6 +49,16 @@ export function rateLimitAddress(address: string): string {
     .join(':')}::/64`;
 }
 
+/**
+ * The source a daily cap counts against: as rateLimitAddress, but an IPv6
+ * address by its /48, what one site is usually given. Over a whole day,
+ * rotating through the /64s of a /48 is too cheap to count them apart.
+ */
+export function dailySourceAddress(address: string): string {
+  const grouped = rateLimitAddress(address);
+  return grouped.endsWith('::/64') ? `${grouped.split(':').slice(0, 3).join(':')}::/48` : grouped;
+}
+
 /** Whether two addresses belong to one subscriber, as rateLimitAddress groups them. */
 export function sameAddressGroup(a: string, b: string): boolean {
   return rateLimitAddress(a) === rateLimitAddress(b);
