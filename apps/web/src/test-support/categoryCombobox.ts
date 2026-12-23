@@ -5,7 +5,7 @@ import type { DOMWrapper, VueWrapper } from '@vue/test-utils';
 // options stay in the DOM (only hidden) while the list is closed.
 type Root = VueWrapper | DOMWrapper<Element>;
 
-function listbox(wrapper: Root, selector: string): DOMWrapper<Element> {
+function listbox(wrapper: Root, selector: string) {
   return wrapper.get(`[id="${wrapper.get(selector).attributes('aria-controls')}"]`);
 }
 

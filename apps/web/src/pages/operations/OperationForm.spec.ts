@@ -5,7 +5,11 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
-import { categoryOptionTexts, chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
+import {
+  categoryOptionTexts,
+  chosenCategory,
+  pickCategory,
+} from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -236,9 +240,7 @@ describe('OperationForm', () => {
     );
     expect((wrapper.find('#operation-amount').element as HTMLInputElement).value).toBe('50');
     expect((wrapper.find('#operation-type-debit').element as HTMLInputElement).checked).toBe(true);
-    expect(chosenCategory(wrapper, '#operation-category')).toBe(
-      CATEGORY_FOOD,
-    );
+    expect(chosenCategory(wrapper, '#operation-category')).toBe(CATEGORY_FOOD);
   });
 
   it('prefills an uncategorized credit operation as credit, with its credit amount', () => {

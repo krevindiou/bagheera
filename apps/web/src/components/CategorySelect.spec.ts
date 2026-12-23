@@ -34,7 +34,7 @@ function mountSelect(
       groups,
       allCategories: categories,
       ...options.props,
-      'onUpdate:modelValue': (value: string | string[]) => wrapper.setProps({ modelValue: value }),
+      'onUpdate:modelValue': (value: string | string[] | undefined) => wrapper.setProps({ modelValue: value }),
     },
     attrs: options.attrs,
   });
@@ -126,7 +126,7 @@ describe('CategorySelect (single)', () => {
   it('picks the empty option with a click', async () => {
     const wrapper = mountSelect({ props: { emptyLabel: 'No category', modelValue: 'c3' } });
     await field(wrapper).trigger('focus');
-    await wrapper.findAll('[role="option"]')[0]!.trigger('click');
+    await wrapper.findAll('[role="option"]')[0].trigger('click');
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
     expect(field(wrapper).element.value).toBe('No category');
@@ -175,7 +175,11 @@ describe('CategorySelect (single)', () => {
 
     it('hangs below the field, at least as wide, from its left edge', async () => {
       const wrapper = mountSelect();
-      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 300 });
+      const listbox = place(
+        wrapper,
+        { top: 100, left: 50, width: 200 },
+        { width: 150, height: 300 },
+      );
       await field(wrapper).trigger('focus');
 
       expect(listbox.style.top).toBe('132px');
@@ -185,7 +189,11 @@ describe('CategorySelect (single)', () => {
 
     it('opens above a field near the bottom, right-aligned near the right edge', async () => {
       const wrapper = mountSelect();
-      const listbox = place(wrapper, { top: 600, left: 850, width: 120 }, { width: 300, height: 200 });
+      const listbox = place(
+        wrapper,
+        { top: 600, left: 850, width: 120 },
+        { width: 300, height: 200 },
+      );
       await field(wrapper).trigger('focus');
 
       expect(listbox.style.top).toBe('398px');
@@ -194,7 +202,11 @@ describe('CategorySelect (single)', () => {
 
     it('follows the field on scroll, but not on scrolling the list itself', async () => {
       const wrapper = mountSelect();
-      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 300 });
+      const listbox = place(
+        wrapper,
+        { top: 100, left: 50, width: 200 },
+        { width: 150, height: 300 },
+      );
       await field(wrapper).trigger('focus');
       place(wrapper, { top: 40, left: 50, width: 200 }, { width: 150, height: 300 });
 
@@ -272,7 +284,9 @@ describe('CategorySelect (single)', () => {
     const wrapper = mountSelect({ attrs: { id: 'category', class: 'form-select-sm', onBlur } });
 
     expect(field(wrapper).attributes('id')).toBe('category');
-    expect(field(wrapper).classes()).toEqual(expect.arrayContaining(['form-select', 'form-select-sm']));
+    expect(field(wrapper).classes()).toEqual(
+      expect.arrayContaining(['form-select', 'form-select-sm']),
+    );
     expect(wrapper.find('[role="listbox"]').attributes('aria-labelledby')).toBe('category-label');
     await field(wrapper).trigger('blur');
     expect(onBlur).toHaveBeenCalledTimes(1);
@@ -281,9 +295,7 @@ describe('CategorySelect (single)', () => {
 
 describe('CategorySelect (multiple)', () => {
   const values = (wrapper: VueWrapper) =>
-    wrapper
-      .findAll<HTMLInputElement>('input[type="checkbox"]')
-      .map((input) => input.element.value);
+    wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').map((input) => input.element.value);
 
   it('renders a checkbox list instead of a combobox', () => {
     const wrapper = mountSelect({ props: { multiple: true, modelValue: ['c1'] } });

@@ -45,13 +45,11 @@ interface Option {
 const labelled = computed(() =>
   props.groups.map((group) => ({
     label: group.label,
-    options: group.categories.map(
-      (c): Option => ({
-        id: c.id,
-        label: categoryLabel(c, props.allCategories),
-        child: group.label !== null && c.parentId !== null,
-      }),
-    ),
+    options: group.categories.map((c): Option => ({
+      id: c.id,
+      label: categoryLabel(c, props.allCategories),
+      child: group.label !== null && c.parentId !== null,
+    })),
   })),
 );
 function filtered(query: string) {
@@ -107,7 +105,8 @@ function close() {
   query.value = null;
 }
 function pick(option: Option) {
-  model.value = option.id as T;
+  // Single mode, so T is a string: widened for the generic SFC's checker.
+  (model as { value: unknown }).value = option.id;
   close();
 }
 
