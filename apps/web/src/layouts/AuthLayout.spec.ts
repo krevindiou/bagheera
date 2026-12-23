@@ -34,6 +34,14 @@ describe('AuthLayout', () => {
     );
   });
 
+  it('links to the source repository, opened in a new tab', () => {
+    const link = mountLayout().get('.public-source a');
+    expect(link.text()).toBe('Open source on GitHub');
+    expect(link.attributes('href')).toBe('https://github.com/krevindiou/bagheera');
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toBe('noopener noreferrer');
+  });
+
   it('renders the page inside the card', () => {
     expect(mountLayout().get('.auth-card h2').text()).toBe('Sign in');
   });
@@ -55,6 +63,7 @@ describe('AuthLayout', () => {
     });
     expect(wrapper.find('main').exists()).toBe(false);
     expect(wrapper.find('h1').exists()).toBe(false);
+    expect(wrapper.find('.public-source').exists()).toBe(false);
     expect(wrapper.get('.auth-card h2').text()).toBe('Confirm your new email address');
   });
 });
