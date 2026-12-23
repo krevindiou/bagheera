@@ -1584,6 +1584,7 @@ export interface components {
         AccountsOverviewBankDto: {
             id: string;
             name: string;
+            logo: string | null;
             accounts: components["schemas"]["AccountsOverviewAccountDto"][];
         };
         HomepageReportDto: {

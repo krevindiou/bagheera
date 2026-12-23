@@ -3,8 +3,11 @@ import { BANK_LOGO, isBankLogo } from '@bagheera/reference-data';
 export type BankLogoFailure = 'unreadable' | 'tooLarge';
 
 export class BankLogoError extends Error {
-  constructor(readonly reason: BankLogoFailure) {
+  readonly reason: BankLogoFailure;
+
+  constructor(reason: BankLogoFailure) {
     super(reason);
+    this.reason = reason;
   }
 }
 
