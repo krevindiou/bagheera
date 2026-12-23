@@ -1335,6 +1335,7 @@ export interface components {
             id: string;
             memberId: string;
             name: string;
+            logo: string | null;
             closed: boolean;
             deleted: boolean;
             /** Format: date-time */
@@ -1354,6 +1355,7 @@ export interface components {
         };
         UpdateBankDto: {
             name: string;
+            logo?: string | null;
         };
         AccountWithBalanceDto: {
             /** @enum {string} */

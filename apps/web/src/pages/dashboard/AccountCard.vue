@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AccountSparkline from '../../components/AccountSparkline.vue';
+import BankLogo from '../../components/BankLogo.vue';
 import { formatBalance, formatSignedMoney } from '../../domain/money';
 import type { OverviewAccount } from './dashboard.types';
 
@@ -8,7 +9,7 @@ import type { OverviewAccount } from './dashboard.types';
 // bank, name, balance, then on one line their change (first to last, with a
 // green ▲ or a red ▼; left out with fewer than two months) and the sparkline
 // of its recent month-end balances.
-const props = defineProps<{ bankName: string; account: OverviewAccount; color: string }>();
+const props = defineProps<{ bank: { name: string; logo: string | null }; account: OverviewAccount; color: string }>();
 
 const change = computed(() => {
   const { history } = props.account;
@@ -22,7 +23,9 @@ const change = computed(() => {
     class="account-card"
     data-testid="overview-account"
   >
-    <span class="account-bank" :title="bankName">{{ bankName }}</span>
+    <span class="account-bank" :title="bank.name"
+      ><BankLogo :bank="bank" :size="20" /><span class="account-bank-name">{{ bank.name }}</span></span
+    >
     <span class="account-name" :title="account.name">{{ account.name }}</span>
     <span class="account-balance" :class="{ 'text-danger': account.balance < 0 }">{{
       formatBalance(account.balance, account.currency)
@@ -76,13 +79,17 @@ const change = computed(() => {
     transform: none;
   }
 }
-.account-bank,
+.account-bank-name,
 .account-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .account-bank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
   font-size: 13px;
   color: var(--text-muted);
 }

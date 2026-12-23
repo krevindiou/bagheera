@@ -72,3 +72,54 @@ test('create a bank and an account, then edit the bank and close the account', a
   await expect(page.getByTestId('bank-row')).toHaveCount(0);
   await expect(closed.getByText(renamedBankName, { exact: true })).toBeVisible();
 });
+
+test('give a bank a logo, then remove it', async ({ signedInMember }) => {
+  const { page } = signedInMember;
+  const bankName = `E2E logo ${randomUUID().slice(0, 8)}`;
+  const onePixelPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  await page.goto('/en/accounts');
+  await page.getByRole('button', { name: en.accounts.addAccount, exact: true }).click();
+  await page.getByLabel(en.accounts.bankNameLabel, { exact: true }).fill(bankName);
+  await page.getByRole('button', { name: en.accounts.next, exact: true }).click();
+  await expect(alertWithText(page, en.accounts.bankSaved)).toBeVisible();
+  await page.getByLabel(en.accounts.accountName, { exact: true }).fill('E2E logo account');
+  await page.getByLabel(en.accounts.currency, { exact: true }).selectOption('USD');
+  await page.getByRole('button', { name: en.accounts.submit, exact: true }).click();
+  await expect(alertWithText(page, en.accounts.accountSaved)).toBeVisible();
+  await page.goto('/en/accounts');
+
+  const bankRow = page.getByTestId('bank-row').filter({ hasText: bankName });
+  const editLogo = async (change: () => Promise<void>) => {
+    await page
+      .getByRole('button', { name: en.common.actionsFor.replace('{name}', bankName), exact: true })
+      .click();
+    await page.locator('.row-action').getByText(en.accounts.edit, { exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await change();
+    await dialog.getByRole('button', { name: en.accounts.submit, exact: true }).click();
+    await expect(alertWithText(page, en.accounts.bankSaved)).toBeVisible();
+  };
+
+  await expect(bankRow.locator('img')).toHaveCount(0);
+
+  await editLogo(() =>
+    page.getByRole('dialog').getByLabel(en.accounts.bankLogoLabel).setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: onePixelPng,
+    }),
+  );
+  await expect(bankRow.locator('img')).toHaveAttribute('src', /^data:image\/(webp|png);base64,/);
+
+  await editLogo(() =>
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: en.accounts.bankLogoRemove, exact: true })
+      .click(),
+  );
+  await expect(bankRow.locator('img')).toHaveCount(0);
+});

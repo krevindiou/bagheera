@@ -7,15 +7,35 @@ import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 import type { Bank } from './accounts.types';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
+vi.mock('../../domain/bankLogo', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../domain/bankLogo')>()),
+  resizeBankLogo: vi.fn(),
+}));
 
 import { apiClient as realApiClient } from '../../api/client';
+import { BankLogoError, resizeBankLogo } from '../../domain/bankLogo';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import EditBankForm from './EditBankForm.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
 
-const bank: Bank = { id: 'b1', name: 'Chase', closed: false, deleted: false };
+const bank: Bank = { id: 'b1', name: 'Chase', logo: null, closed: false, deleted: false };
+const LOGO = 'data:image/png;base64,iVBORw0KGgo=';
+const ok = () => ({
+  data: undefined,
+  error: undefined,
+  response: new Response(null, { status: 200 }),
+});
+
+async function pickLogo(wrapper: ReturnType<typeof mount>) {
+  const input = wrapper.find('#bank-logo');
+  Object.defineProperty(input.element, 'files', {
+    value: [new File(['x'], 'logo.png', { type: 'image/png' })],
+  });
+  await input.trigger('change');
+  await flushPromises();
+}
 
 // Escape listens on `window`: a dialog left mounted would answer it too.
 enableAutoUnmount(afterEach);
@@ -94,6 +114,48 @@ describe('EditBankForm', () => {
 
     expect(wrapper.text()).toContain('At most 32 characters.');
     expect(apiClient.PATCH).not.toHaveBeenCalled();
+  });
+
+  it('sends the resized logo with the name, only when one was picked', async () => {
+    vi.mocked(resizeBankLogo).mockResolvedValueOnce(LOGO);
+    apiClient.PATCH.mockResolvedValueOnce(ok());
+    const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
+    await pickLogo(wrapper);
+    expect(wrapper.find('img').attributes('src')).toBe(LOGO);
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/banks/{id}', {
+      params: { path: { id: 'b1' } },
+      body: { name: 'Chase', logo: LOGO },
+    });
+  });
+
+  it('removes the current logo by sending null', async () => {
+    apiClient.PATCH.mockResolvedValueOnce(ok());
+    const wrapper = mount(EditBankForm, {
+      ...withGlobalPlugins(),
+      props: { bank: { ...bank, logo: LOGO } },
+    });
+    await wrapper.find('[data-testid="bank-logo-remove"]').trigger('click');
+    expect(wrapper.find('img').exists()).toBe(false);
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/banks/{id}', {
+      params: { path: { id: 'b1' } },
+      body: { name: 'Chase', logo: null },
+    });
+  });
+
+  it.each([
+    ['unreadable', 'This file is not an image this browser can read.'],
+    ['tooLarge', 'This image stays too heavy once resized. Try a simpler one.'],
+  ] as const)('explains a logo that fails as %s and keeps the current one', async (reason, text) => {
+    vi.mocked(resizeBankLogo).mockRejectedValueOnce(new BankLogoError(reason));
+    const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
+    await pickLogo(wrapper);
+
+    expect(wrapper.text()).toContain(text);
+    expect(wrapper.find('img').exists()).toBe(false);
   });
 
   it('emits cancel when the cancel button is clicked', async () => {

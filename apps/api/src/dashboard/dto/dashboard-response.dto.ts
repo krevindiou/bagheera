@@ -41,6 +41,7 @@ export class AccountsOverviewAccountDto {
 export class AccountsOverviewBankDto {
   id!: string;
   name!: string;
+  logo!: string | null;
   accounts!: AccountsOverviewAccountDto[];
 }
 

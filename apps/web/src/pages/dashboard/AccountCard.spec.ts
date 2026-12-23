@@ -10,7 +10,7 @@ function mountCard(account: Partial<OverviewAccount> = {}) {
   return mount(AccountCard, {
     ...withGlobalPlugins(),
     props: {
-      bankName: 'Chase',
+      bank: { name: 'Chase', logo: null },
       color: '#123456',
       account: {
         id: 'a1',
