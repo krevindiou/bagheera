@@ -1,0 +1,1 @@
+ALTER TABLE "bank" ADD COLUMN "logo" text;

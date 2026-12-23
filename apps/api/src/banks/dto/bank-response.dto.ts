@@ -4,6 +4,7 @@ export class BankDto {
   id!: string;
   memberId!: string;
   name!: string;
+  logo!: string | null;
   closed!: boolean;
   deleted!: boolean;
   createdAt!: Date;

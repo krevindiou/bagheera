@@ -63,7 +63,10 @@ export class BankService {
     if (row.closed || row.deleted) {
       throw bankNotActive();
     }
-    await this.db.update(bank).set({ name: dto.name }).where(eq(bank.id, id));
+    await this.db
+      .update(bank)
+      .set({ name: dto.name, ...(dto.logo !== undefined && { logo: dto.logo }) })
+      .where(eq(bank.id, id));
   }
 
   async close(memberId: MemberId, ip: string, id: string): Promise<void> {
