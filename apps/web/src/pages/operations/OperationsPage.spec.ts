@@ -312,7 +312,7 @@ describe('OperationsPage', () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
 
-    expect(wrapper.get('[role="status"]').text()).toBe('Loading…');
+    expect(wrapper.get('p[role="status"]').text()).toBe('Loading…');
     expect(wrapper.text()).not.toContain('No operations yet.');
     expect(wrapper.find('.empty-state').exists()).toBe(false);
 
