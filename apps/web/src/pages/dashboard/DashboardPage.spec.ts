@@ -329,6 +329,7 @@ describe('DashboardPage', () => {
           {
             id: 'b1',
             name: 'Chase',
+            logo: null,
             accounts: [
               {
                 id: 'a1',
@@ -541,10 +542,11 @@ describe('DashboardPage', () => {
           {
             id: 'b1',
             name: 'Chase',
+            logo: null,
             accounts: [account('a1', 'Checking'), account('a2', 'Joint')],
           },
-          { id: 'b2', name: 'Empty bank', accounts: [] },
-          { id: 'b3', name: 'Ally', accounts: [account('a3', 'Savings')] },
+          { id: 'b2', name: 'Empty bank', logo: null, accounts: [] },
+          { id: 'b3', name: 'Ally', logo: null, accounts: [account('a3', 'Savings')] },
         ],
       }),
     );
@@ -589,6 +591,7 @@ describe('DashboardPage', () => {
           {
             id: 'b1',
             name: 'Chase',
+            logo: null,
             accounts: [
               {
                 id: 'a1',
