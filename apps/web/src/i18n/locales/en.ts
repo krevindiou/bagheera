@@ -990,6 +990,7 @@ export default {
       accounts: 'accounts',
       schedulers: 'scheduled operations',
       reports: 'reports',
+      operations: 'operations',
     },
   } satisfies Record<BusinessErrorCode, string> & { kinds: Record<string, string> },
   language: {

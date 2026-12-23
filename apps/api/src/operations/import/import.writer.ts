@@ -6,6 +6,7 @@ import { MinorUnits } from '../../common/money.js';
 import { DRIZZLE } from '../../db/db.constants.js';
 import { accountStatement, labelCorrection, operation } from '../../db/schema/index.js';
 import { AccountId, MemberId } from '../../security/ids.js';
+import { OwnershipService } from '../../security/ownership.service.js';
 import { requireFullyActiveLocked } from '../entry-rules.js';
 import { TransferService } from '../transfer.service.js';
 import { planLabelIntents, type LabelIntent } from './rows/labels.js';
@@ -32,6 +33,7 @@ export class ImportWriter {
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase,
     private readonly transfers: TransferService,
+    private readonly ownership: OwnershipService,
   ) {}
 
   // Records the operations, the mirrors of their transfers and the label
@@ -62,6 +64,9 @@ export class ImportWriter {
       reconcileOps,
     } = input;
     return this.db.transaction(async (tx) => {
+      // Each transfer adds its mirror too.
+      const adding = rows.length + rows.filter((row) => row.transferAccountId !== null).length;
+      await this.ownership.requireBelowQuotaLocked(tx, 'operations', memberId, adding);
       await requireFullyActiveLocked(tx, accountId);
       await input.recheck(tx);
       // The first file that names its account is what later ones are compared

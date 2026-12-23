@@ -1009,6 +1009,7 @@ export default {
       accounts: 'comptes',
       schedulers: 'opérations planifiées',
       reports: 'rapports',
+      operations: 'opérations',
     },
   },
   language: {

@@ -55,4 +55,46 @@ describe('OwnershipService.requireBelowQuotaLocked', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(countOwned).not.toHaveBeenCalled();
   });
+
+  it('refuses a create of several once they would not all fit', async () => {
+    const { tx, ownership } = setup([{ id: memberId }], MEMBER_QUOTAS.operations - 1);
+    await expect(
+      ownership.requireBelowQuotaLocked(tx, 'operations', memberId, 2),
+    ).rejects.toMatchObject({ response: { code: 'quota_exceeded' } });
+  });
+});
+
+describe('OwnershipService.quotaRoomLocked', () => {
+  const memberId = 'm1' as MemberId;
+
+  function setup(rows: unknown[], held: number) {
+    const forLock = vi.fn().mockResolvedValue(rows);
+    const tx = {
+      select: () => ({ from: () => ({ where: () => ({ for: forLock }) }) }),
+    } as unknown as Executor;
+    const ownership = new OwnershipService({} as NodePgDatabase);
+    const countOwned = vi.spyOn(ownership, 'countOwned').mockResolvedValue(held);
+    return { tx, ownership, forLock, countOwned };
+  }
+
+  it('locks the member row, then answers how many more fit', async () => {
+    const { tx, ownership, forLock, countOwned } = setup([{ id: memberId }], 10);
+    await expect(ownership.quotaRoomLocked(tx, 'operations', memberId)).resolves.toBe(
+      MEMBER_QUOTAS.operations - 10,
+    );
+    expect(forLock).toHaveBeenCalledWith('update');
+    expect(countOwned).toHaveBeenCalledWith('operations', memberId, tx);
+  });
+
+  it('answers none, not a negative room, past the quota', async () => {
+    const { tx, ownership } = setup([{ id: memberId }], MEMBER_QUOTAS.operations + 5);
+    await expect(ownership.quotaRoomLocked(tx, 'operations', memberId)).resolves.toBe(0);
+  });
+
+  it('treats a missing member as signed out', async () => {
+    const { tx, ownership } = setup([], 0);
+    await expect(ownership.quotaRoomLocked(tx, 'operations', memberId)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
 });

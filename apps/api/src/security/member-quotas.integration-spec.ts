@@ -1,14 +1,16 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import type { Pool } from 'pg';
-import { eq } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
 import { PG_POOL } from '../db/db.constants.js';
-import { account, bank, report, scheduler } from '../db/schema/index.js';
+import { account, bank, operation, report, scheduler } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
+import { SchedulerGenerationService } from '../schedulers/generation.service.js';
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
+import { FILE, confirmImport, startImport } from '../test-support/import-fixtures.js';
 import { MEMBER_QUOTAS } from './member-quotas.js';
 
 function messageOf(res: { body: unknown }): string {
@@ -112,6 +114,127 @@ describe('member quotas', () => {
     const res = await mutate('post', '/reports', { title: 'One too many', ...definition });
     expect(res.status).toBe(422);
     expect(messageOf(res)).toBe(`You can have at most ${MEMBER_QUOTAS.reports} reports.`);
+  });
+
+  describe('operations', () => {
+    // An account holding `count` operations, inserted in one statement: one
+    // row at a time, filling the quota would take minutes.
+    async function accountHolding(memberId: string, count: number) {
+      const db = getDb(app);
+      const bankRow = await insertBank(db, memberId);
+      const accountRow = await insertAccount(db, bankRow.id);
+      await db.execute(sql`
+        insert into ${operation} (account_id, payment_method_id, third_party, debit)
+        select ${accountRow.id}, ${PAYMENT_METHOD_ID.CREDIT_CARD}, 'Filler', 10000
+        from generate_series(1, ${count})`);
+      return { bankRow, accountRow };
+    }
+
+    const debit = (accountId: string) => ({
+      accountId,
+      type: 'debit',
+      thirdParty: 'One too many',
+      amount: 1,
+      paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+    });
+
+    it('refuses an operation past the quota, naming the kind', async () => {
+      const { memberId, mutate } = await seedSignedInMember(app);
+      const { accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations - 1);
+
+      expect((await mutate('post', '/operations', debit(accountRow.id))).status).toBe(200);
+      const refused = await mutate('post', '/operations', debit(accountRow.id));
+
+      expect(refused.status).toBe(422);
+      expect(refused.body).toMatchObject({
+        code: 'quota_exceeded',
+        params: { limit: MEMBER_QUOTAS.operations, kind: 'operations' },
+      });
+    });
+
+    it('counts the operations of a deleted bank, so deleting frees no room', async () => {
+      const { memberId, mutate } = await seedSignedInMember(app);
+      const { bankRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations);
+      await getDb(app).update(bank).set({ deleted: true }).where(eq(bank.id, bankRow.id));
+      const other = await insertAccount(getDb(app), (await insertBank(getDb(app), memberId)).id);
+
+      expect((await mutate('post', '/operations', debit(other.id))).status).toBe(422);
+    });
+
+    it('counts the mirror of a transfer too', async () => {
+      const { memberId, mutate } = await seedSignedInMember(app);
+      const { bankRow, accountRow } = await accountHolding(
+        memberId,
+        MEMBER_QUOTAS.operations - 1,
+      );
+      const target = await insertAccount(getDb(app), bankRow.id);
+
+      const res = await mutate('post', '/operations', {
+        ...debit(accountRow.id),
+        paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+        transferAccountId: target.id,
+      });
+
+      expect(res.status).toBe(422);
+    });
+
+    it('refuses an account opening balance past the quota', async () => {
+      const { memberId, mutate } = await seedSignedInMember(app);
+      const { bankRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations);
+
+      const res = await mutate('post', '/accounts', {
+        bankId: bankRow.id,
+        name: 'Opening',
+        currency: 'EUR',
+        initialBalance: 10,
+      });
+
+      expect(res.status).toBe(422);
+    });
+
+    it('refuses an import whose rows do not all fit, recording none', async () => {
+      const fixture = await seedSignedInMember(app);
+      const { accountRow } = await accountHolding(
+        fixture.memberId,
+        MEMBER_QUOTAS.operations - 2,
+      );
+      const { importId } = await startImport(fixture, accountRow.id, FILE);
+
+      const res = await confirmImport(fixture, importId);
+
+      expect(res.status).toBe(422);
+      const [{ held }] = await getDb(app)
+        .select({ held: count() })
+        .from(operation)
+        .where(eq(operation.accountId, accountRow.id));
+      expect(held).toBe(MEMBER_QUOTAS.operations - 2);
+    });
+
+    it('generates only the occurrences that fit, the rest once room is made', async () => {
+      const { memberId } = await seedSignedInMember(app);
+      const { accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations - 2);
+      const [row] = await getDb(app)
+        .insert(scheduler)
+        .values({
+          accountId: accountRow.id,
+          thirdParty: 'Rent',
+          debit: toMinorUnits(50),
+          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+          valueDate: '2026-01-01',
+          frequencyValue: 1,
+          frequencyUnit: 'day',
+        })
+        .returning();
+      const generation = app.get(SchedulerGenerationService);
+
+      expect(await generation.runForScheduler(row.id)).toBe(2);
+      expect(await generation.runForScheduler(row.id)).toBe(0);
+
+      await getDb(app)
+        .delete(operation)
+        .where(and(eq(operation.accountId, accountRow.id), eq(operation.thirdParty, 'Filler')));
+      expect(await generation.runForScheduler(row.id)).toBeGreaterThan(0);
+    });
   });
 
   it("doesn't count another member's rows", async () => {

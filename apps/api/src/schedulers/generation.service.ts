@@ -8,6 +8,8 @@ import type { Executor } from '../db/executor.js';
 import { account, bank, member, scheduler } from '../db/schema/index.js';
 import { metrics } from '../logging/metrics.js';
 import { TransferService } from '../operations/transfer.service.js';
+import type { MemberId } from '../security/ids.js';
+import { OwnershipService } from '../security/ownership.service.js';
 import { isFullyActive } from '../security/reachable.js';
 import {
   countDueOccurrences,
@@ -39,6 +41,7 @@ export class SchedulerGenerationService {
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase,
     private readonly transfers: TransferService,
+    private readonly ownership: OwnershipService,
   ) {}
 
   // One scheduler, in its own transaction — what a save's queued job runs
@@ -112,7 +115,17 @@ export class SchedulerGenerationService {
     }
     const { row, currency, memberId } = chain;
 
-    const dates = dueDates(row, chain.timeZone, new Date(), budget);
+    // Only what the member's quota still holds, a transfer counting its
+    // mirror too. The cursor stops at the last occurrence generated, so the
+    // rest follows once room is made.
+    const perOccurrence = row.transferAccountId !== null ? 2 : 1;
+    const room = await this.ownership.quotaRoomLocked(db, 'operations', memberId as MemberId);
+    const dates = dueDates(
+      row,
+      chain.timeZone,
+      new Date(),
+      Math.min(budget, Math.floor(room / perOccurrence)),
+    );
 
     await this.transfers.insertManyWithMirrors(
       db,

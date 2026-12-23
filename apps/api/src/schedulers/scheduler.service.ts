@@ -89,9 +89,10 @@ export class SchedulerService {
     );
 
     const created = await this.db.transaction(async (tx) => {
-      await requireFullyActiveLocked(tx, dto.accountId as AccountId);
-
+      // The member first, like every create (OwnershipService.lockMember).
       await this.ownership.requireBelowQuotaLocked(tx, 'schedulers', memberId);
+
+      await requireFullyActiveLocked(tx, dto.accountId as AccountId);
 
       const [created] = await tx
         .insert(scheduler)
