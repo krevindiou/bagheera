@@ -98,10 +98,12 @@ end
 return 1`;
 
 // An import discarded, evicted or expired stays gone. One still held is
-// registered as pending even if another upload had just pruned its id, and its
-// size stays counted for as long as it is held.
-// KEYS: file, meta, pending, holds. ARGV: hold seconds, hold end, import id,
-// hold entry.
+// registered as pending even if another upload had just pruned its id, and
+// counted in the budget again even if an upload had just taken it out: its
+// file can outlive its end there by a moment, and a statement held but not
+// counted would let Valkey fill up again.
+// KEYS: file, meta, pending, holds, hold bytes. ARGV: hold seconds, hold end,
+// import id, hold entry.
 const REFRESH_HOLD = `if redis.call('exists', KEYS[1], KEYS[2]) < 2 then
   return 0
 end
@@ -109,7 +111,8 @@ redis.call('expire', KEYS[1], ARGV[1])
 redis.call('expire', KEYS[2], ARGV[1])
 redis.call('zadd', KEYS[3], ARGV[2], ARGV[3])
 redis.call('expire', KEYS[3], ARGV[1])
-redis.call('zadd', KEYS[4], 'XX', ARGV[2], ARGV[4])
+redis.call('zadd', KEYS[4], ARGV[2], ARGV[4])
+redis.call('hset', KEYS[5], ARGV[4], redis.call('strlen', KEYS[1]))
 return 1`;
 
 function storeFull(): BusinessError {
@@ -163,10 +166,14 @@ export class ImportStore {
 
   async save(memberId: string, accountId: string, statement: OfxStatement): Promise<string> {
     const importId = randomUUID();
-    const now = Date.now();
     // Compressed before it is sealed: escaping the text as JSON can make it
     // several times its file's size, and what is sealed no longer compresses.
-    const packed = await deflate(JSON.stringify({ v: STATEMENT_VERSION, statement }));
+    const sealed = this.crypto.encryptBytes(
+      await deflate(JSON.stringify({ v: STATEMENT_VERSION, statement })),
+    );
+    // Read once sealed, so the hold's end in the budget is as close as can be
+    // to its file's expiry.
+    const now = Date.now();
     const kept = await this.client.eval(
       SAVE_HOLD,
       5,
@@ -175,7 +182,7 @@ export class ImportStore {
       this.pendingKey(memberId),
       HOLDS_KEY,
       HOLD_BYTES_KEY,
-      this.crypto.encryptBytes(packed),
+      sealed,
       JSON.stringify({ accountId }),
       IMPORT_HOLD_SECONDS,
       now,
@@ -217,11 +224,12 @@ export class ImportStore {
   async refresh(memberId: string, importId: string): Promise<void> {
     await this.client.eval(
       REFRESH_HOLD,
-      4,
+      5,
       this.fileKey(memberId, importId),
       this.metaKey(memberId, importId),
       this.pendingKey(memberId),
       HOLDS_KEY,
+      HOLD_BYTES_KEY,
       IMPORT_HOLD_SECONDS,
       Date.now() + IMPORT_HOLD_SECONDS * 1000,
       importId,

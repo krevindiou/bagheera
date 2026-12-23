@@ -639,6 +639,21 @@ describe('bank file import: upload, limits and release', () => {
       );
     });
 
+    it('counts a previewed statement again once an upload took it out of the budget', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      const { importId } = await startImport(fixture, accountId, FILE);
+      const entry = `${fixture.memberId}:${importId}`;
+      const sealed = (await valkey().get(`import:file:${fixture.memberId}:${importId}`)) ?? '';
+      await valkey().zrem(HOLDS, entry);
+      await valkey().hdel(HOLD_BYTES, entry);
+
+      await fixture.mutate('post', `/operations/import/${importId}/preview`, {});
+
+      expect(Number(await valkey().zscore(HOLDS, entry))).toBeGreaterThan(Date.now());
+      expect(Number(await valkey().hget(HOLD_BYTES, entry))).toBe(sealed.length);
+    });
+
     it('holds a statement in no more room than its file, however its text escapes', async () => {
       const fixture = await seedSignedInMember(app);
       const accountId = await createAccount(fixture);
