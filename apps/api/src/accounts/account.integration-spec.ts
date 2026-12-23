@@ -101,6 +101,34 @@ describe('accounts', () => {
     });
   });
 
+  describe('GET /accounts usage', () => {
+    it('counts the operations of the last 12 months up to today, not older or planned ones', async () => {
+      const { agent, mutate } = await seedSignedInMember(app);
+      const bankId = await createBank(mutate);
+      const busy = await createAccount(mutate, bankId, { name: 'Busy' });
+      await createAccount(mutate, bankId, { name: 'Idle' });
+      const operation = (valueDate: string) =>
+        mutate('post', '/operations', {
+          accountId: busy,
+          type: 'debit',
+          thirdParty: 'Shop',
+          amount: 1,
+          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+          valueDate,
+        });
+      const today = new Date().toISOString().slice(0, 10);
+      await operation(today);
+      await operation(today);
+      await operation('2020-01-01');
+      await operation('2999-01-01');
+
+      const res = await agent.get('/accounts').expect(200);
+      const body = res.body as { name: string; usage: number }[];
+      expect(body.find((a) => a.name === 'Busy')?.usage).toBe(2);
+      expect(body.find((a) => a.name === 'Idle')?.usage).toBe(0);
+    });
+  });
+
   describe('POST /accounts', () => {
     it('creates an account with no opening operation when initialBalance is omitted', async () => {
       const { mutate } = await seedSignedInMember(app);

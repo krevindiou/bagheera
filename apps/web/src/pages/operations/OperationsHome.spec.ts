@@ -11,13 +11,14 @@ import OperationsHome from './OperationsHome.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
 
-const account = (id: string, name: string, bankId = 'b1', closed = false) => ({
+const account = (id: string, name: string, bankId = 'b1', closed = false, usage = 0) => ({
   id,
   bankId,
   name,
   currency: 'EUR',
   closed,
   deleted: false,
+  usage,
 });
 
 async function land(accounts: ReturnType<typeof account>[] | 'error') {
@@ -71,14 +72,19 @@ describe('OperationsHome', () => {
     expect(router.currentRoute.value.params.accountId).toBe('a2');
   });
 
-  it('falls back to the first fully active account when the remembered one is closed', async () => {
+  it('falls back to the busiest fully active account when the remembered one is closed', async () => {
     localStorage.setItem('bagheera.lastAccountId', 'a3');
     const { router } = await land([
-      account('a3', 'Old one', 'b1', true),
-      account('a4', 'In a closed bank', 'b2'),
-      account('a2', 'Savings'),
-      account('a1', 'Checking'),
+      account('a3', 'Old one', 'b1', true, 99),
+      account('a4', 'In a closed bank', 'b2', false, 99),
+      account('a1', 'Checking', 'b1', false, 3),
+      account('a2', 'Savings', 'b1', false, 8),
     ]);
+    expect(router.currentRoute.value.params.accountId).toBe('a2');
+  });
+
+  it('opens the busiest account when none was looked at yet, the first one on a tie', async () => {
+    const { router } = await land([account('a1', 'Checking'), account('a2', 'Savings')]);
     expect(router.currentRoute.value.params.accountId).toBe('a1');
   });
 

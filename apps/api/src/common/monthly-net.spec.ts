@@ -1,6 +1,6 @@
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { MinorUnits } from './money.js';
-import { monthlyNetByAccount, toSynthesisChartRow } from './monthly-net.js';
+import { monthlyNetByAccount, toSynthesisChartRow, usageByAccount } from './monthly-net.js';
 import { vi } from 'vitest';
 
 describe('monthlyNetByAccount', () => {
@@ -53,5 +53,29 @@ describe('toSynthesisChartRow', () => {
       debit: 300,
       valueDate: '2025-02-01',
     });
+  });
+});
+
+describe('usageByAccount', () => {
+  const row = (accountId: string, month: string, count: number) => ({
+    accountId,
+    month,
+    net: 0 as MinorUnits,
+    count,
+  });
+
+  it('sums the last 12 calendar months, this one included, and drops older ones', () => {
+    const usage = usageByAccount(
+      [
+        row('a1', '2025-02-01', 100),
+        row('a1', '2025-03-01', 2),
+        row('a1', '2026-02-01', 3),
+        row('a2', '2026-01-01', 1),
+      ],
+      '2026-02-14',
+    );
+    expect(usage.get('a1')).toBe(5);
+    expect(usage.get('a2')).toBe(1);
+    expect(usage.has('a3')).toBe(false);
   });
 });

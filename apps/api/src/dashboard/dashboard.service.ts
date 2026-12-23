@@ -6,7 +6,13 @@ import { mapWithConcurrency } from '../common/map-with-concurrency.js';
 import { balancesByAccount } from '../common/balances.js';
 import { BusinessError } from '../common/filters/business-error.js';
 import { memberToday } from '../common/member-today.js';
-import { MonthlyNet, monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net.js';
+import {
+  firstOfMonthBefore,
+  MonthlyNet,
+  monthlyNetByAccount,
+  toSynthesisChartRow,
+  usageByAccount,
+} from '../common/monthly-net.js';
 import {
   computeSynthesisChart,
   latestValueDate,
@@ -44,10 +50,6 @@ export type DashboardResponse = DashboardResponseDto;
 // Sparkline tiles have no axis or labels, so a short window reads best.
 const SPARKLINE_MONTHS = 6;
 
-// Calendar months, this one included, whose operations rank the overview's
-// banks and accounts: the busiest come first, and a dormant one sinks.
-const USAGE_MONTHS = 12;
-
 // Homepage reports computed at once for one dashboard. Each runs several
 // queries, and the pool's few connections serve every member: without a cap
 // one member's dashboard queues everyone else's requests behind its own.
@@ -64,22 +66,12 @@ const EMPTY_SYNTHESIS_CHART: SynthesisChart = {
   series: [],
 };
 
-// 'YYYY-MM-01' of the month `months` before today's.
-function firstOfMonthBefore(today: string, months: number): string {
-  const [year, month] = today.split('-').map(Number);
-  return isoDate(new Date(Date.UTC(year, month - 1 - months, 1)));
-}
-
 // Busiest first, then by name.
 function byUsageThenName(
   a: { usage: number; name: string },
   b: { usage: number; name: string },
 ): number {
   return b.usage - a.usage || a.name.localeCompare(b.name);
-}
-
-function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -219,13 +211,7 @@ export class DashboardService {
     const synthesisChart = this.getSynthesisChart(accounts, monthly, range);
     const histories = this.accountHistories(accounts, monthly);
 
-    const usageFrom = firstOfMonthBefore(today, USAGE_MONTHS - 1);
-    const usage = new Map<string, number>();
-    for (const row of monthly) {
-      if (row.month >= usageFrom) {
-        usage.set(row.accountId, (usage.get(row.accountId) ?? 0) + row.count);
-      }
-    }
+    const usage = usageByAccount(monthly, today);
 
     const accountsOverview: AccountsOverviewBank[] = banks
       .filter((b) => !b.closed)

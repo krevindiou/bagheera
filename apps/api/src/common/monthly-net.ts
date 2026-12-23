@@ -63,3 +63,25 @@ export function toSynthesisChartRow(
         valueDate: monthly.month,
       };
 }
+
+// Calendar months, this one included, whose operations rank accounts by use:
+// the busiest come first, and a dormant one sinks.
+const USAGE_MONTHS = 12;
+
+// 'YYYY-MM-01' of the month `months` before today's.
+export function firstOfMonthBefore(today: string, months: number): string {
+  const [year, month] = today.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 - months, 1)).toISOString().slice(0, 10);
+}
+
+/** Operations each account has had over the last USAGE_MONTHS months; none is absent. */
+export function usageByAccount(monthly: MonthlyNet[], today: string): Map<string, number> {
+  const from = firstOfMonthBefore(today, USAGE_MONTHS - 1);
+  const usage = new Map<string, number>();
+  for (const row of monthly) {
+    if (row.month >= from) {
+      usage.set(row.accountId, (usage.get(row.accountId) ?? 0) + row.count);
+    }
+  }
+  return usage;
+}

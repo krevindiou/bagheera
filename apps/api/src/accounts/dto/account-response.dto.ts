@@ -16,10 +16,12 @@ export class AccountDto {
   updatedAt!: Date;
 }
 
-// Balances are attached to the list response only, in minor units.
+// Balances (in minor units) and usage are attached to the list response only.
 export class AccountWithBalanceDto extends AccountDto {
   balance!: number;
   reconciledBalance!: number;
+  /** Operations over the last 12 months, up to today: how busy the account is. */
+  usage!: number;
 }
 
 export class AccountSavedResponseDto {
