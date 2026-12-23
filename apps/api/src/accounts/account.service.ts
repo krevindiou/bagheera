@@ -105,6 +105,7 @@ export class AccountService {
         .returning();
 
       if (minorUnits !== 0) {
+        await this.ownership.requireBelowQuotaLocked(tx, 'operations', memberId);
         await tx.insert(operation).values({
           accountId: created.id,
           paymentMethodId: OPENING_BALANCE_PAYMENT_METHOD_ID,

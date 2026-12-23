@@ -39,6 +39,13 @@ export class OperationService {
     const transferAccountId = transferAccountIdFor(dto.paymentMethodId, dto.transferAccountId);
 
     return this.db.transaction(async (tx) => {
+      // A transfer adds its mirror too.
+      await this.ownership.requireBelowQuotaLocked(
+        tx,
+        'operations',
+        memberId,
+        transferAccountId ? 2 : 1,
+      );
       await requireFullyActiveLocked(tx, dto.accountId as AccountId);
 
       const created = await this.transfers.insertWithMirror(

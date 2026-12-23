@@ -12,14 +12,17 @@ export const MEMBER_QUOTAS = {
   accounts: 200,
   schedulers: 200,
   reports: 100,
+  // Counted in deleted banks and accounts too: their rows are kept, so
+  // deleting must not free room for more.
+  operations: 200_000,
 } as const;
 
 export type QuotaKind = keyof typeof MEMBER_QUOTAS;
 
-/** Refuses a create that would take the member past their quota of `kind`. */
-export function requireBelowQuota(kind: QuotaKind, held: number): void {
+/** Refuses a create of `adding` that would take the member past their quota of `kind`. */
+export function requireBelowQuota(kind: QuotaKind, held: number, adding = 1): void {
   const limit = MEMBER_QUOTAS[kind];
-  if (held >= limit) {
+  if (held + adding > limit) {
     throw new BusinessError(
       HttpStatus.UNPROCESSABLE_ENTITY,
       'quota_exceeded',

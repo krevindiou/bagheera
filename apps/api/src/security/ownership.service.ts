@@ -12,7 +12,7 @@ import { DRIZZLE } from '../db/db.constants.js';
 import type { Executor } from '../db/executor.js';
 import { account, bank, member, operation, report, scheduler } from '../db/schema/index.js';
 import { AccountId, BankId, MemberId, OperationId, ReportId, SchedulerId } from './ids.js';
-import { QuotaKind, requireBelowQuota } from './member-quotas.js';
+import { MEMBER_QUOTAS, QuotaKind, requireBelowQuota } from './member-quotas.js';
 import { isFullyActive, reachableAccountsOf } from './reachable.js';
 
 async function total(query: PromiseLike<{ total: number }[]>): Promise<number> {
@@ -92,12 +92,24 @@ export class OwnershipService {
         return total(
           db.select({ total: count() }).from(report).where(eq(report.memberId, memberId)),
         );
+      case 'operations':
+        // Deleted banks and accounts included, unlike the kinds above.
+        return total(
+          db
+            .select({ total: count() })
+            .from(operation)
+            .innerJoin(account, eq(operation.accountId, account.id))
+            .innerJoin(bank, eq(account.bankId, bank.id))
+            .where(eq(bank.memberId, memberId)),
+        );
     }
   }
 
   // Locks the member row inside `tx` first, so concurrent creates of any
-  // kind queue up behind it and can't both pass the count.
-  async requireBelowQuotaLocked(tx: Executor, kind: QuotaKind, memberId: MemberId): Promise<void> {
+  // kind queue up behind it and can't both pass the count. Take it before
+  // any account or bank lock, as every create does, so two of them never
+  // wait on each other.
+  private async lockMember(tx: Executor, memberId: MemberId): Promise<void> {
     const [memberRow] = await tx
       .select({ id: member.id })
       .from(member)
@@ -107,8 +119,23 @@ export class OwnershipService {
     if (!memberRow) {
       throw new UnauthorizedException();
     }
+  }
 
-    requireBelowQuota(kind, await this.countOwned(kind, memberId, tx));
+  async requireBelowQuotaLocked(
+    tx: Executor,
+    kind: QuotaKind,
+    memberId: MemberId,
+    adding = 1,
+  ): Promise<void> {
+    await this.lockMember(tx, memberId);
+    requireBelowQuota(kind, await this.countOwned(kind, memberId, tx), adding);
+  }
+
+  // How many more of `kind` the member may add, with the member row locked as
+  // above: for a create that adds what fits rather than failing.
+  async quotaRoomLocked(tx: Executor, kind: QuotaKind, memberId: MemberId): Promise<number> {
+    await this.lockMember(tx, memberId);
+    return Math.max(0, MEMBER_QUOTAS[kind] - (await this.countOwned(kind, memberId, tx)));
   }
 
   // Closed banks included.
