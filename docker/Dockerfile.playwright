@@ -26,6 +26,9 @@ WORKDIR /app
 # Deps baked in from here; e2e source itself comes in via bind mount (see
 # docker/compose.yml) so edits don't need a rebuild. node_modules paths are
 # covered by named volumes there so the bind mount doesn't shadow them.
+# One store for root (this install) and ubuntu (the container's own install,
+# docker/compose.yml): pnpm refuses node_modules linked from another store.
+ENV pnpm_config_store_dir=/pnpm-store
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages ./packages
@@ -34,7 +37,7 @@ RUN pnpm install --frozen-lockfile --filter web...
 # Non-root, or test-results/ and playwright-report/ come out root-owned on
 # the host. "ubuntu" (uid 1000, like the other images' "node"), not
 # "pwuser" (1001): bind mounts match numeric uids.
-RUN chown -R ubuntu:ubuntu /app
+RUN chown -R ubuntu:ubuntu /app /pnpm-store
 USER ubuntu
 
 # Pre-warms pnpm in ubuntu's own corepack cache (the install ran as root).
