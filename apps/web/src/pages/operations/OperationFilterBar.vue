@@ -209,7 +209,9 @@ function removeChip(key: ChipKey) {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.filter-fields > .form-select {
+/* :deep: CategorySelect renders two roots (field and list), so its field
+   never carries this component's scope attribute. */
+.filter-fields > :deep(.form-select) {
   width: auto;
   min-width: 0;
   max-width: 220px;
@@ -271,7 +273,7 @@ function removeChip(key: ChipKey) {
   .filter-text {
     flex-basis: 100%;
   }
-  .filter-fields > .form-select,
+  .filter-fields > :deep(.form-select),
   .more-filters {
     flex: 1 1 calc(50% - var(--space-2));
     max-width: none;
