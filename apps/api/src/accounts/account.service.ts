@@ -4,7 +4,8 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { balancesByAccount, ZERO_BALANCE } from '../common/balances.js';
 import { BusinessError } from '../common/filters/business-error.js';
 import { MinorUnits, toMinorUnits } from '../common/money.js';
-import { monthlyNetByAccount, toSynthesisChartRow } from '../common/monthly-net.js';
+import { memberToday } from '../common/member-today.js';
+import { monthlyNetByAccount, toSynthesisChartRow, usageByAccount } from '../common/monthly-net.js';
 import {
   computeSynthesisChart,
   latestValueDate,
@@ -46,16 +47,21 @@ export class AccountService {
     const accounts = rows.map((r) => r.account);
 
     // One bulk aggregate for the whole list rather than N `balance()` calls.
-    const balances = await balancesByAccount(
-      this.db,
-      accounts.map((a) => a.id),
-    );
+    const ids = accounts.map((a) => a.id);
+    const today = await memberToday(this.db, memberId);
+    const [balances, monthly] = await Promise.all([
+      balancesByAccount(this.db, ids),
+      // Counts up to today: operations entered ahead of time are plans, not use.
+      monthlyNetByAccount(this.db, ids, today),
+    ]);
+    const usage = usageByAccount(monthly, today);
     return accounts.map((a) => {
       const entry = balances.get(a.id) ?? ZERO_BALANCE;
       return {
         ...a,
         balance: entry.balance,
         reconciledBalance: entry.reconciledBalance,
+        usage: usage.get(a.id) ?? 0,
       };
     });
   }

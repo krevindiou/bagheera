@@ -6,7 +6,7 @@ import { useLastAccount } from '../../composables/useLastAccount';
 import ListState from '../../components/ListState.vue';
 import { fullyActiveAccounts } from '../../domain/accounts';
 
-// "Operations" in the bar: the account last looked at, else the first one
+// "Operations" in the bar: the account last looked at, else the busiest one
 // an operation can be recorded on, else Accounts to open one.
 const router = useRouter();
 const { accounts, accountsQuery } = useAccountsQuery();
@@ -21,7 +21,11 @@ watch(
   (ready) => {
     if (!ready) return;
     const active = fullyActiveAccounts(accounts.value, banks.value);
-    const target = active.find((a) => a.id === lastAccountId.value) ?? active[0];
+    const busiest = active.reduce<(typeof active)[number] | undefined>(
+      (best, a) => (best && best.usage >= a.usage ? best : a),
+      undefined,
+    );
+    const target = active.find((a) => a.id === lastAccountId.value) ?? busiest;
     void router.replace(
       target ? { name: 'operations', params: { accountId: target.id } } : { name: 'accounts' },
     );
