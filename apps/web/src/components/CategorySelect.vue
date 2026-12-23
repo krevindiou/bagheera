@@ -236,9 +236,9 @@ watch([active, flat], async () => {
       @blur="close"
     />
     <ul
-      :hidden="!open"
       :id="`${uid}-listbox`"
       ref="listbox"
+      :hidden="!open"
       class="category-listbox"
       role="listbox"
       :style="listboxStyle"
