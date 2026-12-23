@@ -850,7 +850,9 @@ textarea.form-control-sm {
 .form-select:disabled {
   background-color: var(--ui-secondary-bg);
 }
-.form-select:-moz-focusring {
+/* A <select> only: Firefox would hide the text and caret of a text field
+   styled as one (CategorySelect). */
+select.form-select:-moz-focusring {
   color: transparent;
   text-shadow: 0 0 0 var(--ui-body-color);
 }

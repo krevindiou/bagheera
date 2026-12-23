@@ -306,6 +306,26 @@ describe('CategorySelect (single)', () => {
     expect(field(wrapper).attributes('aria-expanded')).toBe('true');
   });
 
+  it('keeps Escape from a dialog around it while the list is open', async () => {
+    const onWindowKeydown = vi.fn();
+    window.addEventListener('keydown', onWindowKeydown);
+    try {
+      const wrapper = mountSelect({ props: { modelValue: 'c3' } });
+      await field(wrapper).trigger('focus');
+      const escape = () =>
+        field(wrapper).element.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+
+      escape();
+      expect(onWindowKeydown).not.toHaveBeenCalled();
+      escape();
+      expect(onWindowKeydown).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('keydown', onWindowKeydown);
+    }
+  });
+
   it('leaves Enter to the form while the list is closed', async () => {
     const wrapper = mountSelect({ props: { modelValue: 'c3' } });
     const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
