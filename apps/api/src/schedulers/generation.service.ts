@@ -49,7 +49,7 @@ export class SchedulerGenerationService {
   // (see GenerationQueueService). Resolves to how many occurrences it
   // generated.
   async runForScheduler(schedulerId: string, budget = MAX_OCCURRENCES_PER_RUN): Promise<number> {
-    const generated = await this.db.transaction((tx) =>
+    const { generated } = await this.db.transaction((tx) =>
       this.generateForScheduler(tx, schedulerId, budget),
     );
     metrics.operationsGenerated(generated);
@@ -99,12 +99,12 @@ export class SchedulerGenerationService {
   // Generates up to `budget` due occurrences. Idempotent: progress is the
   // `lastGeneratedDate` cursor, not the (editable, deletable) operation
   // rows, so a re-run resumes where the last one stopped. Resolves to how
-  // many it generated.
+  // many it generated, and whether the member's quota cut it short.
   private async generateForScheduler(
     db: Executor,
     schedulerId: string,
     budget: number,
-  ): Promise<number> {
+  ): Promise<{ generated: number; quotaReached: boolean }> {
     // Two runs at once for the same scheduler (a sign-in's catch-up and a
     // queued job, say) would both resume after the same latest occurrence
     // and insert it twice: this waits for the other to commit first. Taken
@@ -112,13 +112,13 @@ export class SchedulerGenerationService {
     await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${schedulerId}, 0))`);
     const chain = await this.loadGeneratable(db, schedulerId);
     if (!chain) {
-      return 0;
+      return { generated: 0, quotaReached: false };
     }
     const { row, currency, memberId } = chain;
 
     const due = dueDates(row, chain.timeZone, new Date(), budget);
     if (due.length === 0) {
-      return 0;
+      return { generated: 0, quotaReached: false };
     }
     // Only what the member's quota still holds, a transfer counting its
     // mirror too. The cursor stops at the last occurrence generated, so the
@@ -153,7 +153,7 @@ export class SchedulerGenerationService {
         .set({ lastGeneratedDate: dates[dates.length - 1] })
         .where(eq(scheduler.id, row.id));
     }
-    return dates.length;
+    return { generated: dates.length, quotaReached: dates.length < due.length };
   }
 
   // Members with an occurrence due now on an active scheduler of a fully
@@ -207,11 +207,15 @@ export class SchedulerGenerationService {
       if (remaining <= 0) {
         break;
       }
-      const generated = await this.db.transaction((tx) =>
+      const { generated, quotaReached } = await this.db.transaction((tx) =>
         this.generateForScheduler(tx, id, remaining),
       );
       metrics.operationsGenerated(generated);
       remaining -= generated;
+      // The schedulers left would each lock and count to generate nothing.
+      if (quotaReached) {
+        return false;
+      }
     }
     return remaining <= 0;
   }

@@ -11,6 +11,7 @@ import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
 import { FILE, type Preview, confirmImport, startImport } from '../test-support/import-fixtures.js';
+import type { MemberId } from './ids.js';
 import { MEMBER_QUOTAS } from './member-quotas.js';
 import { OwnershipService } from './ownership.service.js';
 
@@ -260,6 +261,54 @@ describe('member quotas', () => {
 
       expect(await generation.catchUpMember(memberId)).toBe(false);
       expect(room).not.toHaveBeenCalled();
+      room.mockRestore();
+    });
+
+    // A daily transfer scheduler from `accountRow` to another account of the bank.
+    async function transferScheduler(bankId: string, accountId: string) {
+      const target = await insertAccount(getDb(app), bankId);
+      const [row] = await getDb(app)
+        .insert(scheduler)
+        .values({
+          accountId,
+          thirdParty: 'Savings',
+          debit: toMinorUnits(50),
+          paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+          transferAccountId: target.id,
+          valueDate: '2026-01-01',
+          frequencyValue: 1,
+          frequencyUnit: 'day',
+        })
+        .returning();
+      return row;
+    }
+
+    it('counts the mirror of a generated transfer too', async () => {
+      const { memberId } = await seedSignedInMember(app);
+      const { bankRow, accountRow } = await accountHolding(
+        memberId,
+        MEMBER_QUOTAS.operations - 3,
+      );
+      const row = await transferScheduler(bankRow.id, accountRow.id);
+
+      expect(await app.get(SchedulerGenerationService).runForScheduler(row.id)).toBe(1);
+      expect(await app.get(OwnershipService).countOwned('operations', memberId as MemberId)).toBe(
+        MEMBER_QUOTAS.operations - 1,
+      );
+    });
+
+    it('stops catching a member up at the first scheduler the quota cuts short', async () => {
+      const { memberId } = await seedSignedInMember(app);
+      const { bankRow, accountRow } = await accountHolding(
+        memberId,
+        MEMBER_QUOTAS.operations - 1,
+      );
+      await transferScheduler(bankRow.id, accountRow.id);
+      await transferScheduler(bankRow.id, accountRow.id);
+      const room = vi.spyOn(app.get(OwnershipService), 'quotaRoomLocked');
+
+      expect(await app.get(SchedulerGenerationService).catchUpMember(memberId)).toBe(false);
+      expect(room).toHaveBeenCalledTimes(1);
       room.mockRestore();
     });
 
