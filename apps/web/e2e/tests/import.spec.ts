@@ -182,7 +182,10 @@ test('suggest the category given to an earlier operation of the same third party
   await expect(page.getByTestId('import-category-suggested')).toBeVisible();
 
   await category.click();
-  await page.getByRole('listbox').getByRole('option', { name: en.operations.noCategory, exact: true }).click();
+  await page
+    .getByRole('listbox')
+    .getByRole('option', { name: en.operations.noCategory, exact: true })
+    .click();
   await expect(page.getByTestId('import-category-suggested')).toHaveCount(0);
   await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();

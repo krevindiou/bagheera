@@ -4,7 +4,11 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { queuedToastText } from '../../test-support/queuedToastText';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
-import { categoryOptionTexts, chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
+import {
+  categoryOptionTexts,
+  chosenCategory,
+  pickCategory,
+} from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -996,33 +1000,43 @@ describe('ImportPage', () => {
       const field = '[data-testid="import-row-import"] [data-testid="import-row-category"]';
 
       expect(chosenCategory(wrapper, field)).toBe('cat-food');
-      expect(categoryOptionTexts(wrapper, field)).toEqual([
-        'No category',
-        'Food',
-        'Gifts',
-      ]);
+      expect(categoryOptionTexts(wrapper, field)).toEqual(['No category', 'Food', 'Gifts']);
       expect(
         wrapper
           .find('[data-testid="import-row-import"] [data-testid="import-category-suggested"]')
           .exists(),
       ).toBe(true);
-      expect(categoryOptionTexts(wrapper, '[data-testid="import-row-skipped"] [data-testid="import-row-category"]')).toEqual([
-        'No category',
-        'Salary',
-      ]);
+      expect(
+        categoryOptionTexts(
+          wrapper,
+          '[data-testid="import-row-skipped"] [data-testid="import-row-category"]',
+        ),
+      ).toEqual(['No category', 'Salary']);
     });
 
     it('sends the picked and the removed categories with the confirmation', async () => {
       previewAnswers(preview);
       const wrapper = await startPreview();
-      await pickCategory(wrapper, '[data-testid="import-row-import"] [data-testid="import-row-category"]', 'cat-gift');
+      await pickCategory(
+        wrapper,
+        '[data-testid="import-row-import"] [data-testid="import-row-category"]',
+        'cat-gift',
+      );
       expect(
         wrapper
           .find('[data-testid="import-row-import"] [data-testid="import-category-suggested"]')
           .exists(),
       ).toBe(false);
-      await pickCategory(wrapper, '[data-testid="import-row-skipped"] [data-testid="import-row-category"]', 'cat-salary');
-      await pickCategory(wrapper, '[data-testid="import-row-skipped"] [data-testid="import-row-category"]', '');
+      await pickCategory(
+        wrapper,
+        '[data-testid="import-row-skipped"] [data-testid="import-row-category"]',
+        'cat-salary',
+      );
+      await pickCategory(
+        wrapper,
+        '[data-testid="import-row-skipped"] [data-testid="import-row-category"]',
+        '',
+      );
 
       await confirmImport(wrapper);
       await flushPromises();
@@ -1038,7 +1052,11 @@ describe('ImportPage', () => {
     it('keeps the picked categories when changed labels are applied', async () => {
       previewAnswers(preview);
       const wrapper = await startPreview();
-      await pickCategory(wrapper, '[data-testid="import-row-import"] [data-testid="import-row-category"]', '');
+      await pickCategory(
+        wrapper,
+        '[data-testid="import-row-import"] [data-testid="import-row-category"]',
+        '',
+      );
       await editFirstRow(wrapper, 'Bakery');
 
       expect(lastBody('/preview')).toMatchObject({
@@ -2063,7 +2081,11 @@ describe('ImportPage', () => {
         );
         expect(select(wrapper, 'import-row-category').attributes('title')).toBe('Food');
 
-        await pickCategory(wrapper, '[data-testid="import-row-import"] [data-testid="import-row-category"]', '');
+        await pickCategory(
+          wrapper,
+          '[data-testid="import-row-import"] [data-testid="import-row-category"]',
+          '',
+        );
         expect(select(wrapper, 'import-row-category').attributes('title')).toBe('No category');
       });
 

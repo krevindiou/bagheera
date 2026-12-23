@@ -6,7 +6,11 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
-import { categoryOptionTexts, chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
+import {
+  categoryOptionTexts,
+  chosenCategory,
+  pickCategory,
+} from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
