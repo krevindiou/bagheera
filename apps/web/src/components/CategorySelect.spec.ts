@@ -451,12 +451,13 @@ describe('CategorySelect (multiple)', () => {
 
     await filter.setValue('GROC');
     expect(values(wrapper)).toEqual(['c2']);
+    expect(wrapper.get('[role="status"]').text()).toBe('');
     await wrapper.find<HTMLInputElement>('input[value="c2"]').setValue(true);
     expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([['c3', 'c2']]);
 
     await filter.setValue('zzz');
     expect(values(wrapper)).toEqual([]);
-    expect(wrapper.text()).toContain('No matching category');
+    expect(wrapper.get('[role="status"]').text()).toBe('No matching category');
 
     await filter.setValue('');
     expect(wrapper.find<HTMLInputElement>('input[value="c3"]').element.checked).toBe(true);

@@ -159,7 +159,8 @@ function place() {
   const rect = field.value!.getBoundingClientRect();
   const list = listbox.value!;
   const below = rect.bottom + 2;
-  // Its full height up to the CSS cap: scrollHeight ignores an earlier cut.
+  // Its full height, up to 18rem: scrollHeight ignores an earlier cut. The
+  // cap lives here only, place() always setting the list's max-height.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const height = Math.min(list.scrollHeight + list.offsetHeight - list.clientHeight, 18 * rem);
   const visibleTop = window.visualViewport?.offsetTop ?? 0;
@@ -336,9 +337,10 @@ watch([active, flat], async () => {
           </label>
         </div>
       </template>
-      <p v-if="shownGroups.length === 0" class="text-muted small m-0">
-        {{ $t('operations.noMatchingCategory') }}
-      </p>
+      <!-- Always there, so a screen reader says it once the list empties. -->
+      <div role="status" class="text-muted small">
+        {{ shownGroups.length === 0 ? $t('operations.noMatchingCategory') : '' }}
+      </div>
     </div>
   </template>
 </template>
@@ -350,7 +352,6 @@ watch([active, flat], async () => {
   /* Its own width wherever it sits, so place() can shift it off the edge. */
   width: max-content;
   max-width: min(20rem, calc(100vw - 1rem));
-  max-height: 18rem;
   margin: 0;
   padding: 4px;
   overflow-y: auto;
