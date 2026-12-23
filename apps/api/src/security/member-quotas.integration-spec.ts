@@ -285,10 +285,7 @@ describe('member quotas', () => {
 
     it('counts the mirror of a generated transfer too', async () => {
       const { memberId } = await seedSignedInMember(app);
-      const { bankRow, accountRow } = await accountHolding(
-        memberId,
-        MEMBER_QUOTAS.operations - 3,
-      );
+      const { bankRow, accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations - 3);
       const row = await transferScheduler(bankRow.id, accountRow.id);
 
       expect(await app.get(SchedulerGenerationService).runForScheduler(row.id)).toBe(1);
@@ -299,10 +296,7 @@ describe('member quotas', () => {
 
     it('stops catching a member up at the first scheduler the quota cuts short', async () => {
       const { memberId } = await seedSignedInMember(app);
-      const { bankRow, accountRow } = await accountHolding(
-        memberId,
-        MEMBER_QUOTAS.operations - 1,
-      );
+      const { bankRow, accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations - 1);
       await transferScheduler(bankRow.id, accountRow.id);
       await transferScheduler(bankRow.id, accountRow.id);
       const room = vi.spyOn(app.get(OwnershipService), 'quotaRoomLocked');
