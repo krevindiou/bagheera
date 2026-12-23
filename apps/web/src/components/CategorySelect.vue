@@ -144,15 +144,16 @@ function onKeydown(event: KeyboardEvent) {
 // below the field, or above it when it wouldn't fit. Follows the field on
 // scroll and resize (a phone's keyboard resizes the viewport).
 function place() {
-  const rect = field.value?.getBoundingClientRect();
-  if (!rect || !listbox.value) return;
+  // Only called while the list is open, so both elements are on the page.
+  const rect = field.value!.getBoundingClientRect();
+  const list = listbox.value!;
   const below = rect.bottom + 2;
-  const height = listbox.value.offsetHeight;
+  const height = list.offsetHeight;
   const fits = below + height <= window.innerHeight || rect.top - 2 - height < 0;
   // Wider than a field near the right edge: aligned on the field's right
   // edge instead, which is on screen, unlike the viewport's (a scroll
   // container's scrollbar can cover it).
-  const width = Math.max(rect.width, listbox.value.offsetWidth);
+  const width = Math.max(rect.width, list.offsetWidth);
   const overflows = rect.left + width > document.documentElement.clientWidth;
   const left = Math.max(0, overflows ? rect.right - width : rect.left);
   listboxStyle.value = {
