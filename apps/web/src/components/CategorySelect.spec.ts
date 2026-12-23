@@ -174,7 +174,10 @@ describe('CategorySelect (single)', () => {
       } as DOMRect);
       const listbox = wrapper.find('[role="listbox"]').element as HTMLElement;
       vi.spyOn(listbox, 'offsetWidth', 'get').mockReturnValue(list.width);
-      vi.spyOn(listbox, 'offsetHeight', 'get').mockReturnValue(list.height);
+      // No border: offset, client and scroll heights are all its height.
+      for (const size of ['offsetHeight', 'clientHeight', 'scrollHeight'] as const) {
+        vi.spyOn(listbox, size, 'get').mockReturnValue(list.height);
+      }
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
       vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(700);
       return listbox;
@@ -233,6 +236,22 @@ describe('CategorySelect (single)', () => {
       } finally {
         Reflect.deleteProperty(window, 'visualViewport');
       }
+    });
+
+    it('fitting on neither side, opens on the roomier one, cut to its room', async () => {
+      const wrapper = mountSelect();
+      // 168px below the field and 98px above it, for a list 18rem (288px) tall at most.
+      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 400 });
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(300);
+      await field(wrapper).trigger('focus');
+      expect([listbox.style.top, listbox.style.maxHeight]).toEqual(['132px', '168px']);
+
+      // Now 68px below and 198px above.
+      place(wrapper, { top: 200, left: 50, width: 200 }, { width: 150, height: 400 });
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(300);
+      window.dispatchEvent(new Event('resize'));
+      await nextTick();
+      expect([listbox.style.top, listbox.style.maxHeight]).toEqual(['0px', '198px']);
     });
 
     it('follows the field on scroll, but not on scrolling the list itself', async () => {
