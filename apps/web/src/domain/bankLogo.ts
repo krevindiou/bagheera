@@ -35,7 +35,7 @@ const toDataUri = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
+    reader.onerror = () => reject(new BankLogoError('unreadable'));
     reader.readAsDataURL(blob);
   });
 

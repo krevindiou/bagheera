@@ -156,7 +156,7 @@ export default {
     bankNameLabel: 'Bank name',
     bankLogoLabel: 'Logo',
     bankLogoRemove: 'Remove the logo',
-    bankLogoUnreadable: "This file is not an image this browser can read.",
+    bankLogoUnreadable: 'This file is not an image this browser can read.',
     bankLogoTooLarge: 'This image stays too heavy once resized. Try a simpler one.',
     noAccountsForBank: 'No account',
     bank: 'Bank',

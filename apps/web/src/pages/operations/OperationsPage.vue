@@ -224,7 +224,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       <div>
         <h1 class="mb-0" style="font-size: 24px">{{ $t('operations.title') }}</h1>
         <p v-if="account" class="text-muted mb-0" data-testid="account-subtitle">
-          {{ account.name }}<template v-if="bank">
+          {{ account.name
+          }}<template v-if="bank">
             · <BankLogo :bank="bank" :size="18" class="subtitle-logo" />{{ bank.name }}</template
           ><template v-if="balance !== null">
             ·

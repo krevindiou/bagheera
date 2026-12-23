@@ -9,7 +9,11 @@ import type { OverviewAccount } from './dashboard.types';
 // bank, name, balance, then on one line their change (first to last, with a
 // green ▲ or a red ▼; left out with fewer than two months) and the sparkline
 // of its recent month-end balances.
-const props = defineProps<{ bank: { name: string; logo: string | null }; account: OverviewAccount; color: string }>();
+const props = defineProps<{
+  bank: { name: string; logo: string | null };
+  account: OverviewAccount;
+  color: string;
+}>();
 
 const change = computed(() => {
   const { history } = props.account;
@@ -24,7 +28,9 @@ const change = computed(() => {
     data-testid="overview-account"
   >
     <span class="account-bank" :title="bank.name"
-      ><BankLogo :bank="bank" :size="20" /><span class="account-bank-name">{{ bank.name }}</span></span
+      ><BankLogo :bank="bank" :size="20" /><span class="account-bank-name">{{
+        bank.name
+      }}</span></span
     >
     <span class="account-name" :title="account.name">{{ account.name }}</span>
     <span class="account-balance" :class="{ 'text-danger': account.balance < 0 }">{{
