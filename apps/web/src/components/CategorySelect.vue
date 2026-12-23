@@ -317,6 +317,12 @@ watch([active, flat], async () => {
       role="group"
       :aria-labelledby="attrs.id ? `${attrs.id}-label` : undefined"
     >
+      <!-- Always there, so a screen reader says it once the list empties;
+           first, so the last checkbox stays the :last-child theme.css
+           takes the bottom margin off. -->
+      <div role="status" class="text-muted small">
+        {{ shownGroups.length === 0 ? $t('operations.noMatchingCategory') : '' }}
+      </div>
       <template v-for="group in shownGroups" :key="group.label ?? '_'">
         <div v-if="group.label !== null" class="checkbox-list-group-label">{{ group.label }}</div>
         <div
@@ -337,10 +343,6 @@ watch([active, flat], async () => {
           </label>
         </div>
       </template>
-      <!-- Always there, so a screen reader says it once the list empties. -->
-      <div role="status" class="text-muted small">
-        {{ shownGroups.length === 0 ? $t('operations.noMatchingCategory') : '' }}
-      </div>
     </div>
   </template>
 </template>
