@@ -64,7 +64,16 @@ interface FakeClient {
   eval: Mock;
 }
 
-const CHAIN_STEPS = ['set', 'del', 'zadd', 'zrem', 'hdel', 'zremrangebyscore', 'expire', 'eval'] as const;
+const CHAIN_STEPS = [
+  'set',
+  'del',
+  'zadd',
+  'zrem',
+  'hdel',
+  'zremrangebyscore',
+  'expire',
+  'eval',
+] as const;
 type Chain = Record<(typeof CHAIN_STEPS)[number] | 'exec', Mock>;
 
 function fakeClient(): { client: FakeClient; chain: Chain } {

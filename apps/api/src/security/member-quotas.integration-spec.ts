@@ -163,10 +163,7 @@ describe('member quotas', () => {
 
     it('counts the mirror of a transfer too', async () => {
       const { memberId, mutate } = await seedSignedInMember(app);
-      const { bankRow, accountRow } = await accountHolding(
-        memberId,
-        MEMBER_QUOTAS.operations - 1,
-      );
+      const { bankRow, accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations - 1);
       const target = await insertAccount(getDb(app), bankRow.id);
 
       const res = await mutate('post', '/operations', {
@@ -194,10 +191,7 @@ describe('member quotas', () => {
 
     it('refuses an import whose rows do not all fit, recording none', async () => {
       const fixture = await seedSignedInMember(app);
-      const { accountRow } = await accountHolding(
-        fixture.memberId,
-        MEMBER_QUOTAS.operations - 2,
-      );
+      const { accountRow } = await accountHolding(fixture.memberId, MEMBER_QUOTAS.operations - 2);
       const { importId } = await startImport(fixture, accountRow.id, FILE);
 
       const res = await confirmImport(fixture, importId);
