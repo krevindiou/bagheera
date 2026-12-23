@@ -133,7 +133,7 @@ const chartSeries = computed<SynthesisChartSeries[]>(() => {
 // Every active account, in the API's order (busiest bank first).
 const accountCards = computed(() =>
   dashboard.value!.accountsOverview.flatMap((bank) =>
-    bank.accounts.map((account) => ({ bankName: bank.name, account })),
+    bank.accounts.map((account) => ({ bank, account })),
   ),
 );
 </script>
@@ -214,7 +214,7 @@ const accountCards = computed(() =>
             <AccountCard
               v-for="card in accountCards"
               :key="card.account.id"
-              :bank-name="card.bankName"
+              :bank="card.bank"
               :account="card.account"
               :color="colorFor(card.account.currency)"
             />

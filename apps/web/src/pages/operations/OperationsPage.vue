@@ -40,6 +40,7 @@ import OperationForm from './OperationForm.vue';
 import BatchActions from './batch.vue';
 import SearchPanel from './search.vue';
 import OperationFilterBar from './OperationFilterBar.vue';
+import BankLogo from '../../components/BankLogo.vue';
 import PagerNav from '../../components/PagerNav.vue';
 import ListState from '../../components/ListState.vue';
 import { newOperationOpen } from '../../layouts/useNewOperation';
@@ -223,7 +224,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       <div>
         <h1 class="mb-0" style="font-size: 24px">{{ $t('operations.title') }}</h1>
         <p v-if="account" class="text-muted mb-0" data-testid="account-subtitle">
-          {{ account.name }}<template v-if="bank"> · {{ bank.name }}</template
+          {{ account.name }}<template v-if="bank">
+            · <BankLogo :bank="bank" :size="18" class="subtitle-logo" />{{ bank.name }}</template
           ><template v-if="balance !== null">
             ·
             <span :class="{ 'text-danger': balance < 0 }" data-testid="account-balance">{{
@@ -397,6 +399,9 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
 </template>
 
 <style scoped>
+.subtitle-logo {
+  margin-right: var(--space-1);
+}
 .select-all {
   display: inline-flex;
   align-items: center;

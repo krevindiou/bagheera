@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useQueryClient } from '@tanstack/vue-query';
 import { apiClient } from '../../api/client';
+import BankLogo from '../../components/BankLogo.vue';
 import { errorMessage } from '../../api/errorMessage';
 import { queryKeys } from '../../api/queryKeys';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
@@ -308,7 +309,10 @@ function onAccountCreated(accountId: string) {
           data-testid="bank-row"
         >
           <header class="bank-card-head">
-            <h2 :id="`bank-${bank.id}`" class="bank-card-title">{{ bank.name }}</h2>
+            <span class="bank-card-name">
+              <BankLogo :bank="bank" :size="28" />
+              <h2 :id="`bank-${bank.id}`" class="bank-card-title">{{ bank.name }}</h2>
+            </span>
             <RowActions
               :label="bank.name"
               :actions="bankActions"
@@ -460,6 +464,12 @@ function onAccountCreated(accountId: string) {
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-2);
+}
+.bank-card-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 .bank-card-title {
   margin: 0;

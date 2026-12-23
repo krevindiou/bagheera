@@ -226,6 +226,7 @@ export class DashboardService {
           bank: {
             id: b.id,
             name: b.name,
+            logo: b.logo,
             accounts: bankAccounts.map(({ account: a }) => ({
               id: a.id,
               name: a.name,
