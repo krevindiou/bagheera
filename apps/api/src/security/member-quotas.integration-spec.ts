@@ -243,15 +243,17 @@ describe('member quotas', () => {
     it('catches a member up without running their schedulers once at the quota', async () => {
       const { memberId } = await seedSignedInMember(app);
       const { accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations);
-      await getDb(app).insert(scheduler).values({
-        accountId: accountRow.id,
-        thirdParty: 'Rent',
-        debit: toMinorUnits(50),
-        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-        valueDate: '2026-01-01',
-        frequencyValue: 1,
-        frequencyUnit: 'day',
-      });
+      await getDb(app)
+        .insert(scheduler)
+        .values({
+          accountId: accountRow.id,
+          thirdParty: 'Rent',
+          debit: toMinorUnits(50),
+          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+          valueDate: '2026-01-01',
+          frequencyValue: 1,
+          frequencyUnit: 'day',
+        });
       const generation = app.get(SchedulerGenerationService);
       const ownership = app.get(OwnershipService);
       const room = vi.spyOn(ownership, 'quotaRoomLocked');
