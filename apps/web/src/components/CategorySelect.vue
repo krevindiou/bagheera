@@ -1,73 +1,369 @@
 <script setup lang="ts" generic="T extends string | string[] | undefined">
-import { useAttrs } from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
 import { categoryLabel, type Category, type CategoryGroup } from '../domain/referenceData';
 
 // The category picker every form shares, single or multiple (generic over
-// the v-model). Single renders a native <select>; `multiple` renders a
-// bordered, scrollable checkbox list instead (a second pick on a <select
-// multiple> needs Ctrl/Cmd+click, which nothing hints at), with each
-// group's children indented under it. Options are grouped as
-// groupCategories returns them. `id` lands on the <select> or, for the
+// the v-model). Single renders a combobox (ARIA 1.2 pattern): a text field
+// styled as a select that filters a listbox as one types, ↑/↓ move, Enter
+// picks, Escape or leaving the field without a pick puts back the chosen
+// category's label. `multiple` renders a filter field over a bordered,
+// scrollable checkbox list (a second pick on a <select multiple> needs
+// Ctrl/Cmd+click, which nothing hints at); a checked category the filter
+// hides stays checked. Both filter on the full "Parent > Child" label,
+// case and accents ignored, and keep groupCategories' grouping. `id` (and
+// every other attribute) lands on the combobox's field or, for the
 // checkbox list, on its `role="group"` container, which also derives
 // `aria-labelledby` from it to stay named by the caller's FormField label
 // (FormField gives that label a matching `${id}-label` id).
 defineOptions({ inheritAttrs: false });
-defineProps<{
+const props = defineProps<{
   groups: CategoryGroup[];
   // The flat list `categoryLabel` looks each option's parent up in, for
   // its "Parent > Child" label.
   allCategories: Category[];
   // Label of a leading empty-valued option (a single select's "No
-  // category"); without it, there is none. Ignored when `multiple`.
+  // category"), always listed whatever is typed; without it, there is
+  // none. Ignored when `multiple`.
   emptyLabel?: string;
   multiple?: boolean;
 }>();
 const model = defineModel<T>();
 const attrs = useAttrs();
+const uid = useId();
+
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+interface Option {
+  id: string;
+  label: string;
+  child: boolean;
+}
+const labelled = computed(() =>
+  props.groups.map((group) => ({
+    label: group.label,
+    options: group.categories.map(
+      (c): Option => ({
+        id: c.id,
+        label: categoryLabel(c, props.allCategories),
+        child: group.label !== null && c.parentId !== null,
+      }),
+    ),
+  })),
+);
+function filtered(query: string) {
+  const needle = fold(query.trim());
+  return labelled.value
+    .map((group) => ({
+      ...group,
+      options: group.options.filter((o) => fold(o.label).includes(needle)),
+    }))
+    .filter((group) => group.options.length > 0);
+}
+
+// Multiple: the checkbox list's filter.
+const listFilter = ref('');
+const shownGroups = computed(() => filtered(listFilter.value));
+
+// Single: the combobox. `query` is null until the member types, so opening
+// lists every category; the field shows the chosen one's label meanwhile.
+const field = ref<HTMLInputElement | null>(null);
+const listbox = ref<HTMLElement | null>(null);
+const open = ref(false);
+const query = ref<string | null>(null);
+const active = ref(0);
+const listboxStyle = ref<Record<string, string>>({});
+
+const chosenLabel = computed(() => {
+  if (!model.value) return props.emptyLabel ?? '';
+  return labelled.value.flatMap((g) => g.options).find((o) => o.id === model.value)?.label ?? '';
+});
+const comboGroups = computed(() => filtered(query.value ?? ''));
+const emptyOption = computed<Option | null>(() =>
+  props.emptyLabel === undefined ? null : { id: '', label: props.emptyLabel, child: false },
+);
+// What ↑/↓ walk through, in display order.
+const flat = computed(() => [
+  ...(emptyOption.value ? [emptyOption.value] : []),
+  ...comboGroups.value.flatMap((g) => g.options),
+]);
+const optionId = (index: number) => `${uid}-option-${index}`;
+const indexOf = (option: Option) => flat.value.indexOf(option);
+
+function show() {
+  if (open.value || field.value?.disabled) return;
+  query.value = null;
+  active.value = Math.max(
+    0,
+    flat.value.findIndex((o) => o.id === (model.value ?? '')),
+  );
+  open.value = true;
+}
+function close() {
+  open.value = false;
+  query.value = null;
+}
+function pick(option: Option) {
+  model.value = option.id as T;
+  close();
+}
+
+function onFocus() {
+  show();
+  field.value?.select();
+}
+function onInput(event: Event) {
+  query.value = (event.target as HTMLInputElement).value;
+  open.value = true;
+  // Typing aims at a category: the first match, not the empty option.
+  active.value = emptyOption.value && flat.value.length > 1 ? 1 : 0;
+}
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (!open.value) return show();
+    const last = flat.value.length - 1;
+    active.value =
+      event.key === 'ArrowDown' ? Math.min(last, active.value + 1) : Math.max(0, active.value - 1);
+  } else if (event.key === 'Enter' && open.value) {
+    // Never submits the form while the list is open.
+    event.preventDefault();
+    const option = flat.value[active.value];
+    if (option) pick(option);
+  } else if (event.key === 'Escape' && open.value) {
+    // Kept from a dialog around it, which would close on the same key.
+    event.stopPropagation();
+    close();
+  }
+}
+
+// Fixed, so a card's or a cell's `overflow` can't clip the list; it hangs
+// below the field, or above it when it wouldn't fit. Follows the field on
+// scroll and resize (a phone's keyboard resizes the viewport).
+function place() {
+  const rect = field.value?.getBoundingClientRect();
+  if (!rect || !listbox.value) return;
+  const below = rect.bottom + 2;
+  const height = listbox.value.offsetHeight;
+  const fits = below + height <= window.innerHeight || rect.top - 2 - height < 0;
+  listboxStyle.value = {
+    top: `${fits ? below : rect.top - 2 - height}px`,
+    left: `${rect.left}px`,
+    minWidth: `${rect.width}px`,
+  };
+}
+function onScroll(event: Event) {
+  if (event.target !== listbox.value) place();
+}
+watch(
+  open,
+  (isOpen, _, onCleanup) => {
+    if (!isOpen) return;
+    place();
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', place);
+    onCleanup(() => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', place);
+    });
+  },
+  { flush: 'post' },
+);
+watch([active, flat], async () => {
+  if (!open.value) return;
+  await nextTick();
+  place();
+  // jsdom has no scrollIntoView.
+  document.getElementById(optionId(active.value))?.scrollIntoView?.({ block: 'nearest' });
+});
 </script>
 
 <template>
-  <select v-if="!multiple" v-bind="attrs" v-model="model" class="form-select">
-    <option v-if="emptyLabel !== undefined" value="">{{ emptyLabel }}</option>
-    <template v-for="group in groups" :key="group.label ?? '_'">
-      <template v-if="group.label === null">
-        <option v-for="c in group.categories" :key="c.id" :value="c.id">
-          {{ categoryLabel(c, allCategories) }}
-        </option>
-      </template>
-      <optgroup v-else :label="group.label">
-        <option v-for="c in group.categories" :key="c.id" :value="c.id">
-          {{ categoryLabel(c, allCategories) }}
-        </option>
-      </optgroup>
-    </template>
-  </select>
-  <div
-    v-else
-    v-bind="attrs"
-    class="checkbox-list"
-    role="group"
-    :aria-labelledby="attrs.id ? `${attrs.id}-label` : undefined"
-  >
-    <template v-for="group in groups" :key="group.label ?? '_'">
-      <div v-if="group.label !== null" class="checkbox-list-group-label">{{ group.label }}</div>
-      <div
-        v-for="c in group.categories"
-        :key="c.id"
-        class="form-check"
-        :class="{ 'form-check-child': group.label !== null && c.parentId !== null }"
+  <template v-if="!multiple">
+    <input
+      ref="field"
+      v-bind="attrs"
+      type="text"
+      class="form-select"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      aria-autocomplete="list"
+      :aria-expanded="open"
+      :aria-controls="`${uid}-listbox`"
+      :aria-activedescendant="open && flat[active] ? optionId(active) : undefined"
+      :value="query ?? chosenLabel"
+      @focus="onFocus"
+      @click="show"
+      @input="onInput"
+      @keydown="onKeydown"
+      @blur="close"
+    />
+    <ul
+      v-show="open"
+      :id="`${uid}-listbox`"
+      ref="listbox"
+      class="category-listbox"
+      role="listbox"
+      :style="listboxStyle"
+      :aria-label="typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined"
+      :aria-labelledby="!attrs['aria-label'] && attrs.id ? `${attrs.id}-label` : undefined"
+    >
+      <!-- mousedown.prevent: the field keeps the focus, so its blur
+           doesn't close the list before the click picks. -->
+      <li
+        v-if="emptyOption"
+        :id="optionId(0)"
+        role="option"
+        data-value=""
+        class="category-option"
+        :class="{ active: active === 0 }"
+        :aria-selected="!model"
+        @mousedown.prevent
+        @click="pick(emptyOption)"
       >
-        <input
-          :id="attrs.id ? `${attrs.id}-${c.id}` : undefined"
-          v-model="model"
-          class="form-check-input"
-          type="checkbox"
-          :value="c.id"
-        />
-        <label class="form-check-label" :for="attrs.id ? `${attrs.id}-${c.id}` : undefined">
-          {{ categoryLabel(c, allCategories) }}
-        </label>
-      </div>
-    </template>
-  </div>
+        {{ emptyOption.label }}
+      </li>
+      <template v-for="group in comboGroups" :key="group.label ?? '_'">
+        <li v-if="group.label === null" role="presentation">
+          <ul role="group" class="list-unstyled m-0">
+            <li
+              v-for="o in group.options"
+              :id="optionId(indexOf(o))"
+              :key="o.id"
+              role="option"
+              :data-value="o.id"
+              class="category-option"
+              :class="{ active: active === indexOf(o) }"
+              :aria-selected="model === o.id"
+              @mousedown.prevent
+              @click="pick(o)"
+            >
+              {{ o.label }}
+            </li>
+          </ul>
+        </li>
+        <li v-else role="presentation">
+          <ul
+            role="group"
+            class="list-unstyled m-0"
+            :aria-labelledby="`${uid}-group-${group.options[0]!.id}`"
+          >
+            <li
+              :id="`${uid}-group-${group.options[0]!.id}`"
+              role="presentation"
+              class="category-group-label"
+              @mousedown.prevent
+            >
+              {{ group.label }}
+            </li>
+            <li
+              v-for="o in group.options"
+              :id="optionId(indexOf(o))"
+              :key="o.id"
+              role="option"
+              :data-value="o.id"
+              class="category-option"
+              :class="{ active: active === indexOf(o), 'category-option-child': o.child }"
+              :aria-selected="model === o.id"
+              @mousedown.prevent
+              @click="pick(o)"
+            >
+              {{ o.label }}
+            </li>
+          </ul>
+        </li>
+      </template>
+      <li v-if="flat.length === 0 || (emptyOption && flat.length === 1)" class="category-no-match">
+        {{ $t('operations.noMatchingCategory') }}
+      </li>
+    </ul>
+  </template>
+  <template v-else>
+    <input
+      v-model="listFilter"
+      type="search"
+      class="form-control form-control-sm mb-1"
+      autocomplete="off"
+      :aria-label="$t('operations.filterCategories')"
+      :placeholder="$t('operations.filterCategories')"
+      :aria-controls="attrs.id ? String(attrs.id) : undefined"
+    />
+    <div
+      v-bind="attrs"
+      class="checkbox-list"
+      role="group"
+      :aria-labelledby="attrs.id ? `${attrs.id}-label` : undefined"
+    >
+      <template v-for="group in shownGroups" :key="group.label ?? '_'">
+        <div v-if="group.label !== null" class="checkbox-list-group-label">{{ group.label }}</div>
+        <div
+          v-for="o in group.options"
+          :key="o.id"
+          class="form-check"
+          :class="{ 'form-check-child': o.child }"
+        >
+          <input
+            :id="attrs.id ? `${attrs.id}-${o.id}` : undefined"
+            v-model="model"
+            class="form-check-input"
+            type="checkbox"
+            :value="o.id"
+          />
+          <label class="form-check-label" :for="attrs.id ? `${attrs.id}-${o.id}` : undefined">
+            {{ o.label }}
+          </label>
+        </div>
+      </template>
+      <p v-if="shownGroups.length === 0" class="text-muted small m-0">
+        {{ $t('operations.noMatchingCategory') }}
+      </p>
+    </div>
+  </template>
 </template>
+
+<style scoped>
+.category-listbox {
+  position: fixed;
+  z-index: 1060;
+  max-width: min(20rem, calc(100vw - 1rem));
+  max-height: 18rem;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
+}
+.category-option,
+.category-group-label,
+.category-no-match {
+  padding: 0.25rem 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.category-option {
+  border-radius: 4px;
+  cursor: pointer;
+}
+.category-option.active {
+  background: var(--ui-secondary-bg);
+}
+.category-option[aria-selected='true'] {
+  font-weight: 600;
+}
+.category-option-child {
+  padding-left: 1.25rem;
+}
+.category-group-label,
+.category-no-match {
+  color: var(--text-muted);
+  font-size: 0.875em;
+}
+</style>

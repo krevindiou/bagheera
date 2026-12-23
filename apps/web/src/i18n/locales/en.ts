@@ -209,6 +209,8 @@ export default {
     amount: 'Amount',
     category: 'Category',
     noCategory: 'No category',
+    filterCategories: 'Filter categories',
+    noMatchingCategory: 'No matching category',
     paymentMethod: 'Payment method',
     choosePaymentMethod: 'Choose a payment method…',
     transferAccount: 'Transfer to account',

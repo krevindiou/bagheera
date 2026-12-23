@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import { categoryOptionTexts, chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -118,7 +119,7 @@ describe('OperationForm', () => {
     await wrapper.find('#operation-third-party').setValue('Landlord');
     await wrapper.find('#operation-amount').setValue('50');
     await wrapper.find('#operation-payment-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
-    await wrapper.find('#operation-category').setValue(CATEGORY_FOOD);
+    await pickCategory(wrapper, '#operation-category', CATEGORY_FOOD);
     await submitAndSettle(wrapper);
 
     expect(apiClient.POST).toHaveBeenCalledWith('/operations', {
@@ -235,7 +236,7 @@ describe('OperationForm', () => {
     );
     expect((wrapper.find('#operation-amount').element as HTMLInputElement).value).toBe('50');
     expect((wrapper.find('#operation-type-debit').element as HTMLInputElement).checked).toBe(true);
-    expect((wrapper.find('#operation-category').element as HTMLSelectElement).value).toBe(
+    expect(chosenCategory(wrapper, '#operation-category')).toBe(
       CATEGORY_FOOD,
     );
   });
@@ -252,9 +253,9 @@ describe('OperationForm', () => {
     });
     expect((wrapper.find('#operation-type-credit').element as HTMLInputElement).checked).toBe(true);
     expect((wrapper.find('#operation-amount').element as HTMLInputElement).value).toBe('125');
-    // Selected, not just empty-valued: a select matching no option reads '' too.
-    expect((wrapper.find('#operation-category').element as HTMLSelectElement).selectedIndex).toBe(
-      0,
+    expect(chosenCategory(wrapper, '#operation-category')).toBe('');
+    expect((wrapper.find('#operation-category').element as HTMLInputElement).value).toBe(
+      'No category',
     );
   });
 
@@ -383,10 +384,10 @@ describe('OperationForm', () => {
       },
     });
 
-    const group = wrapper.find('optgroup');
-    expect(group.attributes('label')).toBe('Food');
-    expect(group.findAll('option')).toHaveLength(2);
-    expect(group.text()).toContain('Groceries');
+    expect(wrapper.find('.category-group-label').text()).toBe('Food');
+    expect(categoryOptionTexts(wrapper, '#operation-category')).toEqual(
+      expect.arrayContaining(['Food', 'Food > Groceries']),
+    );
   });
 
   it("shows an error toast and doesn't emit saved when submission fails", async () => {

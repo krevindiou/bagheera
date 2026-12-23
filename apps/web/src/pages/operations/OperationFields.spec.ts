@@ -261,7 +261,7 @@ describe('OperationFields', () => {
   it("starts a blank form on each select's placeholder option", () => {
     const { wrapper } = mountFields();
 
-    expect(selectedLabel(wrapper.get('#x-category'))).toBe('No category');
+    expect(wrapper.get<HTMLInputElement>('#x-category').element.value).toBe('No category');
     expect(selectedLabel(wrapper.get('#x-payment-method'))).toBe('Choose a payment method…');
     wrapper.unmount();
   });
@@ -277,7 +277,7 @@ describe('OperationFields', () => {
 
     expect(form().values.categoryId).toBeUndefined();
     expect(form().values.paymentMethodId).toBeUndefined();
-    expect(selectedLabel(wrapper.get('#x-category'))).toBe('No category');
+    expect(wrapper.get<HTMLInputElement>('#x-category').element.value).toBe('No category');
     expect(selectedLabel(wrapper.get('#x-payment-method'))).toBe('Choose a payment method…');
     wrapper.unmount();
   });

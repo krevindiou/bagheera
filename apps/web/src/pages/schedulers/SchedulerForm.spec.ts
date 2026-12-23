@@ -6,6 +6,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { submitAndSettle } from '../../test-support/submitAndSettle';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import { categoryOptionTexts, chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -209,7 +210,7 @@ describe('SchedulerForm', () => {
     });
     expect((wrapper.find('#scheduler-type-credit').element as HTMLInputElement).checked).toBe(true);
     expect((wrapper.find('#scheduler-amount').element as HTMLInputElement).value).toBe('125');
-    expect((wrapper.find('#scheduler-category').element as HTMLSelectElement).value).toBe('');
+    expect(chosenCategory(wrapper, '#scheduler-category')).toBe('');
   });
 
   it('updates a scheduler via PATCH and emits saved', async () => {
@@ -365,9 +366,8 @@ describe('SchedulerForm', () => {
       },
     });
 
-    const group = wrapper.find('optgroup');
-    expect(group.attributes('label')).toBe('Food');
-    expect(group.text()).toContain('Groceries');
+    expect(wrapper.find('.category-group-label').text()).toBe('Food');
+    expect(categoryOptionTexts(wrapper, '#scheduler-category')).toContain('Food > Groceries');
   });
 
   it('submits the category, value date, limit date, notes, and reconciled fields once filled in', async () => {
@@ -375,7 +375,7 @@ describe('SchedulerForm', () => {
     const wrapper = mountForm();
     await wrapper.find('#scheduler-third-party').setValue('Landlord');
     await wrapper.find('#scheduler-amount').setValue('50');
-    await wrapper.find('#scheduler-category').setValue(CATEGORY_FOOD);
+    await pickCategory(wrapper, '#scheduler-category', CATEGORY_FOOD);
     await wrapper.find('#scheduler-payment-method').setValue(PAYMENT_METHOD_ID.CHECK_DEBIT);
     await wrapper.find('#scheduler-value-date').setValue('2026-02-01');
     await wrapper.find('#scheduler-limit-date').setValue('2027-01-01');
