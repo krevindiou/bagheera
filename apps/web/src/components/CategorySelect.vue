@@ -149,15 +149,19 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 // Fixed, so a card's or a cell's `overflow` can't clip the list; it hangs
-// below the field, or above it when it wouldn't fit. Follows the field on
-// scroll and resize (a phone's keyboard resizes the viewport).
+// below the field, or above it when it wouldn't fit in the visible area.
+// That area is the visual viewport: a phone's keyboard shrinks it without
+// resizing the window (iOS, Chrome on Android). Follows the field on
+// scroll and resize.
 function place() {
   // Only called while the list is open, so both elements are on the page.
   const rect = field.value!.getBoundingClientRect();
   const list = listbox.value!;
   const below = rect.bottom + 2;
   const height = list.offsetHeight;
-  const fits = below + height <= window.innerHeight || rect.top - 2 - height < 0;
+  const visibleTop = window.visualViewport?.offsetTop ?? 0;
+  const visibleBottom = visibleTop + (window.visualViewport?.height ?? window.innerHeight);
+  const fits = below + height <= visibleBottom || rect.top - 2 - height < visibleTop;
   // Wider than a field near the right edge: aligned on the field's right
   // edge instead, which is on screen, unlike the viewport's (a scroll
   // container's scrollbar can cover it).
@@ -180,9 +184,13 @@ watch(
     place();
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('scroll', place);
     onCleanup(() => {
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('scroll', place);
     });
   },
   { flush: 'post' },

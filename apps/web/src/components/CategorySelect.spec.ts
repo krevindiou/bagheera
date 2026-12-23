@@ -208,6 +208,29 @@ describe('CategorySelect (single)', () => {
       expect(listbox.style.left).toBe('670px');
     });
 
+    it('opens above a field a phone keyboard would hide, and follows the keyboard', async () => {
+      // jsdom has no visual viewport: one the keyboard shrinks to 400px.
+      const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 700 });
+      Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+      try {
+        const wrapper = mountSelect();
+        const listbox = place(wrapper, { top: 300, left: 50, width: 200 }, { width: 150, height: 200 });
+        await field(wrapper).trigger('focus');
+        expect(listbox.style.top).toBe('332px');
+
+        viewport.height = 400;
+        viewport.dispatchEvent(new Event('resize'));
+        await nextTick();
+        expect(listbox.style.top).toBe('98px');
+
+        const removed = vi.spyOn(viewport, 'removeEventListener');
+        await field(wrapper).trigger('blur');
+        expect(removed.mock.calls.map(([type]) => type)).toEqual(['resize', 'scroll']);
+      } finally {
+        Reflect.deleteProperty(window, 'visualViewport');
+      }
+    });
+
     it('follows the field on scroll, but not on scrolling the list itself', async () => {
       const wrapper = mountSelect();
       const listbox = place(
