@@ -64,6 +64,11 @@ describe('AccountTabs', () => {
     expect(tabs[0].attributes('aria-current')).toBeUndefined();
   });
 
+  it("shows the bank's logo, or its initials, beside the group's name", async () => {
+    const wrapper = await mountTabs('a1');
+    expect(wrapper.get('.account-group .bank-logo').attributes('data-initials')).toBe('C');
+  });
+
   it("puts each bank's accounts under its name, so alike names can be told apart", async () => {
     const router = createRouter({
       history: createMemoryHistory(),
