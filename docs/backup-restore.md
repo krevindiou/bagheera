@@ -15,11 +15,14 @@ copy of it somewhere safe and off the server.**
 The dump holds every Member's data in clear: emails, banks, accounts,
 operations with their labels and notes. No column is encrypted: what protects
 a backup is the encryption of its destination, so whoever holds the restic
-password or the age private key reads it all. `CRYPTO_KEYS` only seals what
-lives outside the database (the links emailed at sign-up and at an email
-change, the bank files held during an import): a backup restored with other
-keys is complete, and only those links and imports in progress stop working.
-Keep alongside `docker/prod.env`:
+password or the age private key reads it all. `CRYPTO_KEYS` seals the links
+emailed at sign-up and at an email change and the bank files held during an
+import, and keys the fingerprints by which an import recognises the account a
+bank file comes from (`account_statement.fingerprint`). Restored with other
+keys, a backup reads in full, but every account's next import warns that its
+file seems to come from another account, and that check protects no one until
+each account has imported again. Keep a copy of `CRYPTO_KEYS`, and alongside
+it:
 
 - `RESTIC_PASSWORD`: the restic repository is encrypted with it, and a lost
   password makes the whole repository unreadable.

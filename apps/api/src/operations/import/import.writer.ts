@@ -66,7 +66,10 @@ export class ImportWriter {
     return this.db.transaction(async (tx) => {
       // Each transfer adds its mirror too.
       const adding = rows.length + rows.filter((row) => row.transferAccountId !== null).length;
-      await this.ownership.requireBelowQuotaLocked(tx, 'operations', memberId, adding);
+      // An import adding nothing (reconciling, correcting labels) needs no room.
+      if (adding > 0) {
+        await this.ownership.requireBelowQuotaLocked(tx, 'operations', memberId, adding);
+      }
       await requireFullyActiveLocked(tx, accountId);
       await input.recheck(tx);
       // The first file that names its account is what later ones are compared
