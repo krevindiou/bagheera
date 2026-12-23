@@ -10,7 +10,15 @@ import { SchedulerGenerationService } from '../schedulers/generation.service.js'
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
-import { FILE, confirmImport, startImport } from '../test-support/import-fixtures.js';
+import {
+  FILE,
+  type Preview,
+  confirmImport,
+  startImport,
+} from '../test-support/import-fixtures.js';
+
+// The rows of FILE, after its header line.
+const FILE_ROWS = FILE.split('\n').length - 1;
 import { MEMBER_QUOTAS } from './member-quotas.js';
 
 function messageOf(res: { body: unknown }): string {
@@ -202,6 +210,32 @@ describe('member quotas', () => {
         .from(operation)
         .where(eq(operation.accountId, accountRow.id));
       expect(held).toBe(MEMBER_QUOTAS.operations - 2);
+    });
+
+    // Editing operations into transfers adds mirrors past the quota.
+    it('confirms an import adding nothing past the quota', async () => {
+      const fixture = await seedSignedInMember(app);
+      const { bankRow, accountRow } = await accountHolding(
+        fixture.memberId,
+        MEMBER_QUOTAS.operations - 3,
+      );
+      const first = await startImport(fixture, accountRow.id, FILE);
+      expect((await confirmImport(fixture, first.importId, { reconcile: false })).status).toBe(200);
+      const other = await insertAccount(getDb(app), bankRow.id);
+      await getDb(app).insert(operation).values({
+        accountId: other.id,
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        thirdParty: 'Past the quota',
+        debit: toMinorUnits(1),
+      });
+      const again = await startImport(fixture, accountRow.id, FILE);
+      const preview = await fixture.mutate('post', `/operations/import/${again.importId}/preview`, {});
+      const reconcileLines = (preview.body as Preview).rows.map((row) => row.line);
+
+      const res = await confirmImport(fixture, again.importId, { reconcileLines });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ importedCount: 0, reconciledCount: FILE_ROWS });
     });
 
     it('generates only the occurrences that fit, the rest once room is made', async () => {
