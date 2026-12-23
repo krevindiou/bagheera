@@ -101,8 +101,10 @@ function show() {
   query.value = null;
   active.value = chosenIndex();
   open.value = true;
-  // Typing replaces the label rather than adding to it.
-  field.value?.select();
+  // Typing replaces the label rather than adding to it. In a timeout:
+  // WebKit (Safari, every iOS browser) puts the caret where the field was
+  // clicked after the focus event, undoing a select() made during it.
+  setTimeout(() => field.value?.select());
 }
 function close() {
   open.value = false;
@@ -241,54 +243,36 @@ watch([active, flat], async () => {
       >
         {{ emptyOption.label }}
       </li>
-      <template v-for="group in comboGroups" :key="group.label ?? '_'">
-        <li v-if="group.label === null" role="presentation">
-          <ul role="group" class="list-unstyled m-0">
-            <li
-              v-for="o in group.options"
-              :id="optionId(indexOf(o))"
-              :key="o.id"
-              role="option"
-              :data-value="o.id"
-              class="category-option"
-              :class="{ active: active === indexOf(o) }"
-              :aria-selected="model === o.id"
-              @click="pick(o)"
-            >
-              {{ o.label }}
-            </li>
-          </ul>
-        </li>
-        <li v-else role="presentation">
-          <ul
-            role="group"
-            class="list-unstyled m-0"
-            :aria-labelledby="`${uid}-group-${group.options[0]!.id}`"
+      <li v-for="group in comboGroups" :key="group.label ?? '_'" role="presentation">
+        <ul
+          role="group"
+          class="list-unstyled m-0"
+          :aria-labelledby="group.label === null ? undefined : `${uid}-group-${group.options[0]!.id}`"
+        >
+          <li
+            v-if="group.label !== null"
+            :id="`${uid}-group-${group.options[0]!.id}`"
+            role="presentation"
+            class="category-group-label"
           >
-            <li
-              :id="`${uid}-group-${group.options[0]!.id}`"
-              role="presentation"
-              class="category-group-label"
-            >
-              {{ group.label }}
-            </li>
-            <li
-              v-for="o in group.options"
-              :id="optionId(indexOf(o))"
-              :key="o.id"
-              role="option"
-              :data-value="o.id"
-              class="category-option"
-              :class="{ active: active === indexOf(o), 'category-option-child': o.child }"
-              :aria-selected="model === o.id"
-              @click="pick(o)"
-            >
-              {{ o.label }}
-            </li>
-          </ul>
-        </li>
-      </template>
-      <li v-if="flat.length === 0 || (emptyOption && flat.length === 1)" class="category-no-match">
+            {{ group.label }}
+          </li>
+          <li
+            v-for="o in group.options"
+            :id="optionId(indexOf(o))"
+            :key="o.id"
+            role="option"
+            :data-value="o.id"
+            class="category-option"
+            :class="{ active: active === indexOf(o), 'category-option-child': o.child }"
+            :aria-selected="model === o.id"
+            @click="pick(o)"
+          >
+            {{ o.label }}
+          </li>
+        </ul>
+      </li>
+      <li v-if="comboGroups.length === 0" class="category-no-match">
         {{ $t('operations.noMatchingCategory') }}
       </li>
     </ul>
