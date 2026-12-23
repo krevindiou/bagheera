@@ -14,10 +14,7 @@ import {
   uniqueEmail,
 } from '../test-support/auth-fixture.js';
 import { createTestApp, FakeEmailQueue, getDb } from '../test-support/create-test-app.js';
-import {
-  SIGNUP_MAIL_DAILY_CAP,
-  SIGNUP_MAIL_DAILY_CAP_PER_SOURCE,
-} from './signup-mail-throttle.js';
+import { SIGNUP_MAIL_DAILY_CAP, SIGNUP_MAIL_DAILY_CAP_PER_SOURCE } from './signup-mail-throttle.js';
 import { SignupRequestService } from './signup-request.service.js';
 import { SIGNUP_TOKEN_TTL_MS } from './signup-token.js';
 
