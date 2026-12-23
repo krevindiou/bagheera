@@ -22,7 +22,7 @@ watch(
     if (!ready) return;
     const active = fullyActiveAccounts(accounts.value, banks.value);
     const busiest = active.reduce<(typeof active)[number] | undefined>(
-      (best, a) => (best && best.usage >= a.usage ? best : a),
+      (best, a) => (best && (best.usage ?? 0) >= (a.usage ?? 0) ? best : a),
       undefined,
     );
     const target = active.find((a) => a.id === lastAccountId.value) ?? busiest;

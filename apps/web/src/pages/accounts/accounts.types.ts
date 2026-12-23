@@ -9,4 +9,4 @@ export type Bank = Omit<Schemas['BankDto'], 'memberId' | 'createdAt' | 'updatedA
 // `balance`/`reconciledBalance` are only present on the `GET /accounts` list
 // response — omitted from fixtures/props elsewhere, hence optional.
 export type Account = Omit<Schemas['AccountDto'], 'createdAt' | 'updatedAt'> &
-  Partial<Pick<Schemas['AccountWithBalanceDto'], 'balance' | 'reconciledBalance'>>;
+  Partial<Pick<Schemas['AccountWithBalanceDto'], 'balance' | 'reconciledBalance' | 'usage'>>;
