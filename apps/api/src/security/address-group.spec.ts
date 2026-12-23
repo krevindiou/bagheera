@@ -1,4 +1,4 @@
-import { rateLimitAddress, sameAddressGroup } from './address-group.js';
+import { dailySourceAddress, rateLimitAddress, sameAddressGroup } from './address-group.js';
 
 describe('rateLimitAddress', () => {
   it.each(['203.0.113.7', '127.0.0.1', 'unknown'])('keeps %s as is', (address) => {
@@ -37,5 +37,18 @@ describe('sameAddressGroup', () => {
     expect(sameAddressGroup('2001:db8:a:b::1', '2001:db8:a:b:dead:beef::9')).toBe(true);
     expect(sameAddressGroup('203.0.113.7', '203.0.113.8')).toBe(false);
     expect(sameAddressGroup('2001:db8:a:b::1', '2001:db8:a:c::1')).toBe(false);
+  });
+});
+
+describe('dailySourceAddress', () => {
+  it('counts an IPv6 address by its /48', () => {
+    expect(dailySourceAddress('2001:db8:aa:1::5')).toBe('2001:db8:aa::/48');
+    expect(dailySourceAddress('2001:db8:aa:ffff:1:2:3:4')).toBe('2001:db8:aa::/48');
+    expect(dailySourceAddress('2001:db8:ab:1::5')).toBe('2001:db8:ab::/48');
+  });
+
+  it('counts an IPv4 address, mapped or not, as is', () => {
+    expect(dailySourceAddress('203.0.113.7')).toBe('203.0.113.7');
+    expect(dailySourceAddress('::ffff:203.0.113.7')).toBe('203.0.113.7');
   });
 });

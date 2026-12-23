@@ -31,7 +31,7 @@ export class SignupRequestService {
   async handle(request: SignupRequest): Promise<void> {
     // Throttled before the lookup, so a registered and a new address are
     // held to the same cooldown.
-    await this.throttle.run(request.email, () => this.send(request));
+    await this.throttle.run(request.email, request.sourceAddress, () => this.send(request));
   }
 
   private async send(request: SignupRequest): Promise<void> {
