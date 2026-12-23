@@ -241,7 +241,11 @@ describe('CategorySelect (single)', () => {
     it('fitting on neither side, opens on the roomier one, cut to its room', async () => {
       const wrapper = mountSelect();
       // 168px below the field and 98px above it, for a list 18rem (288px) tall at most.
-      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 400 });
+      const listbox = place(
+        wrapper,
+        { top: 100, left: 50, width: 200 },
+        { width: 150, height: 400 },
+      );
       vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(300);
       await field(wrapper).trigger('focus');
       expect([listbox.style.top, listbox.style.maxHeight]).toEqual(['132px', '168px']);
