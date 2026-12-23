@@ -214,7 +214,11 @@ describe('CategorySelect (single)', () => {
       Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
       try {
         const wrapper = mountSelect();
-        const listbox = place(wrapper, { top: 300, left: 50, width: 200 }, { width: 150, height: 200 });
+        const listbox = place(
+          wrapper,
+          { top: 300, left: 50, width: 200 },
+          { width: 150, height: 200 },
+        );
         await field(wrapper).trigger('focus');
         expect(listbox.style.top).toBe('332px');
 
