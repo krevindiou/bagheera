@@ -977,6 +977,7 @@ export default {
     import_account_mismatch:
       'This file seems to come from another account. Tick “Import it into this account anyway” to import it here.',
     import_in_progress: 'This import is already being confirmed.',
+    import_store_full: 'Too many imports are waiting right now. Try again in a while.',
     dashboard_in_progress: 'Your dashboard is already loading. Please try again in a moment.',
     import_not_found: 'This import is no longer available. Upload the file again.',
     import_preview_stale:

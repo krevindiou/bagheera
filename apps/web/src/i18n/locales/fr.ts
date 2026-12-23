@@ -995,6 +995,7 @@ export default {
     import_account_mismatch:
       "Ce fichier semble provenir d'un autre compte. Cochez « L'importer quand même dans ce compte » pour l'importer ici.",
     import_in_progress: 'Cet import est déjà en cours de confirmation.',
+    import_store_full: "Trop d'imports sont en attente en ce moment. Réessayez dans un moment.",
     dashboard_in_progress:
       'Votre tableau de bord est déjà en cours de chargement. Veuillez réessayer dans un instant.',
     import_not_found: "Cet import n'est plus disponible. Chargez de nouveau le fichier.",

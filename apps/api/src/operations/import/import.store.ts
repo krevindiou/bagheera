@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { promisify } from 'node:util';
+import { deflateRaw, inflateRaw } from 'node:zlib';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Redis as IORedis } from 'ioredis';
+import { BusinessError } from '../../common/filters/business-error.js';
 import { CryptoService } from '../../security/crypto.service.js';
 import { VALKEY_CLIENT } from '../../session/session.constants.js';
 import type { OfxStatement } from './ofx.js';
@@ -13,9 +16,24 @@ const CONFIRM_LOCK_SECONDS = 2 * 60;
 // past that replaces the one left unpreviewed the longest.
 export const MAX_PENDING_IMPORTS = 5;
 
+// What the held statements of every Member may take in Valkey together. Valkey
+// refuses writes past its maxmemory (docker/compose.prod.yml), sessions and
+// rate limits included, so a few accounts uploading the largest files must
+// fill this budget instead: past it, uploads wait. A sealed statement is
+// compressed, so it takes about its file's size at most (IMPORT_LIMITS).
+export const IMPORT_HOLD_BUDGET_BYTES = 64 * 1024 * 1024;
+
 // Bump when OfxStatement changes shape: a statement held under another version
 // reads as expired rather than being misread.
 export const STATEMENT_VERSION = 1;
+
+// Every held statement across Members, scored by when its hold ends, and the
+// size each takes; entries are `<memberId>:<importId>`.
+const HOLDS_KEY = 'import:holds';
+const HOLD_BYTES_KEY = 'import:hold-bytes';
+
+const deflate = promisify(deflateRaw);
+const inflate = promisify(inflateRaw);
 
 export interface PendingImport {
   importId: string;
@@ -40,20 +58,50 @@ const RELEASE_LOCK = `if redis.call('get', KEYS[1]) == ARGV[1] then
 end
 return 0`;
 
-// Chooses and removes in one step: a preview cannot reorder the uploads in
-// between, and two uploads cannot each remove their own count.
-const EVICT_PAST_LIMIT = `local extra = redis.call('zcard', KEYS[1]) - tonumber(ARGV[1])
-if extra <= 0 then
+// One step, so that two uploads can neither both fit under the budget nor each
+// remove their own count, and a preview cannot reorder the uploads in between.
+// Expired holds leave the budget first. The budget counts the uploads the
+// Member is about to replace too: an upload is refused rather than evicting
+// one of theirs and still not being kept.
+// KEYS: file, meta, pending, holds, hold bytes.
+// ARGV: sealed, meta, hold seconds, now, hold end, import id, most pending,
+// file key prefix, meta key prefix, hold entry prefix, budget.
+const SAVE_HOLD = `local now = tonumber(ARGV[4])
+for _, hold in ipairs(redis.call('zrangebyscore', KEYS[4], '-inf', now)) do
+  redis.call('zrem', KEYS[4], hold)
+  redis.call('hdel', KEYS[5], hold)
+end
+local held = 0
+for _, bytes in ipairs(redis.call('hvals', KEYS[5])) do
+  held = held + tonumber(bytes)
+end
+local size = string.len(ARGV[1])
+if held + size > tonumber(ARGV[11]) then
   return 0
 end
-local popped = redis.call('zpopmin', KEYS[1], extra)
-for i = 1, #popped, 2 do
-  redis.call('del', ARGV[2] .. popped[i], ARGV[3] .. popped[i])
+redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[3])
+redis.call('set', KEYS[2], ARGV[2], 'EX', ARGV[3])
+redis.call('zadd', KEYS[4], ARGV[5], ARGV[10] .. ARGV[6])
+redis.call('hset', KEYS[5], ARGV[10] .. ARGV[6], size)
+redis.call('zremrangebyscore', KEYS[3], '-inf', now)
+redis.call('zadd', KEYS[3], ARGV[5], ARGV[6])
+redis.call('expire', KEYS[3], ARGV[3])
+local extra = redis.call('zcard', KEYS[3]) - tonumber(ARGV[7])
+if extra > 0 then
+  local popped = redis.call('zpopmin', KEYS[3], extra)
+  for i = 1, #popped, 2 do
+    redis.call('del', ARGV[8] .. popped[i], ARGV[9] .. popped[i])
+    redis.call('zrem', KEYS[4], ARGV[10] .. popped[i])
+    redis.call('hdel', KEYS[5], ARGV[10] .. popped[i])
+  end
 end
-return extra`;
+return 1`;
 
 // An import discarded, evicted or expired stays gone. One still held is
-// registered as pending even if another upload had just pruned its id.
+// registered as pending even if another upload had just pruned its id, and its
+// size stays counted for as long as it is held.
+// KEYS: file, meta, pending, holds. ARGV: hold seconds, hold end, import id,
+// hold entry.
 const REFRESH_HOLD = `if redis.call('exists', KEYS[1], KEYS[2]) < 2 then
   return 0
 end
@@ -61,7 +109,16 @@ redis.call('expire', KEYS[1], ARGV[1])
 redis.call('expire', KEYS[2], ARGV[1])
 redis.call('zadd', KEYS[3], ARGV[2], ARGV[3])
 redis.call('expire', KEYS[3], ARGV[1])
+redis.call('zadd', KEYS[4], 'XX', ARGV[2], ARGV[4])
 return 1`;
+
+function storeFull(): BusinessError {
+  return new BusinessError(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'import_store_full',
+    'Too many imports are waiting: try again later.',
+  );
+}
 
 /**
  * Holds a Member's uploaded bank statement, read once at upload, between the
@@ -99,36 +156,38 @@ export class ImportStore {
     return `import:lock:${memberId}:${importId}`;
   }
 
+  // The statement's entry in the budget shared by every Member.
+  private holdEntry(memberId: string, importId: string): string {
+    return `${memberId}:${importId}`;
+  }
+
   async save(memberId: string, accountId: string, statement: OfxStatement): Promise<string> {
     const importId = randomUUID();
     const now = Date.now();
-    const pending = this.pendingKey(memberId);
-    await this.client
-      .multi()
-      .set(
-        this.fileKey(memberId, importId),
-        this.crypto.encrypt(JSON.stringify({ v: STATEMENT_VERSION, statement })),
-        'EX',
-        IMPORT_HOLD_SECONDS,
-      )
-      .set(
-        this.metaKey(memberId, importId),
-        JSON.stringify({ accountId }),
-        'EX',
-        IMPORT_HOLD_SECONDS,
-      )
-      .zremrangebyscore(pending, '-inf', now)
-      .zadd(pending, now + IMPORT_HOLD_SECONDS * 1000, importId)
-      .expire(pending, IMPORT_HOLD_SECONDS)
-      .eval(
-        EVICT_PAST_LIMIT,
-        1,
-        pending,
-        MAX_PENDING_IMPORTS,
-        this.fileKey(memberId, ''),
-        this.metaKey(memberId, ''),
-      )
-      .exec();
+    // Compressed before it is sealed: escaping the text as JSON can make it
+    // several times its file's size, and what is sealed no longer compresses.
+    const packed = await deflate(JSON.stringify({ v: STATEMENT_VERSION, statement }));
+    const kept = await this.client.eval(
+      SAVE_HOLD,
+      5,
+      this.fileKey(memberId, importId),
+      this.metaKey(memberId, importId),
+      this.pendingKey(memberId),
+      HOLDS_KEY,
+      HOLD_BYTES_KEY,
+      this.crypto.encryptBytes(packed),
+      JSON.stringify({ accountId }),
+      IMPORT_HOLD_SECONDS,
+      now,
+      now + IMPORT_HOLD_SECONDS * 1000,
+      importId,
+      MAX_PENDING_IMPORTS,
+      this.fileKey(memberId, ''),
+      this.metaKey(memberId, ''),
+      this.holdEntry(memberId, ''),
+      IMPORT_HOLD_BUDGET_BYTES,
+    );
+    if (kept !== 1) throw storeFull();
     return importId;
   }
 
@@ -140,7 +199,8 @@ export class ImportStore {
     if (!meta || !sealed) return null;
     const { accountId } = JSON.parse(meta) as { accountId: string };
     try {
-      const held = JSON.parse(this.crypto.decrypt(sealed)) as {
+      const unpacked = await inflate(this.crypto.decryptBytes(sealed));
+      const held = JSON.parse(unpacked.toString('utf8')) as {
         v?: number;
         statement?: OfxStatement;
       };
@@ -148,7 +208,7 @@ export class ImportStore {
       return { importId, accountId, statement: held.statement };
     } catch {
       // Sealed under a key that is gone, altered, or held by an older release
-      // as a raw file: as good as expired.
+      // uncompressed or as a raw file: as good as expired.
       return null;
     }
   }
@@ -157,13 +217,15 @@ export class ImportStore {
   async refresh(memberId: string, importId: string): Promise<void> {
     await this.client.eval(
       REFRESH_HOLD,
-      3,
+      4,
       this.fileKey(memberId, importId),
       this.metaKey(memberId, importId),
       this.pendingKey(memberId),
+      HOLDS_KEY,
       IMPORT_HOLD_SECONDS,
       Date.now() + IMPORT_HOLD_SECONDS * 1000,
       importId,
+      this.holdEntry(memberId, importId),
     );
   }
 
@@ -172,6 +234,8 @@ export class ImportStore {
       .multi()
       .del(this.fileKey(memberId, importId), this.metaKey(memberId, importId))
       .zrem(this.pendingKey(memberId), importId)
+      .zrem(HOLDS_KEY, this.holdEntry(memberId, importId))
+      .hdel(HOLD_BYTES_KEY, this.holdEntry(memberId, importId))
       .exec();
   }
 

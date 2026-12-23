@@ -193,6 +193,7 @@ export const BUSINESS_ERROR_CODES = [
   'import_statement_currency',
   'import_statement_several',
   'import_statement_unsupported',
+  'import_store_full',
   'import_too_many_recorded',
   'import_too_many_rows',
   'last_passkey',
