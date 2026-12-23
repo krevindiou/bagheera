@@ -11,10 +11,11 @@ import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
 import { FILE, type Preview, confirmImport, startImport } from '../test-support/import-fixtures.js';
+import { MEMBER_QUOTAS } from './member-quotas.js';
+import { OwnershipService } from './ownership.service.js';
 
 // The rows of FILE, after its header line.
 const FILE_ROWS = FILE.split('\n').length - 1;
-import { MEMBER_QUOTAS } from './member-quotas.js';
 
 function messageOf(res: { body: unknown }): string {
   return (res.body as { message: string }).message;
@@ -237,6 +238,27 @@ describe('member quotas', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ importedCount: 0, reconciledCount: FILE_ROWS });
+    });
+
+    it('catches a member up without running their schedulers once at the quota', async () => {
+      const { memberId } = await seedSignedInMember(app);
+      const { accountRow } = await accountHolding(memberId, MEMBER_QUOTAS.operations);
+      await getDb(app).insert(scheduler).values({
+        accountId: accountRow.id,
+        thirdParty: 'Rent',
+        debit: toMinorUnits(50),
+        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+        valueDate: '2026-01-01',
+        frequencyValue: 1,
+        frequencyUnit: 'day',
+      });
+      const generation = app.get(SchedulerGenerationService);
+      const ownership = app.get(OwnershipService);
+      const room = vi.spyOn(ownership, 'quotaRoomLocked');
+
+      expect(await generation.catchUpMember(memberId)).toBe(false);
+      expect(room).not.toHaveBeenCalled();
+      room.mockRestore();
     });
 
     it('generates only the occurrences that fit, the rest once room is made', async () => {
