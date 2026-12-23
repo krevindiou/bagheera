@@ -44,7 +44,9 @@ afterwards.
   Migrations run from the new API image before it replaces the old one.
 - Uncloud's Caddy terminates TLS and routes `/api` and `/health` to the API,
   everything else to the web container. Settings and secrets come from
-  `docker/prod.env` (copy `docker/prod.env.example`).
+  `docker/prod.env` (copy `docker/prod.env.example`), or the file
+  `BAGHEERA_PROD_ENV` names: keep it outside the checkout, which the dev
+  containers mount.
 
 ## Publishing your own images
 

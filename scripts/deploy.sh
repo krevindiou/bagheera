@@ -8,9 +8,10 @@
 #              (x.y.z; a leading v, as in the git tag, is dropped); an older
 #              one rolls back. Defaults to the latest release tag on `origin`.
 #
-# Settings: docker/prod.env (git-ignored, see docker/prod.env.example), a
-# shell file sourced here; anything already in the environment is used when
-# the file doesn't set it. The cluster is whatever `uc` points at: its
+# Settings: $BAGHEERA_PROD_ENV, by default docker/prod.env (git-ignored, see
+# docker/prod.env.example), a shell file sourced here; anything already in the
+# environment is used when the file doesn't set it. A file outside the
+# checkout stays out of reach of the dev containers, which mount it. The cluster is whatever `uc` points at: its
 # current context, or UNCLOUD_CONTEXT / UNCLOUD_CONNECT.
 set -euo pipefail
 
@@ -40,13 +41,14 @@ if ! command -v uc >/dev/null; then
 	exit 1
 fi
 
-if [ -f docker/prod.env ]; then
+env_file=${BAGHEERA_PROD_ENV:-docker/prod.env}
+if [ -f "$env_file" ]; then
 	set -a
 	# shellcheck source=/dev/null
-	. docker/prod.env
+	. "$env_file"
 	set +a
 fi
-: "${IMAGE_NAMESPACE:?set IMAGE_NAMESPACE in docker/prod.env}"
+: "${IMAGE_NAMESPACE:?set IMAGE_NAMESPACE in $env_file}"
 
 # All images must exist for the tag: a publish cancelled halfway leaves some,
 # and rolling out only those would pair them with the previous release.
