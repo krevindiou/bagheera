@@ -90,19 +90,26 @@ const flat = computed(() => [
 ]);
 const optionId = (index: number) => `${uid}-option-${index}`;
 const indexOf = (option: Option) => flat.value.indexOf(option);
+const chosenIndex = () =>
+  Math.max(
+    0,
+    flat.value.findIndex((o) => o.id === (model.value ?? '')),
+  );
 
 function show() {
   if (open.value || field.value?.disabled) return;
   query.value = null;
-  active.value = Math.max(
-    0,
-    flat.value.findIndex((o) => o.id === (model.value ?? '')),
-  );
+  active.value = chosenIndex();
   open.value = true;
+  // Typing replaces the label rather than adding to it.
+  field.value?.select();
 }
 function close() {
   open.value = false;
   query.value = null;
+  // Still focused after a pick or Escape: the next keystroke replaces too,
+  // once the field shows the chosen label again.
+  if (document.activeElement === field.value) void nextTick(() => field.value?.select());
 }
 function pick(option: Option) {
   // Single mode, so T is a string: widened for the generic SFC's checker.
@@ -110,15 +117,15 @@ function pick(option: Option) {
   close();
 }
 
-function onFocus() {
-  show();
-  field.value?.select();
-}
 function onInput(event: Event) {
   query.value = (event.target as HTMLInputElement).value;
   open.value = true;
-  // Typing aims at a category: the first match, not the empty option.
-  active.value = emptyOption.value && flat.value.length > 1 ? 1 : 0;
+  // Typing aims at a category: the first match, never the empty option,
+  // so Enter on no match changes nothing (-1: nothing highlighted). An
+  // emptied field highlights the chosen one again.
+  const firstMatch = emptyOption.value ? 1 : 0;
+  if (!query.value.trim()) active.value = chosenIndex();
+  else active.value = flat.value.length > firstMatch ? firstMatch : -1;
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -202,7 +209,7 @@ watch([active, flat], async () => {
       :aria-controls="`${uid}-listbox`"
       :aria-activedescendant="open && flat[active] ? optionId(active) : undefined"
       :value="query ?? chosenLabel"
-      @focus="onFocus"
+      @focus="show"
       @click="show"
       @input="onInput"
       @keydown="onKeydown"
@@ -217,9 +224,11 @@ watch([active, flat], async () => {
       :style="listboxStyle"
       :aria-label="typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined"
       :aria-labelledby="!attrs['aria-label'] && attrs.id ? `${attrs.id}-label` : undefined"
+      @mousedown.prevent
     >
-      <!-- mousedown.prevent: the field keeps the focus, so its blur
-           doesn't close the list before the click picks. -->
+      <!-- mousedown.prevent: a press anywhere in the list leaves the focus
+           in the field, so its blur doesn't close the list before a click
+           picks. -->
       <li
         v-if="emptyOption"
         :id="optionId(0)"
@@ -228,7 +237,6 @@ watch([active, flat], async () => {
         class="category-option"
         :class="{ active: active === 0 }"
         :aria-selected="!model"
-        @mousedown.prevent
         @click="pick(emptyOption)"
       >
         {{ emptyOption.label }}
@@ -245,8 +253,7 @@ watch([active, flat], async () => {
               class="category-option"
               :class="{ active: active === indexOf(o) }"
               :aria-selected="model === o.id"
-              @mousedown.prevent
-              @click="pick(o)"
+                    @click="pick(o)"
             >
               {{ o.label }}
             </li>
@@ -262,8 +269,7 @@ watch([active, flat], async () => {
               :id="`${uid}-group-${group.options[0]!.id}`"
               role="presentation"
               class="category-group-label"
-              @mousedown.prevent
-            >
+                  >
               {{ group.label }}
             </li>
             <li
@@ -275,8 +281,7 @@ watch([active, flat], async () => {
               class="category-option"
               :class="{ active: active === indexOf(o), 'category-option-child': o.child }"
               :aria-selected="model === o.id"
-              @mousedown.prevent
-              @click="pick(o)"
+                    @click="pick(o)"
             >
               {{ o.label }}
             </li>
@@ -297,6 +302,7 @@ watch([active, flat], async () => {
       :aria-label="$t('operations.filterCategories')"
       :placeholder="$t('operations.filterCategories')"
       :aria-controls="attrs.id ? String(attrs.id) : undefined"
+      @keydown.enter.prevent
     />
     <div
       v-bind="attrs"

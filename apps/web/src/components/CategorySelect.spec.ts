@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { groupCategories, type Category } from '../domain/referenceData';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import CategorySelect from './CategorySelect.vue';
@@ -137,8 +138,11 @@ describe('CategorySelect (single)', () => {
     const wrapper = mountSelect({ props: { emptyLabel: 'No category' } });
     await field(wrapper).trigger('focus');
 
-    for (const target of wrapper.findAll('[role="option"], .category-group-label')) {
-      const event = new MouseEvent('mousedown', { cancelable: true });
+    await field(wrapper).setValue('zzz');
+    for (const target of wrapper.findAll(
+      '[role="listbox"], [role="option"], .category-no-match',
+    )) {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
       target.element.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(true);
     }
@@ -255,6 +259,42 @@ describe('CategorySelect (single)', () => {
     expect(activeText(wrapper)).toBe('Rent');
   });
 
+  it('keeps the chosen category on Enter in an emptied field', async () => {
+    const wrapper = mountSelect({ props: { emptyLabel: 'No category', modelValue: 'c3' } });
+    await typeInto(wrapper, 'gro');
+    await field(wrapper).setValue('');
+    expect(activeText(wrapper)).toBe('Rent');
+
+    await field(wrapper).trigger('keydown', { key: 'Enter' });
+    expect(wrapper.props('modelValue')).toBe('c3');
+  });
+
+  it('keeps the chosen category on Enter when nothing matches, the empty option listed', async () => {
+    const wrapper = mountSelect({ props: { emptyLabel: 'No category', modelValue: 'c3' } });
+    await typeInto(wrapper, 'zzz');
+    expect(field(wrapper).attributes('aria-activedescendant')).toBeUndefined();
+
+    await field(wrapper).trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    await field(wrapper).trigger('keydown', { key: 'ArrowDown' });
+    expect(activeText(wrapper)).toBe('No category');
+  });
+
+  it('selects the label on opening and after a pick, so typing replaces it', async () => {
+    const wrapper = mountSelect({ props: { modelValue: 'c3' } });
+    const input = field(wrapper).element;
+    const selected = () => [input.selectionStart, input.selectionEnd];
+    input.focus();
+    await field(wrapper).trigger('focus');
+    expect(selected()).toEqual([0, 'Rent'.length]);
+
+    await field(wrapper).trigger('keydown', { key: 'ArrowDown' });
+    await field(wrapper).trigger('keydown', { key: 'Enter' });
+    await nextTick();
+    expect(input.value).toBe('Énergie');
+    expect(selected()).toEqual([0, 'Énergie'.length]);
+  });
+
   it('picks nothing on Enter when nothing matches', async () => {
     const wrapper = mountSelect({ props: { modelValue: 'c3' } });
     await typeInto(wrapper, 'zzz');
@@ -344,6 +384,11 @@ describe('CategorySelect (multiple)', () => {
 
     await filter.setValue('');
     expect(wrapper.find<HTMLInputElement>('input[value="c3"]').element.checked).toBe(true);
+
+    // Enter in the filter doesn't submit the form around it.
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    filter.element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
   });
 
   it('derives the checkbox-list group id and aria-labelledby from the given id', () => {
