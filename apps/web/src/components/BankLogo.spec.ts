@@ -4,7 +4,9 @@ import BankLogo from './BankLogo.vue';
 
 describe('BankLogo', () => {
   it('shows the logo as a decorative image', () => {
-    const wrapper = mount(BankLogo, { props: { bank: { name: 'CIC', logo: 'data:image/png;base64,AA' } } });
+    const wrapper = mount(BankLogo, {
+      props: { bank: { name: 'CIC', logo: 'data:image/png;base64,AA' } },
+    });
     expect(wrapper.find('img').attributes('src')).toBe('data:image/png;base64,AA');
     expect(wrapper.find('img').attributes('alt')).toBe('');
     expect(wrapper.attributes('aria-hidden')).toBe('true');

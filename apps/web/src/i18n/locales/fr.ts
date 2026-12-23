@@ -162,7 +162,8 @@ export default {
     bankLogoLabel: 'Logo',
     bankLogoRemove: 'Retirer le logo',
     bankLogoUnreadable: "Ce fichier n'est pas une image que ce navigateur sait lire.",
-    bankLogoTooLarge: 'Cette image reste trop lourde une fois redimensionnée. Essayez-en une plus simple.',
+    bankLogoTooLarge:
+      'Cette image reste trop lourde une fois redimensionnée. Essayez-en une plus simple.',
     noAccountsForBank: 'Aucun compte',
     bank: 'Banque',
     existingBank: 'Utiliser une banque existante',

@@ -149,14 +149,17 @@ describe('EditBankForm', () => {
   it.each([
     ['unreadable', 'This file is not an image this browser can read.'],
     ['tooLarge', 'This image stays too heavy once resized. Try a simpler one.'],
-  ] as const)('explains a logo that fails as %s and keeps the current one', async (reason, text) => {
-    vi.mocked(resizeBankLogo).mockRejectedValueOnce(new BankLogoError(reason));
-    const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
-    await pickLogo(wrapper);
+  ] as const)(
+    'explains a logo that fails as %s and keeps the current one',
+    async (reason, text) => {
+      vi.mocked(resizeBankLogo).mockRejectedValueOnce(new BankLogoError(reason));
+      const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
+      await pickLogo(wrapper);
 
-    expect(wrapper.text()).toContain(text);
-    expect(wrapper.find('img').exists()).toBe(false);
-  });
+      expect(wrapper.text()).toContain(text);
+      expect(wrapper.find('img').exists()).toBe(false);
+    },
+  );
 
   it('emits cancel when the cancel button is clicked', async () => {
     const wrapper = mount(EditBankForm, { ...withGlobalPlugins(), props: { bank } });
