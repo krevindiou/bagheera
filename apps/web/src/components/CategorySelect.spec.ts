@@ -174,9 +174,11 @@ describe('CategorySelect (single)', () => {
       } as DOMRect);
       const listbox = wrapper.find('[role="listbox"]').element as HTMLElement;
       vi.spyOn(listbox, 'offsetWidth', 'get').mockReturnValue(list.width);
-      // No border: offset, client and scroll heights are all its height.
+      // No border: offset, client and scroll heights are all its height,
+      // and 0 while hidden, as a browser measures a list not yet shown.
+      const shown = () => !listbox.hidden && listbox.style.display !== 'none';
       for (const size of ['offsetHeight', 'clientHeight', 'scrollHeight'] as const) {
-        vi.spyOn(listbox, size, 'get').mockReturnValue(list.height);
+        vi.spyOn(listbox, size, 'get').mockImplementation(() => (shown() ? list.height : 0));
       }
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
       vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(700);
@@ -196,6 +198,7 @@ describe('CategorySelect (single)', () => {
       expect(listbox.style.top).toBe('132px');
       expect(listbox.style.left).toBe('50px');
       expect(listbox.style.minWidth).toBe('200px');
+      expect(listbox.style.maxHeight).toBe('288px'); // 18rem at most
     });
 
     it('opens above a field near the bottom, right-aligned near the right edge', async () => {

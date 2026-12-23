@@ -148,6 +148,8 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+// Shown and hidden with `hidden`, set while rendering, not v-show, whose
+// display change can land after the post-flush watcher below measures it.
 // Fixed, so a card's or a cell's `overflow` can't clip the list; it hangs
 // below the field, or above it when it wouldn't fit in the visible area,
 // or, fitting on neither side, on the roomier one, cut to that room.
@@ -234,7 +236,7 @@ watch([active, flat], async () => {
       @blur="close"
     />
     <ul
-      v-show="open"
+      :hidden="!open"
       :id="`${uid}-listbox`"
       ref="listbox"
       class="category-listbox"
