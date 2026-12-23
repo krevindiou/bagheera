@@ -274,10 +274,15 @@ watch([active, flat], async () => {
           </li>
         </ul>
       </li>
-      <li v-if="comboGroups.length === 0" class="category-no-match">
+      <!-- Hidden from assistive tech: a listbox holds only options and
+           groups. The status below says it instead. -->
+      <li v-if="comboGroups.length === 0" class="category-no-match" aria-hidden="true">
         {{ $t('operations.noMatchingCategory') }}
       </li>
     </ul>
+    <span class="visually-hidden" role="status">
+      {{ open && comboGroups.length === 0 ? $t('operations.noMatchingCategory') : '' }}
+    </span>
   </template>
   <template v-else>
     <input

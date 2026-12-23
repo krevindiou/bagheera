@@ -97,6 +97,11 @@ describe('CategorySelect (single)', () => {
     await field(wrapper).setValue('zzz');
     expect(optionTexts(wrapper)).toEqual(['No category']);
     expect(wrapper.find('.category-no-match').text()).toBe('No matching category');
+    // Said by a status, since a listbox's other children go unannounced.
+    expect(wrapper.find('[role="status"]').text()).toBe('No matching category');
+
+    await field(wrapper).setValue('food');
+    expect(wrapper.find('[role="status"]').text()).toBe('');
   });
 
   it('picks the first match on Enter, not the empty option', async () => {
