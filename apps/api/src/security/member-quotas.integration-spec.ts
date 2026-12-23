@@ -10,12 +10,7 @@ import { SchedulerGenerationService } from '../schedulers/generation.service.js'
 import { seedSignedInMember } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
 import { insertAccount, insertBank } from '../test-support/db-fixtures.js';
-import {
-  FILE,
-  type Preview,
-  confirmImport,
-  startImport,
-} from '../test-support/import-fixtures.js';
+import { FILE, type Preview, confirmImport, startImport } from '../test-support/import-fixtures.js';
 
 // The rows of FILE, after its header line.
 const FILE_ROWS = FILE.split('\n').length - 1;
@@ -222,14 +217,20 @@ describe('member quotas', () => {
       const first = await startImport(fixture, accountRow.id, FILE);
       expect((await confirmImport(fixture, first.importId, { reconcile: false })).status).toBe(200);
       const other = await insertAccount(getDb(app), bankRow.id);
-      await getDb(app).insert(operation).values({
-        accountId: other.id,
-        paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-        thirdParty: 'Past the quota',
-        debit: toMinorUnits(1),
-      });
+      await getDb(app)
+        .insert(operation)
+        .values({
+          accountId: other.id,
+          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+          thirdParty: 'Past the quota',
+          debit: toMinorUnits(1),
+        });
       const again = await startImport(fixture, accountRow.id, FILE);
-      const preview = await fixture.mutate('post', `/operations/import/${again.importId}/preview`, {});
+      const preview = await fixture.mutate(
+        'post',
+        `/operations/import/${again.importId}/preview`,
+        {},
+      );
       const reconcileLines = (preview.body as Preview).rows.map((row) => row.line);
 
       const res = await confirmImport(fixture, again.importId, { reconcileLines });
