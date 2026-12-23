@@ -9,6 +9,7 @@ import { account, bank, member, scheduler } from '../db/schema/index.js';
 import { metrics } from '../logging/metrics.js';
 import { TransferService } from '../operations/transfer.service.js';
 import type { MemberId } from '../security/ids.js';
+import { MEMBER_QUOTAS } from '../security/member-quotas.js';
 import { OwnershipService } from '../security/ownership.service.js';
 import { isFullyActive } from '../security/reachable.js';
 import {
@@ -186,6 +187,14 @@ export class SchedulerGenerationService {
   // another's already-generated occurrences. Resolves to whether the budget
   // ran out, i.e. whether some may still be behind.
   async catchUpMember(memberId: string, budget = MAX_OCCURRENCES_PER_RUN): Promise<boolean> {
+    // At the quota, each scheduler would lock the member and count again to
+    // generate nothing: counted once here, unlocked, as a shortcut only (each
+    // scheduler still counts with the member locked).
+    const held = await this.ownership.countOwned('operations', memberId as MemberId, this.db);
+    if (held >= MEMBER_QUOTAS.operations) {
+      return false;
+    }
+
     const rows = await this.db
       .select({ id: scheduler.id })
       .from(scheduler)
