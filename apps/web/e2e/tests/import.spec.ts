@@ -168,7 +168,7 @@ test('suggest the category given to an earlier operation of the same third party
   const category = page.getByTestId('import-row-category');
   await expect(category).toHaveValue(en.operations.noCategory);
   await category.click();
-  await page.getByRole('option').nth(1).click();
+  await page.getByRole('listbox').getByRole('option').nth(1).click();
   const chosen = await category.inputValue();
   await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
@@ -182,7 +182,7 @@ test('suggest the category given to an earlier operation of the same third party
   await expect(page.getByTestId('import-category-suggested')).toBeVisible();
 
   await category.click();
-  await page.getByRole('option', { name: en.operations.noCategory, exact: true }).click();
+  await page.getByRole('listbox').getByRole('option', { name: en.operations.noCategory, exact: true }).click();
   await expect(page.getByTestId('import-category-suggested')).toHaveCount(0);
   await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
@@ -319,7 +319,7 @@ test('import from the top bar into the account on screen, a category chosen for 
   await expect(page.getByTestId('import-batch')).toContainText('2 selected');
   const batchCategory = page.locator('#import-batch-category');
   await batchCategory.click();
-  const firstOption = page.getByRole('option').nth(1);
+  const firstOption = page.getByRole('listbox').getByRole('option').nth(1);
   const firstCategory = (await firstOption.textContent())?.trim() ?? '';
   await firstOption.click();
   await page.getByTestId('import-batch-apply').click();
