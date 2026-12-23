@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import { chosenCategory, pickCategory } from '../../test-support/categoryCombobox';
 import { useSessionStore } from '../../stores/session.store';
 import type { Category, SearchCriteria } from '../../domain/referenceData';
 import OperationFilterBar from './OperationFilterBar.vue';
@@ -36,7 +37,7 @@ describe('OperationFilterBar', () => {
     ]);
 
     await wrapper.setProps({ criteria: wrapper.emitted('apply')![0]![0] as SearchCriteria });
-    await wrapper.get('#filter-category').setValue('c1');
+    await pickCategory(wrapper, '#filter-category', 'c1');
     await wrapper.get('#filter-reconciled').setValue('false');
     expect(wrapper.emitted('apply')![2]).toEqual([
       { notes: 'keys', dateFrom: '2026-02-01', dateTo: '2026-02-28', reconciled: false },
@@ -56,7 +57,7 @@ describe('OperationFilterBar', () => {
     });
     expect((wrapper.get('#filter-text').element as HTMLInputElement).value).toBe('rent');
     expect((wrapper.get('#filter-period').element as HTMLSelectElement).value).toBe('thisMonth');
-    expect((wrapper.get('#filter-category').element as HTMLSelectElement).value).toBe('c2');
+    expect(chosenCategory(wrapper, '#filter-category')).toBe('c2');
     expect((wrapper.get('#filter-reconciled').element as HTMLSelectElement).value).toBe('true');
   });
 
@@ -103,7 +104,7 @@ describe('OperationFilterBar', () => {
     };
     const wrapper = mountBar(all);
     await wrapper.get('#filter-period').setValue('');
-    await wrapper.get('#filter-category').setValue('');
+    await pickCategory(wrapper, '#filter-category', '');
     await wrapper.get('#filter-reconciled').setValue('');
     await wrapper.get('#filter-text').setValue('');
     await wrapper.get('#filter-text').trigger('keydown', { key: 'Enter' });

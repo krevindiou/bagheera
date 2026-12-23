@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+import { categoryOptionTexts, pickCategory } from '../../test-support/categoryCombobox';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
@@ -85,9 +86,9 @@ describe('BatchEditForm', () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200, { updatedCount: 2 }));
     const wrapper = await mountForm([operation('o1'), operation('o2')]);
     await wrapper.find('#batch-edit-change-category').setValue(true);
-    const options = wrapper.findAll('#batch-edit-category option').map((o) => o.text());
+    const options = categoryOptionTexts(wrapper, '#batch-edit-category');
     expect(options).toEqual(['No category', 'Food']);
-    await wrapper.find('#batch-edit-category').setValue(CATEGORY_FOOD);
+    await pickCategory(wrapper, '#batch-edit-category', CATEGORY_FOOD);
 
     await submit(wrapper);
 

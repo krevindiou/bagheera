@@ -166,9 +166,10 @@ test('suggest the category given to an earlier operation of the same third party
 
   await uploadAndPreview({ date: '20260305', amount: '-12.50', name: 'E2E Market' });
   const category = page.getByTestId('import-row-category');
-  await expect(category.locator('option:checked')).toHaveText(en.operations.noCategory);
-  await category.selectOption({ index: 1 });
-  const chosen = (await category.locator('option:checked').textContent()) ?? '';
+  await expect(category).toHaveValue(en.operations.noCategory);
+  await category.click();
+  await page.getByRole('option').nth(1).click();
+  const chosen = await category.inputValue();
   await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
   await expect(
@@ -177,10 +178,11 @@ test('suggest the category given to an earlier operation of the same third party
 
   // Another day, same third party: the category comes back on its own.
   await uploadAndPreview({ date: '20260309', amount: '-8.00', name: 'E2E Market' });
-  await expect(category.locator('option:checked')).toHaveText(chosen);
+  await expect(category).toHaveValue(chosen);
   await expect(page.getByTestId('import-category-suggested')).toBeVisible();
 
-  await category.selectOption({ label: en.operations.noCategory });
+  await category.click();
+  await page.getByRole('option', { name: en.operations.noCategory, exact: true }).click();
   await expect(page.getByTestId('import-category-suggested')).toHaveCount(0);
   await page.getByTestId('import-next').click();
   await page.getByTestId('import-confirm').click();
@@ -316,12 +318,14 @@ test('import from the top bar into the account on screen, a category chosen for 
   await page.getByTestId('import-select-all').check();
   await expect(page.getByTestId('import-batch')).toContainText('2 selected');
   const batchCategory = page.locator('#import-batch-category');
-  const firstCategory = (await batchCategory.locator('option').nth(1).textContent())?.trim() ?? '';
-  await batchCategory.selectOption({ index: 1 });
+  await batchCategory.click();
+  const firstOption = page.getByRole('option').nth(1);
+  const firstCategory = (await firstOption.textContent())?.trim() ?? '';
+  await firstOption.click();
   await page.getByTestId('import-batch-apply').click();
   await expect(page.getByTestId('import-batch-status')).toHaveText('Applied to 2 rows.');
-  for (const select of await page.getByTestId('import-row-category').all()) {
-    await expect(select.locator('option:checked')).toHaveText(firstCategory);
+  for (const field of await page.getByTestId('import-row-category').all()) {
+    await expect(field).toHaveValue(firstCategory);
   }
 
   await page.getByTestId('import-next').click();

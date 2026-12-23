@@ -305,7 +305,7 @@ const amountLabel = computed(() => {
 /* A select shows only what fits: keep the payment method and the category
    readable, "Parent > Child" included. */
 .import-method-cell select,
-.import-category-cell select {
+.import-category-cell .form-select {
   min-width: 0;
 }
 
@@ -329,7 +329,7 @@ const amountLabel = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 .import-method-cell select,
-.import-category-cell select {
+.import-category-cell .form-select {
   width: 100%;
 }
 
@@ -403,7 +403,7 @@ const amountLabel = computed(() => {
   }
 
   .import-method-cell select,
-  .import-category-cell select {
+  .import-category-cell .form-select {
     min-width: 0;
   }
 

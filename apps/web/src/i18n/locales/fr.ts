@@ -214,6 +214,8 @@ export default {
     amount: 'Montant',
     category: 'Catégorie',
     noCategory: 'Aucune catégorie',
+    filterCategories: 'Filtrer les catégories',
+    noMatchingCategory: 'Aucune catégorie correspondante',
     paymentMethod: 'Moyen de paiement',
     choosePaymentMethod: 'Choisir un moyen de paiement…',
     transferAccount: 'Virement vers le compte',
