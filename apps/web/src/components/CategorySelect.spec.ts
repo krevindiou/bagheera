@@ -284,6 +284,9 @@ describe('CategorySelect (single)', () => {
     const selected = () => [input.selectionStart, input.selectionEnd];
     input.focus();
     await field(wrapper).trigger('focus');
+    // A click puts WebKit's caret after the focus event: selected in a timeout.
+    input.setSelectionRange(2, 2);
+    await new Promise((resolve) => setTimeout(resolve));
     expect(selected()).toEqual([0, 'Rent'.length]);
 
     await field(wrapper).trigger('keydown', { key: 'ArrowDown' });
