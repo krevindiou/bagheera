@@ -10,9 +10,16 @@ tests live in `docker/backup/` and `docker/Dockerfile.backup`.
 
 Only the Postgres dump (`pg_dump -Fc`, role `bagheera`, over the internal
 network). **`docker/prod.env` is not backed up, and it is your job to keep a
-copy of it somewhere safe and off the server.** `CRYPTO_KEYS` above all: the
-encrypted fields in the database cannot be read without them, so a backup
-restored without `CRYPTO_KEYS` is unusable. Keep alongside it:
+copy of it somewhere safe and off the server.**
+
+The dump holds every Member's data in clear: emails, banks, accounts,
+operations with their labels and notes. No column is encrypted: what protects
+a backup is the encryption of its destination, so whoever holds the restic
+password or the age private key reads it all. `CRYPTO_KEYS` only seals what
+lives outside the database (the links emailed at sign-up and at an email
+change, the bank files held during an import): a backup restored with other
+keys is complete, and only those links and imports in progress stop working.
+Keep alongside `docker/prod.env`:
 
 - `RESTIC_PASSWORD`: the restic repository is encrypted with it, and a lost
   password makes the whole repository unreadable.
