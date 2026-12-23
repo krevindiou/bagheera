@@ -149,9 +149,15 @@ function place() {
   const below = rect.bottom + 2;
   const height = listbox.value.offsetHeight;
   const fits = below + height <= window.innerHeight || rect.top - 2 - height < 0;
+  // Wider than a field near the right edge: aligned on the field's right
+  // edge instead, which is on screen, unlike the viewport's (a scroll
+  // container's scrollbar can cover it).
+  const width = Math.max(rect.width, listbox.value.offsetWidth);
+  const overflows = rect.left + width > document.documentElement.clientWidth;
+  const left = Math.max(0, overflows ? rect.right - width : rect.left);
   listboxStyle.value = {
     top: `${fits ? below : rect.top - 2 - height}px`,
-    left: `${rect.left}px`,
+    left: `${left}px`,
     minWidth: `${rect.width}px`,
   };
 }
@@ -329,6 +335,8 @@ watch([active, flat], async () => {
 .category-listbox {
   position: fixed;
   z-index: 1060;
+  /* Its own width wherever it sits, so place() can shift it off the edge. */
+  width: max-content;
   max-width: min(20rem, calc(100vw - 1rem));
   max-height: 18rem;
   margin: 0;
