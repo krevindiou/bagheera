@@ -255,11 +255,12 @@ describe('ImportStore', () => {
 
       expect(client.eval).toHaveBeenCalledWith(
         expect.stringContaining("redis.call('exists', KEYS[1], KEYS[2]) < 2"),
-        4,
+        5,
         `import:file:${MEMBER}:i-1`,
         `import:meta:${MEMBER}:i-1`,
         `import:pending:${MEMBER}`,
         'import:holds',
+        'import:hold-bytes',
         IMPORT_HOLD_SECONDS,
         1_000 + IMPORT_HOLD_SECONDS * 1000,
         'i-1',
