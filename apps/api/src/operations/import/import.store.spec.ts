@@ -1,8 +1,10 @@
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { Redis as IORedis } from 'ioredis';
 import { afterEach, vi, type Mock } from 'vitest';
 import { testCryptoService } from '../../test-support/test-crypto-service.js';
 import type { OfxStatement } from './ofx.js';
 import {
+  IMPORT_HOLD_BUDGET_BYTES,
   IMPORT_HOLD_SECONDS,
   ImportStore,
   MAX_PENDING_IMPORTS,
@@ -30,7 +32,29 @@ const STATEMENT: OfxStatement = {
 };
 
 const sealedStatement = (statement: unknown = STATEMENT, v: number = STATEMENT_VERSION) =>
-  crypto.encrypt(JSON.stringify({ v, statement }));
+  crypto.encryptBytes(deflateRawSync(JSON.stringify({ v, statement })));
+
+const unsealed = (sealed: string): unknown =>
+  JSON.parse(inflateRawSync(crypto.decryptBytes(sealed)).toString('utf8'));
+
+// The arguments save() hands its script: the script, the key count, the five
+// keys, then the values.
+const SAVE_ARGS = {
+  file: 2,
+  meta: 3,
+  pending: 4,
+  holds: 5,
+  holdBytes: 6,
+  sealed: 7,
+  details: 8,
+  holdSeconds: 9,
+  importId: 12,
+  mostPending: 13,
+  filePrefix: 14,
+  metaPrefix: 15,
+  holdPrefix: 16,
+  budget: 17,
+} as const;
 
 interface FakeClient {
   multi: Mock;
@@ -40,7 +64,7 @@ interface FakeClient {
   eval: Mock;
 }
 
-const CHAIN_STEPS = ['set', 'del', 'zadd', 'zrem', 'zremrangebyscore', 'expire', 'eval'] as const;
+const CHAIN_STEPS = ['set', 'del', 'zadd', 'zrem', 'hdel', 'zremrangebyscore', 'expire', 'eval'] as const;
 type Chain = Record<(typeof CHAIN_STEPS)[number] | 'exec', Mock>;
 
 function fakeClient(): { client: FakeClient; chain: Chain } {
@@ -68,39 +92,57 @@ function holding(meta: string | null, sealed: string | null) {
 }
 
 describe('ImportStore', () => {
-  it('keeps the statement and its owner under the Member, with an expiry', async () => {
-    const { client, chain } = fakeClient();
+  // What save() handed its script.
+  function savedArgs(client: FakeClient): unknown[] {
+    const call = client.eval.mock.calls.find(([script]) =>
+      String(script).includes("redis.call('hvals', KEYS[5])"),
+    );
+    expect(call).toBeDefined();
+    return call as unknown[];
+  }
+
+  it('keeps the statement and its owner under the Member, with an expiry, in one step', async () => {
+    const { client } = fakeClient();
 
     const importId = await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
 
-    expect(chain.set).toHaveBeenCalledWith(
-      `import:file:${MEMBER}:${importId}`,
-      expect.any(String),
-      'EX',
-      IMPORT_HOLD_SECONDS,
-    );
-    expect(chain.set).toHaveBeenCalledWith(
-      `import:meta:${MEMBER}:${importId}`,
-      JSON.stringify({ accountId: ACCOUNT }),
-      'EX',
-      IMPORT_HOLD_SECONDS,
-    );
-    expect(chain.exec).toHaveBeenCalled();
+    const args = savedArgs(client);
+    expect(args[1]).toBe(5);
+    expect(args[SAVE_ARGS.file]).toBe(`import:file:${MEMBER}:${importId}`);
+    expect(args[SAVE_ARGS.meta]).toBe(`import:meta:${MEMBER}:${importId}`);
+    expect(args[SAVE_ARGS.details]).toBe(JSON.stringify({ accountId: ACCOUNT }));
+    expect(args[SAVE_ARGS.holdSeconds]).toBe(IMPORT_HOLD_SECONDS);
   });
 
-  it('holds the statement encrypted, not as it was read', async () => {
-    const { client, chain } = fakeClient();
+  it('holds the statement compressed and encrypted, not as it was read', async () => {
+    const { client } = fakeClient();
 
-    const importId = await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
+    await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
 
-    const held = chain.set.mock.calls.find(
-      ([key]) => key === `import:file:${MEMBER}:${importId}`,
-    )?.[1] as string;
+    const held = savedArgs(client)[SAVE_ARGS.sealed] as string;
     expect(held).not.toContain('123456789');
     expect(held).not.toContain('BAKERY');
-    expect(JSON.parse(crypto.decrypt(held))).toEqual({
-      v: STATEMENT_VERSION,
-      statement: STATEMENT,
+    expect(unsealed(held)).toEqual({ v: STATEMENT_VERSION, statement: STATEMENT });
+  });
+
+  it('counts the statement in the budget every Member shares', async () => {
+    const { client } = fakeClient();
+
+    await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
+
+    const args = savedArgs(client);
+    expect(args[SAVE_ARGS.holds]).toBe('import:holds');
+    expect(args[SAVE_ARGS.holdBytes]).toBe('import:hold-bytes');
+    expect(args[SAVE_ARGS.holdPrefix]).toBe(`${MEMBER}:`);
+    expect(args[SAVE_ARGS.budget]).toBe(IMPORT_HOLD_BUDGET_BYTES);
+  });
+
+  it('refuses the upload when the budget has no room left', async () => {
+    const { client } = fakeClient();
+    client.eval.mockResolvedValue(0);
+
+    await expect(storeOver(client).save(MEMBER, ACCOUNT, STATEMENT)).rejects.toMatchObject({
+      response: { code: 'import_store_full' },
     });
   });
 
@@ -153,8 +195,15 @@ describe('ImportStore', () => {
         'a raw file, as an earlier release held it',
         crypto.encryptBytes(Buffer.from('OFXHEADER:100')),
       ],
+      [
+        'uncompressed, as an earlier release held it',
+        crypto.encrypt(JSON.stringify({ v: STATEMENT_VERSION, statement: STATEMENT })),
+      ],
       ['of another version', sealedStatement(STATEMENT, STATEMENT_VERSION + 1)],
-      ['without a statement', crypto.encrypt(JSON.stringify({ v: STATEMENT_VERSION }))],
+      [
+        'without a statement',
+        crypto.encryptBytes(deflateRawSync(JSON.stringify({ v: STATEMENT_VERSION }))),
+      ],
     ])('returns null when the held statement is %s', async (_what, held) => {
       const { client } = fakeClient();
       client.get.mockImplementation(holding(JSON.stringify({ accountId: ACCOUNT }), held));
@@ -168,8 +217,8 @@ describe('ImportStore', () => {
       client.get.mockImplementation(
         holding(
           meta,
-          testCryptoService('2').encrypt(
-            JSON.stringify({ v: STATEMENT_VERSION, statement: STATEMENT }),
+          testCryptoService('2').encryptBytes(
+            deflateRawSync(JSON.stringify({ v: STATEMENT_VERSION, statement: STATEMENT })),
           ),
         ),
       );
@@ -197,13 +246,15 @@ describe('ImportStore', () => {
 
       expect(client.eval).toHaveBeenCalledWith(
         expect.stringContaining("redis.call('exists', KEYS[1], KEYS[2]) < 2"),
-        3,
+        4,
         `import:file:${MEMBER}:i-1`,
         `import:meta:${MEMBER}:i-1`,
         `import:pending:${MEMBER}`,
+        'import:holds',
         IMPORT_HOLD_SECONDS,
         1_000 + IMPORT_HOLD_SECONDS * 1000,
         'i-1',
+        `${MEMBER}:i-1`,
       );
     });
   });
@@ -219,42 +270,36 @@ describe('ImportStore', () => {
         `import:meta:${MEMBER}:i-1`,
       );
       expect(chain.zrem).toHaveBeenCalledWith(`import:pending:${MEMBER}`, 'i-1');
+      expect(chain.zrem).toHaveBeenCalledWith('import:holds', `${MEMBER}:i-1`);
+      expect(chain.hdel).toHaveBeenCalledWith('import:hold-bytes', `${MEMBER}:i-1`);
       expect(chain.exec).toHaveBeenCalled();
     });
   });
 
   describe('pending imports', () => {
     it('registers the upload under the Member until its hold ends', async () => {
-      const { client, chain } = fakeClient();
+      vi.useFakeTimers({ now: 1_000 });
+      const { client } = fakeClient();
 
       const importId = await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
 
-      expect(chain.zremrangebyscore).toHaveBeenCalledWith(
-        `import:pending:${MEMBER}`,
-        '-inf',
-        expect.any(Number),
-      );
-      expect(chain.zadd).toHaveBeenCalledWith(
-        `import:pending:${MEMBER}`,
-        expect.any(Number),
-        importId,
-      );
-      expect(chain.expire).toHaveBeenCalledWith(`import:pending:${MEMBER}`, IMPORT_HOLD_SECONDS);
+      const args = savedArgs(client);
+      expect(args[SAVE_ARGS.pending]).toBe(`import:pending:${MEMBER}`);
+      expect(args[SAVE_ARGS.importId]).toBe(importId);
+      expect(args[SAVE_ARGS.importId - 1]).toBe(1_000 + IMPORT_HOLD_SECONDS * 1000);
+      vi.useRealTimers();
     });
 
-    it('makes room past the limit in the same transaction as the upload', async () => {
-      const { client, chain } = fakeClient();
+    it('makes room past the limit in the same step as the upload', async () => {
+      const { client } = fakeClient();
 
       await storeOver(client).save(MEMBER, ACCOUNT, STATEMENT);
 
-      expect(chain.eval).toHaveBeenCalledWith(
-        expect.stringContaining("redis.call('zpopmin', KEYS[1], extra)"),
-        1,
-        `import:pending:${MEMBER}`,
-        MAX_PENDING_IMPORTS,
-        `import:file:${MEMBER}:`,
-        `import:meta:${MEMBER}:`,
-      );
+      const args = savedArgs(client);
+      expect(args[0]).toContain("redis.call('zpopmin', KEYS[3], extra)");
+      expect(args[SAVE_ARGS.mostPending]).toBe(MAX_PENDING_IMPORTS);
+      expect(args[SAVE_ARGS.filePrefix]).toBe(`import:file:${MEMBER}:`);
+      expect(args[SAVE_ARGS.metaPrefix]).toBe(`import:meta:${MEMBER}:`);
     });
   });
 

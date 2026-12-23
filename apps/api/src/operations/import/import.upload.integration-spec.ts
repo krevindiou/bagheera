@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { asc, eq } from 'drizzle-orm';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import type { Redis as IORedis } from 'ioredis';
@@ -8,7 +9,12 @@ import { labelCorrection, operation } from '../../db/schema/index.js';
 import { seedSignedInMember } from '../../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../../test-support/create-test-app.js';
 import { CryptoService } from '../../security/crypto.service.js';
-import { ImportStore, MAX_PENDING_IMPORTS, STATEMENT_VERSION } from './import.store.js';
+import {
+  IMPORT_HOLD_BUDGET_BYTES,
+  ImportStore,
+  MAX_PENDING_IMPORTS,
+  STATEMENT_VERSION,
+} from './import.store.js';
 import { ofxFile } from '../../test-support/ofx-files.js';
 import {
   FILE,
@@ -26,6 +32,16 @@ interface HeldStatement {
   v: number;
   statement: { rows: Record<string, unknown>[] };
 }
+
+// The store's sealing: compressed, then encrypted.
+const unseal = (crypto: CryptoService, sealed: string) =>
+  JSON.parse(inflateRawSync(crypto.decryptBytes(sealed)).toString('utf8')) as HeldStatement;
+const seal = (crypto: CryptoService, held: HeldStatement) =>
+  crypto.encryptBytes(deflateRawSync(JSON.stringify(held)));
+
+// The budget every Member's held statements share (import.store.ts).
+const HOLDS = 'import:holds';
+const HOLD_BYTES = 'import:hold-bytes';
 
 describe('bank file import: upload, limits and release', () => {
   let app: INestApplication<Server>;
@@ -435,11 +451,9 @@ describe('bank file import: upload, limits and release', () => {
       const valkey = app.get<IORedis>(VALKEY_CLIENT);
       const { importId } = await startImport(fixture, accountId, FILE);
       const key = `import:file:${fixture.memberId}:${importId}`;
-      const held = JSON.parse(
-        app.get(CryptoService).decrypt((await valkey.get(key)) ?? ''),
-      ) as HeldStatement;
+      const held = unseal(app.get(CryptoService), (await valkey.get(key)) ?? '');
       held.statement.rows = [{ ...held.statement.rows[0], name: 'Held Row' }];
-      await valkey.set(key, app.get(CryptoService).encrypt(JSON.stringify(held)), 'EX', 60);
+      await valkey.set(key, seal(app.get(CryptoService), held), 'EX', 60);
 
       const res = await fixture.mutate('post', `/operations/import/${importId}/preview`, {});
 
@@ -455,11 +469,9 @@ describe('bank file import: upload, limits and release', () => {
       const valkey = app.get<IORedis>(VALKEY_CLIENT);
       const { importId } = await startImport(fixture, accountId, FILE);
       const key = `import:file:${fixture.memberId}:${importId}`;
-      const held = JSON.parse(
-        app.get(CryptoService).decrypt((await valkey.get(key)) ?? ''),
-      ) as HeldStatement;
+      const held = unseal(app.get(CryptoService), (await valkey.get(key)) ?? '');
       held.v = STATEMENT_VERSION + 1;
-      await valkey.set(key, app.get(CryptoService).encrypt(JSON.stringify(held)), 'EX', 60);
+      await valkey.set(key, seal(app.get(CryptoService), held), 'EX', 60);
 
       const res = await fixture.mutate('post', `/operations/import/${importId}/preview`, {});
 
@@ -533,6 +545,8 @@ describe('bank file import: upload, limits and release', () => {
 
       expect(await valkey.exists(fileKey(ids[0]))).toBe(1);
       expect(await valkey.exists(fileKey(ids[1]))).toBe(0);
+      expect(await valkey.hexists(HOLD_BYTES, `${fixture.memberId}:${ids[1]}`)).toBe(0);
+      expect(await valkey.zscore(HOLDS, `${fixture.memberId}:${ids[1]}`)).toBeNull();
     });
 
     it('keeps at most a few uploads waiting, the oldest making room for a new one', async () => {
@@ -557,6 +571,84 @@ describe('bank file import: upload, limits and release', () => {
       );
       const gone = await fixture.mutate('post', `/operations/import/${dropped[0]}/preview`, {});
       expect(gone.status).toBe(404);
+    });
+  });
+
+  describe('budget of the held statements', () => {
+    // Another Member's hold, as big as the whole budget.
+    const filling = 'someone-else:filling';
+    const valkey = () => app.get<IORedis>(VALKEY_CLIENT);
+
+    afterEach(async () => {
+      await valkey().zrem(HOLDS, filling);
+      await valkey().hdel(HOLD_BYTES, filling);
+    });
+
+    it('counts each held statement until the import is abandoned', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      const { importId } = await startImport(fixture, accountId, FILE);
+      const entry = `${fixture.memberId}:${importId}`;
+      const sealed = (await valkey().get(`import:file:${fixture.memberId}:${importId}`)) ?? '';
+
+      expect(Number(await valkey().hget(HOLD_BYTES, entry))).toBe(sealed.length);
+      expect(Number(await valkey().zscore(HOLDS, entry))).toBeGreaterThan(Date.now());
+
+      await fixture.mutate('delete', `/operations/import/${importId}`);
+
+      expect(await valkey().hexists(HOLD_BYTES, entry)).toBe(0);
+      expect(await valkey().zscore(HOLDS, entry)).toBeNull();
+    });
+
+    it('refuses an upload once the held statements of every Member fill it', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      await valkey().zadd(HOLDS, Date.now() + 60_000, filling);
+      await valkey().hset(HOLD_BYTES, filling, IMPORT_HOLD_BUDGET_BYTES);
+
+      const res = await upload(fixture, accountId, FILE);
+
+      expect(res.status).toBe(503);
+      expect(res.body).toMatchObject({ code: 'import_store_full' });
+      expect(await valkey().zcard(`import:pending:${fixture.memberId}`)).toBe(0);
+    });
+
+    it('frees the room of a hold whose time is up', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      await valkey().zadd(HOLDS, Date.now() - 1, filling);
+      await valkey().hset(HOLD_BYTES, filling, IMPORT_HOLD_BUDGET_BYTES);
+
+      const res = await upload(fixture, accountId, FILE);
+
+      expect(res.status).toBe(200);
+      expect(await valkey().hexists(HOLD_BYTES, filling)).toBe(0);
+    });
+
+    it('keeps a previewed statement counted for its new hold', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      const { importId } = await startImport(fixture, accountId, FILE);
+      const entry = `${fixture.memberId}:${importId}`;
+      await valkey().zadd(HOLDS, Date.now() + 60_000, entry);
+
+      await fixture.mutate('post', `/operations/import/${importId}/preview`, {});
+
+      expect(Number(await valkey().zscore(HOLDS, entry))).toBeGreaterThan(
+        Date.now() + 59 * 60 * 1000,
+      );
+    });
+
+    it('holds a statement in no more room than its file, however its text escapes', async () => {
+      const fixture = await seedSignedInMember(app);
+      const accountId = await createAccount(fixture);
+      // Each control character escapes to six in JSON.
+      const file = ofxFile([{ date: '20260305', amount: '-1', name: '\x01'.repeat(500_000) }]);
+
+      const { importId } = await startImport(fixture, accountId, file);
+
+      const sealed = (await valkey().get(`import:file:${fixture.memberId}:${importId}`)) ?? '';
+      expect(sealed.length).toBeLessThan(file.length);
     });
   });
 });
