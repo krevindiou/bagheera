@@ -1,5 +1,5 @@
 import { AMOUNT_CEILING, MONEY_SCALE } from '@bagheera/money';
-import { FIELD_LIMITS } from '@bagheera/reference-data';
+import { FIELD_LIMITS, isBankLogo } from '@bagheera/reference-data';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -115,6 +115,23 @@ export function ReportTitleField(): PropertyDecorator {
 /** A bank's display name: capped to the `bank.name` column width. */
 export function BankNameField(): PropertyDecorator {
   return boundedName(FIELD_LIMITS.BANK_NAME);
+}
+
+/**
+ * A bank's logo: a WebP or PNG data URI within `BANK_LOGO.MAX_BYTES`.
+ * Optional, and `null` is accepted (it removes the logo).
+ */
+export function BankLogoField(): PropertyDecorator {
+  return function (target: object, propertyKey: string | symbol): void {
+    IsOptional()(target, propertyKey);
+    ValidateBy({
+      name: 'isBankLogo',
+      validator: {
+        validate: isBankLogo,
+        defaultMessage: () => '$property must be a WebP or PNG data URI of at most 20 KB',
+      },
+    })(target, propertyKey);
+  };
 }
 
 /** Free-text notes on an operation/scheduler; the column is unbounded `text`. */

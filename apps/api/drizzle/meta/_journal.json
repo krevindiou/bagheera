@@ -183,6 +183,13 @@
       "when": 1797874561652,
       "tag": "0025_create_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798063427445,
+      "tag": "0026_add_bank_logo",
+      "breakpoints": true
     }
   ]
 }

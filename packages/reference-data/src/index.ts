@@ -128,6 +128,31 @@ export const FIELD_LIMITS = {
   TAG_SELECTION: 100,
 } as const;
 
+// A bank's logo: the web resizes the picked image into a SIZE x SIZE WebP
+// (PNG where the browser cannot encode WebP) and the API stores it as a
+// data URI of at most MAX_BYTES. The size is a CSS box; the API does not read
+// dimensions.
+export const BANK_LOGO = { SIZE: 128, MAX_BYTES: 20 * 1024 } as const;
+
+const BANK_LOGO_PATTERN = /^data:(image\/webp|image\/png);base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/** Whether `value` is a WebP or PNG data URI within BANK_LOGO.MAX_BYTES. */
+export function isBankLogo(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = BANK_LOGO_PATTERN.exec(value);
+  if (!match) return false;
+  let bytes: string;
+  try {
+    bytes = atob(match[2]);
+  } catch {
+    return false;
+  }
+  if (bytes.length > BANK_LOGO.MAX_BYTES) return false;
+  return match[1] === 'image/webp'
+    ? bytes.startsWith('RIFF') && bytes.slice(8, 12) === 'WEBP'
+    : bytes.startsWith('\x89PNG\r\n\x1a\n');
+}
+
 // The synthesis chart's window choices (the trailing 12 or 24 months, or the
 // full history), sent as the dashboard and account chart's `range` param.
 export const SYNTHESIS_CHART_RANGES = ['12', '24', 'all'] as const;

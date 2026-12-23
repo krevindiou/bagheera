@@ -123,6 +123,36 @@ describe('banks', () => {
       expect(row.name).toBe('New name');
     });
 
+    it('sets, keeps and removes the logo', async () => {
+      const { agent, mutate } = await seedSignedInMember(app);
+      const created = await mutate('post', '/banks/choice', { name: 'With logo' });
+      const { id } = created.body as { id: string };
+      const logo = `data:image/png;base64,${Buffer.from('\x89PNG\r\n\x1a\n', 'binary').toString('base64')}`;
+      const logoOf = async () =>
+        (await getDb(app).select().from(bank).where(eq(bank.id, id)))[0].logo;
+
+      expect((await mutate('patch', `/banks/${id}`, { name: 'With logo', logo })).status).toBe(200);
+      expect(await logoOf()).toBe(logo);
+      const list = await agent.get('/banks').expect(200);
+      expect((list.body as { logo: string | null }[])[0].logo).toBe(logo);
+
+      await mutate('patch', `/banks/${id}`, { name: 'Renamed' });
+      expect(await logoOf()).toBe(logo);
+
+      await mutate('patch', `/banks/${id}`, { name: 'Renamed', logo: null });
+      expect(await logoOf()).toBeNull();
+    });
+
+    it('rejects a logo that is not a WebP or PNG data URI', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const created = await mutate('post', '/banks/choice', { name: 'Bad logo' });
+      const { id } = created.body as { id: string };
+
+      const svg = `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}`;
+      const res = await mutate('patch', `/banks/${id}`, { name: 'Bad logo', logo: svg });
+      expect(res.status).toBe(400);
+    });
+
     it("404s updating another member's bank", async () => {
       const { mutate: ownerMutate } = await seedSignedInMember(app);
       const created = await ownerMutate('post', '/banks/choice', {

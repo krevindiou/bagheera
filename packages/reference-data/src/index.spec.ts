@@ -3,11 +3,13 @@ import {
   BUSINESS_ERROR_CODES,
   COUNTRY_CODES,
   DEFAULT_LOCALE,
+  BANK_LOGO,
   FIELD_LIMITS,
   isoDateIn,
   isValueDate,
   MAX_VALUE_DATE,
   MIN_VALUE_DATE,
+  isBankLogo,
   PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
   PAYMENT_METHOD_ID,
@@ -151,5 +153,37 @@ describe('isoDateIn', () => {
     ['America/New_York', '2026-01-01'],
   ])('reads the calendar day in %s', (timeZone, expected) => {
     expect(isoDateIn(timeZone, lateEvening)).toBe(expected);
+  });
+});
+
+describe('isBankLogo', () => {
+  const uri = (mime: string, bytes: string) => `data:${mime};base64,${btoa(bytes)}`;
+  const webp = 'RIFF\u0000\u0000\u0000\u0000WEBPVP8 ';
+  const png = '\x89PNG\r\n\x1a\n';
+
+  it('accepts a WebP or PNG data URI', () => {
+    expect(isBankLogo(uri('image/webp', webp))).toBe(true);
+    expect(isBankLogo(uri('image/png', png))).toBe(true);
+  });
+
+  it('refuses a non-string, another type or a mime that contradicts the bytes', () => {
+    expect(isBankLogo(null)).toBe(false);
+    expect(isBankLogo(uri('image/jpeg', webp))).toBe(false);
+    expect(isBankLogo(uri('image/svg+xml', '<svg/>'))).toBe(false);
+    expect(isBankLogo(uri('image/png', webp))).toBe(false);
+    expect(isBankLogo(uri('image/webp', png))).toBe(false);
+  });
+
+  it('refuses invalid base64 or a missing prefix', () => {
+    expect(isBankLogo('data:image/png;base64,!!!')).toBe(false);
+    expect(isBankLogo('data:image/png;base64,A')).toBe(false);
+    expect(isBankLogo(btoa(png))).toBe(false);
+  });
+
+  it('caps the decoded size', () => {
+    expect(isBankLogo(uri('image/png', png + 'a'.repeat(BANK_LOGO.MAX_BYTES - png.length)))).toBe(
+      true,
+    );
+    expect(isBankLogo(uri('image/png', png + 'a'.repeat(BANK_LOGO.MAX_BYTES)))).toBe(false);
   });
 });

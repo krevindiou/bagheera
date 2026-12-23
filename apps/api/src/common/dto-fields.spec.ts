@@ -5,6 +5,7 @@ import { UpdateTimeZoneDto } from '../members/dto/update-time-zone.dto.js';
 import {
   AccountNameField,
   AmountField,
+  BankLogoField,
   BankNameField,
   EmailField,
   IsOnOrAfter,
@@ -37,6 +38,9 @@ class ReportTitleFieldHost {
 }
 class BankNameFieldHost {
   @BankNameField() value!: string;
+}
+class BankLogoFieldHost {
+  @BankLogoField() value?: string | null;
 }
 class NotesFieldHost {
   @NotesField() value?: string;
@@ -157,6 +161,22 @@ describe('BankNameField (boundedName, narrower 32-char cap)', () => {
     const errors = await validate(dto);
     expect(errors[0]?.constraints).toHaveProperty('maxLength');
   });
+});
+
+describe('BankLogoField', () => {
+  const logo = `data:image/png;base64,${btoa('\x89PNG\r\n\x1a\n')}`;
+
+  it.each([undefined, null, logo])('accepts %s', async (value) => {
+    expect(await validate(plainToInstance(BankLogoFieldHost, { value }))).toEqual([]);
+  });
+
+  it.each(['', 'https://example.com/logo.png', 'data:image/png;base64,!!', 42])(
+    'rejects %s',
+    async (value) => {
+      const errors = await validate(plainToInstance(BankLogoFieldHost, { value }));
+      expect(errors[0]?.constraints).toHaveProperty('isBankLogo');
+    },
+  );
 });
 
 describe('NotesField', () => {
