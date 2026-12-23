@@ -208,7 +208,7 @@ describe('registration', () => {
 
     it('stops sign-up mail from a source once its own daily cap is spent, not from others', async () => {
       const handler = app.get(SignupRequestService);
-      const request = (sourceAddress: string) => ({
+      const request = (sourceAddress: string): SignupRequest => ({
         email: uniqueEmail(),
         country: 'FR',
         locale: 'en',
