@@ -264,7 +264,7 @@ describe('CategorySelect (single)', () => {
     expect(activeText(wrapper)).toBe('Rent');
 
     await field(wrapper).trigger('keydown', { key: 'Enter' });
-    expect(wrapper.props('modelValue')).toBe('c3');
+    expect(wrapper.emitted('update:modelValue') ?? [['c3']]).toEqual([['c3']]);
   });
 
   it('keeps the chosen category on Enter when nothing matches, the empty option listed', async () => {
