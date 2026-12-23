@@ -10,6 +10,7 @@ import PublicPreview from './PublicPreview.vue';
 const session = useSessionStore();
 
 const benefits = ['manual', 'import', 'passkey'] as const;
+const REPOSITORY_URL = 'https://github.com/krevindiou/bagheera';
 </script>
 
 <template>
@@ -36,6 +37,11 @@ const benefits = ['manual', 'import', 'passkey'] as const;
         </li>
       </ul>
       <PublicPreview class="public-preview-slot" />
+      <p class="public-source">
+        <a :href="REPOSITORY_URL" target="_blank" rel="noopener noreferrer">{{
+          $t('auth.public.source')
+        }}</a>
+      </p>
     </main>
   </div>
 </template>
@@ -124,6 +130,12 @@ const benefits = ['manual', 'import', 'passkey'] as const;
 .public-benefits p {
   margin: 0;
   font-size: 15px;
+  color: var(--text-muted);
+}
+
+.public-source {
+  margin: 0;
+  font-size: 14px;
   color: var(--text-muted);
 }
 

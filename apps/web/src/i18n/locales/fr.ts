@@ -64,6 +64,7 @@ export default {
         passkey:
           'Vous vous connectez avec une clé d’accès : votre empreinte, votre visage ou le code de votre appareil la déverrouille.',
       },
+      source: 'Open source sur GitHub',
       preview: {
         title: 'Comptes',
         checking: 'Compte courant',
