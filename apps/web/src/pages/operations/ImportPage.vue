@@ -606,13 +606,15 @@ const otherAccountName = computed(() => {
   font-weight: 600;
   color: var(--accent-strong);
 }
-.import-batch .form-select {
+/* :deep: CategorySelect renders two roots (field and list), so its field
+   never carries this component's scope attribute. */
+.import-batch :deep(.form-select) {
   flex: 1 1 12rem;
   width: auto;
   max-width: 18rem;
 }
 @media (max-width: 719.98px) {
-  .import-batch .form-select {
+  .import-batch :deep(.form-select) {
     max-width: none;
   }
 }
