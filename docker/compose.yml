@@ -183,6 +183,7 @@ services:
       - sh
       - -c
       - |
+        set -e
         until curl -sf http://api:3000/health >/dev/null; do sleep 2; done
         until curl -sf http://localhost:5173/ >/dev/null; do sleep 2; done
         # CI=true skips pnpm's interactive purge prompt, scoped to this
