@@ -132,6 +132,81 @@ describe('CategorySelect (single)', () => {
     expect(field(wrapper).element.value).toBe('No category');
   });
 
+  it('keeps the focus in the field on pressing an option or a group heading', async () => {
+    const wrapper = mountSelect({ props: { emptyLabel: 'No category' } });
+    await field(wrapper).trigger('focus');
+
+    for (const target of wrapper.findAll('[role="option"], .category-group-label')) {
+      const event = new MouseEvent('mousedown', { cancelable: true });
+      target.element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+  });
+
+  it('picks a child category with a click', async () => {
+    const wrapper = mountSelect({ props: { modelValue: 'c3' } });
+    await field(wrapper).trigger('focus');
+    await wrapper.find('[data-value="c2"]').trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['c2']]);
+  });
+
+  describe('placement', () => {
+    // jsdom lays nothing out: the field's box and the list's size are given.
+    function place(
+      wrapper: VueWrapper,
+      box: { top: number; left: number; width: number },
+      list: { width: number; height: number },
+    ) {
+      vi.spyOn(field(wrapper).element, 'getBoundingClientRect').mockReturnValue({
+        ...box,
+        bottom: box.top + 30,
+        right: box.left + box.width,
+        height: 30,
+      } as DOMRect);
+      const listbox = wrapper.find('[role="listbox"]').element as HTMLElement;
+      vi.spyOn(listbox, 'offsetWidth', 'get').mockReturnValue(list.width);
+      vi.spyOn(listbox, 'offsetHeight', 'get').mockReturnValue(list.height);
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(700);
+      return listbox;
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it('hangs below the field, at least as wide, from its left edge', async () => {
+      const wrapper = mountSelect();
+      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 300 });
+      await field(wrapper).trigger('focus');
+
+      expect(listbox.style.top).toBe('132px');
+      expect(listbox.style.left).toBe('50px');
+      expect(listbox.style.minWidth).toBe('200px');
+    });
+
+    it('opens above a field near the bottom, right-aligned near the right edge', async () => {
+      const wrapper = mountSelect();
+      const listbox = place(wrapper, { top: 600, left: 850, width: 120 }, { width: 300, height: 200 });
+      await field(wrapper).trigger('focus');
+
+      expect(listbox.style.top).toBe('398px');
+      expect(listbox.style.left).toBe('670px');
+    });
+
+    it('follows the field on scroll, but not on scrolling the list itself', async () => {
+      const wrapper = mountSelect();
+      const listbox = place(wrapper, { top: 100, left: 50, width: 200 }, { width: 150, height: 300 });
+      await field(wrapper).trigger('focus');
+      place(wrapper, { top: 40, left: 50, width: 200 }, { width: 150, height: 300 });
+
+      listbox.dispatchEvent(new Event('scroll'));
+      expect(listbox.style.top).toBe('132px');
+
+      window.dispatchEvent(new Event('scroll'));
+      await wrapper.vm.$nextTick();
+      expect(listbox.style.top).toBe('72px');
+    });
+  });
+
   it('puts the chosen label back, unchanged, on Escape or on leaving the field', async () => {
     const wrapper = mountSelect({ props: { modelValue: 'c3' } });
 
@@ -144,6 +219,37 @@ describe('CategorySelect (single)', () => {
     await field(wrapper).trigger('blur');
     expect(field(wrapper).element.value).toBe('Rent');
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  });
+
+  it('shows no label for a category it does not list', () => {
+    const wrapper = mountSelect({ props: { modelValue: 'gone' } });
+
+    expect(field(wrapper).element.value).toBe('');
+  });
+
+  it('opens with ↓ once closed, and a click on the open field keeps it open', async () => {
+    const wrapper = mountSelect({ props: { modelValue: 'c3' } });
+    await field(wrapper).trigger('focus');
+    await field(wrapper).trigger('keydown', { key: 'Escape' });
+    expect(field(wrapper).attributes('aria-expanded')).toBe('false');
+
+    await field(wrapper).trigger('keydown', { key: 'ArrowDown' });
+    expect(field(wrapper).attributes('aria-expanded')).toBe('true');
+    expect(activeText(wrapper)).toBe('Rent');
+
+    await field(wrapper).trigger('click');
+    expect(field(wrapper).attributes('aria-expanded')).toBe('true');
+    expect(activeText(wrapper)).toBe('Rent');
+  });
+
+  it('picks nothing on Enter when nothing matches', async () => {
+    const wrapper = mountSelect({ props: { modelValue: 'c3' } });
+    await typeInto(wrapper, 'zzz');
+    await field(wrapper).trigger('keydown', { key: 'Enter' });
+
+    expect(optionTexts(wrapper)).toEqual([]);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(field(wrapper).attributes('aria-expanded')).toBe('true');
   });
 
   it('leaves Enter to the form while the list is closed', async () => {
