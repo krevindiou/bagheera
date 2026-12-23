@@ -99,6 +99,30 @@ describe('AccountsPage', () => {
     state.visible = false;
   });
 
+  it('lists the busiest bank first, and its busiest accounts', async () => {
+    mockData(
+      [bank('b1', 'Alpha'), bank('b2', 'Beta')],
+      [
+        { ...account('a1', 'b1', 'Alpha one'), usage: 1 },
+        { ...account('a2', 'b2', 'Beta one'), usage: 2 },
+        { ...account('a3', 'b2', 'Beta two'), usage: 9 },
+      ],
+    );
+    await router.push({ name: 'accounts' });
+    const wrapper = mount(AccountsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="bank-row"] h2').map((h) => h.text())).toEqual([
+      'Beta',
+      'Alpha',
+    ]);
+    expect(wrapper.findAll('.account-name').map((n) => n.text())).toEqual([
+      'Beta two',
+      'Beta one',
+      'Alpha one',
+    ]);
+  });
+
   it('shows the empty state and a New account button when there are no banks', async () => {
     mockData([], []);
     await router.push({ name: 'accounts' });

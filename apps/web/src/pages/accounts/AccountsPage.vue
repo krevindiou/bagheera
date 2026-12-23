@@ -9,6 +9,7 @@ import { queryKeys } from '../../api/queryKeys';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
 import { useToast } from '../../composables/useToast';
 import { useConfirm, type ConfirmOptions } from '../../composables/useConfirm';
+import { sortAccountsByUsage, sortBanksByUsage } from '../../domain/accounts';
 import { formatMoney, formatSignedMoney } from '../../domain/money';
 import type { Bank, Account } from './accounts.types';
 import BankChoiceForm from './BankChoiceForm.vue';
@@ -70,7 +71,12 @@ function cancelCreateAccount() {
 
 // Declared before the deep-link watch below, which runs at once when the
 // banks are already cached.
-const activeBanks = computed(() => banks.value.filter((bank) => !bank.closed && !bank.deleted));
+const activeBanks = computed(() =>
+  sortBanksByUsage(
+    banks.value.filter((bank) => !bank.closed && !bank.deleted),
+    accounts.value,
+  ),
+);
 
 // The dashboard's onboarding tips deep-link here via a `start` query
 // param so they land directly in the relevant flow instead of the plain
@@ -100,7 +106,9 @@ watch(
 
 const isOpenAccount = (account: Account) => !account.closed && !account.deleted;
 function openAccountsOf(bankId: string) {
-  return accounts.value.filter((account) => account.bankId === bankId && isOpenAccount(account));
+  return sortAccountsByUsage(
+    accounts.value.filter((account) => account.bankId === bankId && isOpenAccount(account)),
+  );
 }
 
 // What the balance still holds that the bank has not confirmed yet.
