@@ -149,7 +149,8 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 // Fixed, so a card's or a cell's `overflow` can't clip the list; it hangs
-// below the field, or above it when it wouldn't fit in the visible area.
+// below the field, or above it when it wouldn't fit in the visible area,
+// or, fitting on neither side, on the roomier one, cut to that room.
 // That area is the visual viewport: a phone's keyboard shrinks it without
 // resizing the window (iOS, Chrome on Android). Follows the field on
 // scroll and resize.
@@ -158,10 +159,15 @@ function place() {
   const rect = field.value!.getBoundingClientRect();
   const list = listbox.value!;
   const below = rect.bottom + 2;
-  const height = list.offsetHeight;
+  // Its full height up to the CSS cap: scrollHeight ignores an earlier cut.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const height = Math.min(list.scrollHeight + list.offsetHeight - list.clientHeight, 18 * rem);
   const visibleTop = window.visualViewport?.offsetTop ?? 0;
   const visibleBottom = visibleTop + (window.visualViewport?.height ?? window.innerHeight);
-  const fits = below + height <= visibleBottom || rect.top - 2 - height < visibleTop;
+  const roomBelow = visibleBottom - below;
+  const roomAbove = rect.top - 2 - visibleTop;
+  const onBelow = height <= roomBelow || roomBelow >= roomAbove;
+  const shown = Math.max(0, Math.min(height, onBelow ? roomBelow : roomAbove));
   // Wider than a field near the right edge: aligned on the field's right
   // edge instead, which is on screen, unlike the viewport's (a scroll
   // container's scrollbar can cover it).
@@ -169,9 +175,10 @@ function place() {
   const overflows = rect.left + width > document.documentElement.clientWidth;
   const left = Math.max(0, overflows ? rect.right - width : rect.left);
   listboxStyle.value = {
-    top: `${fits ? below : rect.top - 2 - height}px`,
+    top: `${onBelow ? below : rect.top - 2 - shown}px`,
     left: `${left}px`,
     minWidth: `${rect.width}px`,
+    maxHeight: `${shown}px`,
   };
 }
 function onScroll(event: Event) {
