@@ -253,7 +253,7 @@ watch([active, flat], async () => {
               class="category-option"
               :class="{ active: active === indexOf(o) }"
               :aria-selected="model === o.id"
-                    @click="pick(o)"
+              @click="pick(o)"
             >
               {{ o.label }}
             </li>
@@ -269,7 +269,7 @@ watch([active, flat], async () => {
               :id="`${uid}-group-${group.options[0]!.id}`"
               role="presentation"
               class="category-group-label"
-                  >
+            >
               {{ group.label }}
             </li>
             <li
@@ -281,7 +281,7 @@ watch([active, flat], async () => {
               class="category-option"
               :class="{ active: active === indexOf(o), 'category-option-child': o.child }"
               :aria-selected="model === o.id"
-                    @click="pick(o)"
+              @click="pick(o)"
             >
               {{ o.label }}
             </li>

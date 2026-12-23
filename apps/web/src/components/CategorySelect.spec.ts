@@ -139,9 +139,7 @@ describe('CategorySelect (single)', () => {
     await field(wrapper).trigger('focus');
 
     await field(wrapper).setValue('zzz');
-    for (const target of wrapper.findAll(
-      '[role="listbox"], [role="option"], .category-no-match',
-    )) {
+    for (const target of wrapper.findAll('[role="listbox"], [role="option"], .category-no-match')) {
       const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
       target.element.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(true);
