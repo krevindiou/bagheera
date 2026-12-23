@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BankLogo from './BankLogo.vue';
 import { fullyActiveAccounts, groupAccountsByBank } from '../domain/accounts';
 import { formatBalance } from '../domain/money';
 import type { Account, Bank } from '../pages/accounts/accounts.types';
@@ -11,7 +12,12 @@ import type { Account, Bank } from '../pages/accounts/accounts.types';
 const props = defineProps<{ accounts: Account[]; banks: Bank[]; currentId: string }>();
 
 const tabs = computed(() => fullyActiveAccounts(props.accounts, props.banks));
-const groups = computed(() => groupAccountsByBank(tabs.value, props.banks));
+const groups = computed(() =>
+  groupAccountsByBank(tabs.value, props.banks).map((group) => ({
+    ...group,
+    bankRow: props.banks.find((b) => b.id === group.accounts[0].bankId),
+  })),
+);
 </script>
 
 <template>
@@ -28,9 +34,12 @@ const groups = computed(() => groupAccountsByBank(tabs.value, props.banks));
       role="group"
       :aria-label="group.bank"
     >
-      <span class="account-group-bank" :title="group.bank" aria-hidden="true">{{
-        group.bank
-      }}</span>
+      <span class="account-group-bank" :title="group.bank" aria-hidden="true"
+        ><BankLogo v-if="group.bankRow" :bank="group.bankRow" :size="18" /><span
+          class="account-group-bank-name"
+          >{{ group.bank }}</span
+        ></span
+      >
       <div class="account-group-tabs">
         <router-link
           v-for="tab in group.accounts"
@@ -76,15 +85,20 @@ const groups = computed(() => groupAccountsByBank(tabs.value, props.banks));
   max-width: 100%;
 }
 .account-group-bank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   max-width: 20rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+.account-group-bank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .account-group-tabs {
   display: flex;
