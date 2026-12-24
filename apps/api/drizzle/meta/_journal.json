@@ -190,6 +190,13 @@
       "when": 1798063427445,
       "tag": "0026_add_bank_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798109618489,
+      "tag": "0027_add_operations_exported_event",
+      "breakpoints": true
     }
   ]
 }

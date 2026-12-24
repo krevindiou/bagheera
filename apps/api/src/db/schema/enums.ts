@@ -56,4 +56,5 @@ export const securityEventTypeEnum = pgEnum('security_event_type', [
   'session_address_changed',
   'operation_batch_unreconciled',
   'operation_batch_updated',
+  'operations_exported',
 ]);

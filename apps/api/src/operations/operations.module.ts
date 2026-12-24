@@ -4,6 +4,8 @@ import { OperationAutocompleteController } from './autocomplete.controller.js';
 import { OperationAutocompleteService } from './autocomplete.service.js';
 import { OperationBatchController } from './batch.controller.js';
 import { OperationBatchService } from './batch.service.js';
+import { OperationExportController } from './export/export.controller.js';
+import { OperationExportService } from './export/export.service.js';
 import { ImportController } from './import/import.controller.js';
 import { ImportHistory } from './import/import.history.js';
 import { ImportPicks } from './import/import.picks.js';
@@ -26,6 +28,7 @@ import { TransferService } from './transfer.service.js';
     OperationSearchController,
     OperationAutocompleteController,
     ImportController,
+    OperationExportController,
     LabelCorrectionController,
   ],
   providers: [
@@ -39,6 +42,7 @@ import { TransferService } from './transfer.service.js';
     ImportPicks,
     ImportWriter,
     ImportStore,
+    OperationExportService,
     LabelCorrectionService,
   ],
   exports: [
