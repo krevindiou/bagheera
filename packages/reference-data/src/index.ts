@@ -278,3 +278,5 @@ export const CURRENCY_CODES: readonly string[] = [
   "UYU", "UZS", "VES", "VND", "VUV", "WST", "XAF", "XCD", "XCG", "XDR", "XOF", "XPF", "XSU", "YER", "ZAR", "ZMW",
   "ZWG", "ZWL",
 ];
+
+export * from './reference-names.js';
