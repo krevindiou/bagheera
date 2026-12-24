@@ -30,7 +30,10 @@ In Valkey:
 - **Sessions**: the member id, the browser's user agent and IP address. A
   session ends after its idle timeout or 8 hours at most.
 - **A bank file being imported**, encrypted, for one hour at most.
-- **Queued emails**, until sent.
+- **The last operation search** on each account (its criteria, typed text
+  included), until the session's idle timeout.
+- **Queued emails**, with their recipient and content, until sent; one that
+  fails stays a week (the last 1000 at most), for diagnosis.
 
 Container logs (the api's request logs) can hold IP addresses: how long they
 are kept is up to your host.
