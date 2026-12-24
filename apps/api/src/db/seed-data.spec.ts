@@ -1,4 +1,9 @@
-import { FIELD_LIMITS } from '@bagheera/reference-data';
+import {
+  FIELD_LIMITS,
+  REFERENCE_NAMES,
+  referenceSlug,
+  SUPPORTED_LOCALES,
+} from '@bagheera/reference-data';
 import { categorySeeds, CategorySeed, PAYMENT_METHOD_ID, paymentMethodSeeds } from './seed-data.js';
 
 // The version/variant nibbles IsUUID('7') checks.
@@ -105,5 +110,19 @@ describe('categorySeeds', () => {
         FIELD_LIMITS.CATEGORY_SELECTION,
       );
     });
+  });
+});
+
+describe('reference names', () => {
+  // Without one, a new seed shows in English in the UI and the CSV export.
+  it.each(SUPPORTED_LOCALES)('translates every seeded name in %s', (locale) => {
+    const { paymentMethods, categories } = REFERENCE_NAMES[locale];
+    const missing = [
+      ...paymentMethodSeeds.filter(({ name }) => !(referenceSlug(name) in paymentMethods)),
+      ...flattenCategories(categorySeeds).filter(
+        ({ name }) => !(referenceSlug(name) in categories),
+      ),
+    ].map(({ name }) => name);
+    expect(missing).toEqual([]);
   });
 });
