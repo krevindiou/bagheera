@@ -1,5 +1,66 @@
 # Changelog
 
+## [4.1.0](https://github.com/krevindiou/bagheera/compare/v4.0.0...v4.1.0) (2026-12-24)
+
+
+### Features
+
+* **api:** export a member's operations to CSV ([106b3e1](https://github.com/krevindiou/bagheera/commit/106b3e10d12ede8168905f11c3f3f5994899e0ee))
+* **api:** let a member delete their own account ([7ba1ec1](https://github.com/krevindiou/bagheera/commit/7ba1ec1d6cf5bc17ba2bc179fd9e521525b81974))
+* **api:** store a bank logo as a WebP or PNG data URI ([60fa32e](https://github.com/krevindiou/bagheera/commit/60fa32e4591bb4689268bf58569173cb233e6b74))
+* **web:** add a Delete my account section to the Data settings ([25fb251](https://github.com/krevindiou/bagheera/commit/25fb2510ee07a107f7825dbdd5f893606c374f12))
+* **web:** call it Delete all my data, warn in bold to export first ([12fbe51](https://github.com/krevindiou/bagheera/commit/12fbe515b56c343f8852ed08e8fed3b0adb6192f))
+* **web:** export operations from a "My data" settings tab ([6d7d68f](https://github.com/krevindiou/bagheera/commit/6d7d68f469050454176e1ea8e53d5350dfc7b0fa))
+* **web:** link the GitHub repository from the public pages ([72a0d4d](https://github.com/krevindiou/bagheera/commit/72a0d4d91a64557fe2f04dd759c20450df0ea303))
+* **web:** link the instance's privacy policy and legal notice ([f7615f3](https://github.com/krevindiou/bagheera/commit/f7615f3ef644f9e05ea8ae90f376df8168578ff1))
+* **web:** list banks and accounts busiest first everywhere ([7c47346](https://github.com/krevindiou/bagheera/commit/7c4734651d7706b349a37080e6a97bf3b0ebcdaf))
+* **web:** make the app installable on a phone's home screen ([6d28217](https://github.com/krevindiou/bagheera/commit/6d28217e0e804ed8447e2988af5ed2dc99f52663))
+* **web:** open the busiest account from Operations by default ([1534d88](https://github.com/krevindiou/bagheera/commit/1534d88471d268a5f599ef263b1ece33604aebd1))
+* **web:** pick, resize and show a bank logo ([da0e6b9](https://github.com/krevindiou/bagheera/commit/da0e6b9ce4f5c0c644a6ffdc3212327a3e0880cb))
+* **web:** show the bank's logo above its account tabs ([02cd250](https://github.com/krevindiou/bagheera/commit/02cd250deb179632606719c6655afcf3b50f9a42))
+* **web:** type to filter every category picker ([c5035f2](https://github.com/krevindiou/bagheera/commit/c5035f2394665393214f10d8cb4234c068a6f57a))
+
+
+### Bug Fixes
+
+* **api:** bound what held import statements take in Valkey ([551594e](https://github.com/krevindiou/bagheera/commit/551594e9fd7c13bcdb68addef3fa4b518363007a))
+* **api:** cap how many operations a member can record ([32b10aa](https://github.com/krevindiou/bagheera/commit/32b10aac3f1a0c952a8a5073708298e45a5b3e0f))
+* **api:** cap the sign-up mail one source can ask for each day ([874295f](https://github.com/krevindiou/bagheera/commit/874295fca433758e5adbad51b180b5c02bdef13d))
+* **api:** free a deleted member's other sessions before ending this one ([9c340ce](https://github.com/krevindiou/bagheera/commit/9c340ceb4b22680e657c9c6a98368ef8ef471d0e))
+* **api:** keep a refreshed import hold counted, and skip the quota when nothing is due ([d5f1062](https://github.com/krevindiou/bagheera/commit/d5f106243607884b36eabb2f6a5277e3b6c8d89f))
+* **api:** negate an export debit as a plain number ([2e78947](https://github.com/krevindiou/bagheera/commit/2e78947afe7fa3484ea69bda2026caabd7ae3e05))
+* **api:** stream the export through pipeline ([f2301f2](https://github.com/krevindiou/bagheera/commit/f2301f2b4bbe07099bbe2dd2b0d27a8d77e28706))
+* **deploy:** let the production settings live outside the checkout ([a6314c2](https://github.com/krevindiou/bagheera/commit/a6314c285c053350cd032a035c9e630b0db1cf52))
+* **docker:** let the e2e container's pnpm install run ([46dd203](https://github.com/krevindiou/bagheera/commit/46dd203e0a7ee3e63e620c04e4e0b6a50b941349))
+* name label corrections among the erased data, align the API message ([31d3152](https://github.com/krevindiou/bagheera/commit/31d3152b223e0dc3e0d2b5923be006334c086cf5))
+* name the import fingerprints CRYPTO_KEYS keys, and let an import adding nothing through the quota ([55dd6f5](https://github.com/krevindiou/bagheera/commit/55dd6f5642760df257051ff6ffefc5f62340b05a))
+* **web:** announce a category search that matches nothing ([e452436](https://github.com/krevindiou/bagheera/commit/e45243603654b9ac67da0c8f7ebd8ca7840fafc7))
+* **web:** announce a checkbox filter that matches no category ([a17c191](https://github.com/krevindiou/bagheera/commit/a17c19192285deec788e4e9ebd94c12a73725af0))
+* **web:** export the date range as submitted ([78f163a](https://github.com/krevindiou/bagheera/commit/78f163a5b6658211c5c2b79f7ab496a827db3ae3))
+* **web:** free the export's blob URL only after the download ([9d498d9](https://github.com/krevindiou/bagheera/commit/9d498d9f3a81517a987cb1d9659c3c3c8507be3b))
+* **web:** keep the category field's text and caret visible in Firefox ([bb88de2](https://github.com/krevindiou/bagheera/commit/bb88de2310048b2706823a6944b30ca2dae6a7a3))
+* **web:** keep the category list above a phone's keyboard ([da57ca3](https://github.com/krevindiou/bagheera/commit/da57ca3b5eedbc95f96ac4f82a21ff2918458d5c))
+* **web:** keep the category list on screen and scope e2e options to it ([9517c34](https://github.com/krevindiou/bagheera/commit/9517c34c586814dd0cec7100e8b8c46798628e54))
+* **web:** keep the checkbox list's last row flush with its bottom ([231c2ed](https://github.com/krevindiou/bagheera/commit/231c2ed64630f8874365950abb5207887672a1a4))
+* **web:** make a bank's logo optional in the Bank type ([da80c80](https://github.com/krevindiou/bagheera/commit/da80c8035ec3220f3b9eaebacbe39d6e82ca97c8))
+* **web:** measure the category list once it is shown ([32c1c20](https://github.com/krevindiou/bagheera/commit/32c1c206c0a89086ad2bc587474892e1dce45760))
+* **web:** move the checkbox list's status out of the list ([d5c6512](https://github.com/krevindiou/bagheera/commit/d5c6512640a6a561bee5a720d5b22556c3f89e7d))
+* **web:** never pick a category the member did not aim at ([f08dc23](https://github.com/krevindiou/bagheera/commit/f08dc23fcb04941ace36c631387b424ec7b8a01e))
+* **web:** open the category list on the roomier side, cut to its room ([3624b45](https://github.com/krevindiou/bagheera/commit/3624b4515b3ab033fcef8621b652120fdc5333dc))
+* **web:** reach the category field from its callers' scoped styles ([6bf6c28](https://github.com/krevindiou/bagheera/commit/6bf6c2897e6feffe110ffc5ef3ff96faa1031c06))
+* **web:** regenerate the api client, drop a parameter property ([e2b5b2b](https://github.com/krevindiou/bagheera/commit/e2b5b2b026cc2ea0819ee2370cf5395f0b27357b))
+* **web:** satisfy vue-tsc and eslint on the category combobox ([a8790d4](https://github.com/krevindiou/bagheera/commit/a8790d432f0bd2b7b7d8a9f762c5c3e561d5a3f7))
+* **web:** select the category label after WebKit places the caret ([ff003be](https://github.com/krevindiou/bagheera/commit/ff003be5c21820afc095a9bffe9defe2e8454a2e))
+* **web:** stop re-encoding a PNG logo, test the resize ([28c15e8](https://github.com/krevindiou/bagheera/commit/28c15e86e183a6403bcdb11ffc44acab8f7b6346))
+* **web:** treat an account's usage as optional like its balances ([4b76060](https://github.com/krevindiou/bagheera/commit/4b7606078c8472a2ebc797a15c2aefa72905f8ae))
+
+
+### Performance Improvements
+
+* **api:** let an export page skip the days already written ([af2163b](https://github.com/krevindiou/bagheera/commit/af2163b5134f8fc80bd3273b87986e05c388c060))
+* **api:** skip a member's catch-up once they are at the operation quota ([63a9269](https://github.com/krevindiou/bagheera/commit/63a92691070d9ea5bc34c22de99d4ebb5da53ea8))
+* **api:** stop a member's catch-up at the first scheduler the quota cuts short ([105455b](https://github.com/krevindiou/bagheera/commit/105455b4401f7ac502768ea39a309d1e46b968da))
+
 ## [4.0.0](https://github.com/krevindiou/bagheera/compare/v3.1.0...v4.0.0) (2026-12-22)
 
 
