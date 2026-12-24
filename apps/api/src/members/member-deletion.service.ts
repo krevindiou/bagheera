@@ -72,8 +72,9 @@ export class MemberDeletionService {
       await this.audit.recordIn(tx, 'member_deleted', null, clientIp(req));
     });
 
+    // First, so the others leave the store even if the destroy below fails;
+    // the member row is gone, so SessionAuthGuard already refuses them all.
+    void this.sessionRegistry.tryRevokeOthers(memberId, req.sessionID);
     await promisify(req.session.destroy.bind(req.session))();
-    // The member row is gone, so SessionAuthGuard already refuses the others.
-    void this.sessionRegistry.tryRevokeOthers(memberId);
   }
 }
