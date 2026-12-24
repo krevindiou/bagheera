@@ -9,6 +9,7 @@ const tabs = [
   { name: 'settings-passkeys', label: 'settings.passkeys.title' },
   { name: 'settings-sessions', label: 'settings.sessions.title' },
   { name: 'settings-label-corrections', label: 'settings.labelCorrections.title' },
+  { name: 'settings-data', label: 'settings.data.title' },
 ] as const;
 </script>
 

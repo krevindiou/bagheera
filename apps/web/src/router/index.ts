@@ -154,6 +154,12 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, titleKey: 'settings.labelCorrections.title' },
       },
       {
+        path: 'settings/data',
+        name: 'settings-data',
+        component: () => import('../pages/settings/DataPage.vue'),
+        meta: { requiresAuth: true, titleKey: 'settings.data.title' },
+      },
+      {
         // Unnamed, like the catch-all below, so safeRedirect never lands here.
         path: ':pathMatch(.*)*',
         component: () => import('../pages/NotFoundPage.vue'),
