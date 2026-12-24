@@ -68,6 +68,8 @@ export async function resizeBankLogo(file: File): Promise<string> {
     if (!blob) throw new BankLogoError('unreadable');
     const uri = await toDataUri(blob);
     if (isBankLogo(uri)) return uri;
+    // PNG ignores the quality, so another pass would only repeat this one.
+    if (blob.type !== 'image/webp') break;
   }
   throw new BankLogoError('tooLarge');
 }
