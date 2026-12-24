@@ -117,71 +117,71 @@ async function deleteAccount() {
   <div>
     <SettingsTabs />
     <div class="settings-stack">
-    <form novalidate @submit.prevent="exportOperations">
+      <form novalidate @submit.prevent="exportOperations">
+        <SettingsSection
+          :title="$t('settings.data.exportTitle')"
+          :description="$t('settings.data.exportIntro')"
+        >
+          <div class="row">
+            <FormField class="col" :label="$t('settings.data.dateFrom')" for="export-date-from">
+              <input
+                id="export-date-from"
+                v-model="dateFrom"
+                type="date"
+                :min="MIN_VALUE_DATE"
+                :max="MAX_VALUE_DATE"
+                :lang="locale"
+                class="form-control"
+              />
+            </FormField>
+            <FormField
+              class="col"
+              :label="$t('settings.data.dateTo')"
+              for="export-date-to"
+              :error="dateRangeInvalid ? $t('common.dateRangeInvalid') : undefined"
+            >
+              <input
+                id="export-date-to"
+                v-model="dateTo"
+                type="date"
+                :min="MIN_VALUE_DATE"
+                :max="MAX_VALUE_DATE"
+                :lang="locale"
+                class="form-control"
+                :class="{ 'is-invalid': dateRangeInvalid }"
+              />
+            </FormField>
+          </div>
+          <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
+          <template #actions>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="export-operations"
+              :disabled="exporting || dateRangeInvalid"
+            >
+              {{ $t('settings.data.export') }}
+            </button>
+          </template>
+        </SettingsSection>
+      </form>
       <SettingsSection
-        :title="$t('settings.data.exportTitle')"
-        :description="$t('settings.data.exportIntro')"
+        :title="$t('settings.data.deleteTitle')"
+        :description="$t('settings.data.deleteIntro')"
       >
-        <div class="row">
-          <FormField class="col" :label="$t('settings.data.dateFrom')" for="export-date-from">
-            <input
-              id="export-date-from"
-              v-model="dateFrom"
-              type="date"
-              :min="MIN_VALUE_DATE"
-              :max="MAX_VALUE_DATE"
-              :lang="locale"
-              class="form-control"
-            />
-          </FormField>
-          <FormField
-            class="col"
-            :label="$t('settings.data.dateTo')"
-            for="export-date-to"
-            :error="dateRangeInvalid ? $t('common.dateRangeInvalid') : undefined"
-          >
-            <input
-              id="export-date-to"
-              v-model="dateTo"
-              type="date"
-              :min="MIN_VALUE_DATE"
-              :max="MAX_VALUE_DATE"
-              :lang="locale"
-              class="form-control"
-              :class="{ 'is-invalid': dateRangeInvalid }"
-            />
-          </FormField>
-        </div>
         <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
         <template #actions>
           <button
-            type="submit"
-            class="btn btn-primary"
-            data-testid="export-operations"
-            :disabled="exporting || dateRangeInvalid"
+            type="button"
+            class="btn btn-outline-danger"
+            data-testid="delete-account"
+            :disabled="deleting"
+            @click="deleteAccount"
           >
-            {{ $t('settings.data.export') }}
+            {{ $t('settings.data.delete') }}
           </button>
         </template>
       </SettingsSection>
-    </form>
-    <SettingsSection
-      :title="$t('settings.data.deleteTitle')"
-      :description="$t('settings.data.deleteIntro')"
-    >
-      <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
-      <template #actions>
-        <button
-          type="button"
-          class="btn btn-outline-danger"
-          data-testid="delete-account"
-          :disabled="deleting"
-          @click="deleteAccount"
-        >
-          {{ $t('settings.data.delete') }}
-        </button>
-      </template>
-    </SettingsSection>
     </div>
   </div>
 </template>

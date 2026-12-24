@@ -47,9 +47,13 @@ const legalUrl = operatorPageUrl('legalUrl');
         }}</a>
         <template v-if="privacyUrl">
           ·
-          <a :href="privacyUrl" target="_blank" rel="noopener noreferrer" data-testid="privacy-link">{{
-            $t('auth.public.privacy')
-          }}</a>
+          <a
+            :href="privacyUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="privacy-link"
+            >{{ $t('auth.public.privacy') }}</a
+          >
         </template>
         <template v-if="legalUrl">
           ·

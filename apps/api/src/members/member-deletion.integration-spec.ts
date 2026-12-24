@@ -47,7 +47,9 @@ describe('DELETE /members/me', () => {
     const appDb: NodePgDatabase = app.get(DRIZZLE);
     await seedDemo(appDb, {
       member: { email, country: 'FR', locale: 'fr', timeZone: 'Europe/Paris' },
-      credentials: [{ credentialId, publicKey: 'cHVibGljLWtleQ==', transports: ['internal'] }],
+      credentials: [
+        { credentialId, publicKey: 'cHVibGljLWtleQ==', transports: ['internal'], deviceName: null },
+      ],
     });
     const db = getDb(app);
     const [{ id: memberId }] = await db
@@ -57,8 +59,12 @@ describe('DELETE /members/me', () => {
     // What the demo leaves out: a deleted bank, a statement fingerprint, a label correction.
     const deletedBank = await insertBank(db, memberId, { deleted: true });
     const accountRow = await insertAccount(db, deletedBank.id);
-    await db.insert(accountStatement).values({ accountId: accountRow.id, fingerprint: 'f'.repeat(64) });
-    await db.insert(labelCorrection).values({ memberId, sourceLabel: 'CB SHOP', thirdParty: 'Shop' });
+    await db
+      .insert(accountStatement)
+      .values({ accountId: accountRow.id, fingerprint: 'f'.repeat(64) });
+    await db
+      .insert(labelCorrection)
+      .values({ memberId, sourceLabel: 'CB SHOP', thirdParty: 'Shop' });
     // And a report scoped to an account, whose link must cascade.
     const [{ id: reportId }] = await db
       .select({ id: report.id })
@@ -96,22 +102,40 @@ describe('DELETE /members/me', () => {
     const db = getDb(app);
     const n = { n: sql<number>`count(*)::int` };
     // The seed reached every table, or the checks below would prove nothing.
-    expect(await count(db.select(n).from(operation).where(inArray(operation.accountId, accountIds)))).toBeGreaterThan(0);
-    expect(await count(db.select(n).from(scheduler).where(inArray(scheduler.accountId, accountIds)))).toBeGreaterThan(0);
-    expect(await count(db.select(n).from(report).where(eq(report.memberId, fixture.memberId)))).toBeGreaterThan(0);
-    expect(await count(db.select(n).from(reportAccount).where(inArray(reportAccount.accountId, accountIds)))).toBeGreaterThan(0);
-    expect(await count(db.select(n).from(securityEvent).where(eq(securityEvent.memberId, fixture.memberId)))).toBeGreaterThan(0);
+    expect(
+      await count(db.select(n).from(operation).where(inArray(operation.accountId, accountIds))),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(db.select(n).from(scheduler).where(inArray(scheduler.accountId, accountIds))),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(db.select(n).from(report).where(eq(report.memberId, fixture.memberId))),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(
+        db.select(n).from(reportAccount).where(inArray(reportAccount.accountId, accountIds)),
+      ),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(
+        db.select(n).from(securityEvent).where(eq(securityEvent.memberId, fixture.memberId)),
+      ),
+    ).toBeGreaterThan(0);
 
     await completeStepUp(app, fixture);
     // Resolved before .delete(): see SignedInFixture.getCsrfToken.
     const csrfToken = await fixture.getCsrfToken();
-    await fixture.agent
-      .delete('/members/me')
-      .set('x-csrf-token', csrfToken)
-      .expect(200);
+    await fixture.agent.delete('/members/me').set('x-csrf-token', csrfToken).expect(200);
 
     expect(await count(db.select(n).from(member).where(eq(member.id, fixture.memberId)))).toBe(0);
-    expect(await count(db.select(n).from(webauthnCredential).where(eq(webauthnCredential.memberId, fixture.memberId)))).toBe(0);
+    expect(
+      await count(
+        db
+          .select(n)
+          .from(webauthnCredential)
+          .where(eq(webauthnCredential.memberId, fixture.memberId)),
+      ),
+    ).toBe(0);
     expect(await count(db.select(n).from(bank).where(inArray(bank.id, bankIds)))).toBe(0);
     expect(await count(db.select(n).from(account).where(inArray(account.id, accountIds)))).toBe(0);
     expect(
@@ -120,22 +144,51 @@ describe('DELETE /members/me', () => {
           .select(n)
           .from(operation)
           .where(
-            or(inArray(operation.accountId, accountIds), inArray(operation.transferAccountId, accountIds)),
+            or(
+              inArray(operation.accountId, accountIds),
+              inArray(operation.transferAccountId, accountIds),
+            ),
           ),
       ),
     ).toBe(0);
-    expect(await count(db.select(n).from(scheduler).where(inArray(scheduler.accountId, accountIds)))).toBe(0);
-    expect(await count(db.select(n).from(accountStatement).where(inArray(accountStatement.accountId, accountIds)))).toBe(0);
-    expect(await count(db.select(n).from(reportAccount).where(inArray(reportAccount.accountId, accountIds)))).toBe(0);
-    expect(await count(db.select(n).from(report).where(eq(report.memberId, fixture.memberId)))).toBe(0);
-    expect(await count(db.select(n).from(labelCorrection).where(eq(labelCorrection.memberId, fixture.memberId)))).toBe(0);
-    expect(await count(db.select(n).from(securityEvent).where(eq(securityEvent.memberId, fixture.memberId)))).toBe(0);
+    expect(
+      await count(db.select(n).from(scheduler).where(inArray(scheduler.accountId, accountIds))),
+    ).toBe(0);
+    expect(
+      await count(
+        db.select(n).from(accountStatement).where(inArray(accountStatement.accountId, accountIds)),
+      ),
+    ).toBe(0);
+    expect(
+      await count(
+        db.select(n).from(reportAccount).where(inArray(reportAccount.accountId, accountIds)),
+      ),
+    ).toBe(0);
+    expect(
+      await count(db.select(n).from(report).where(eq(report.memberId, fixture.memberId))),
+    ).toBe(0);
+    expect(
+      await count(
+        db.select(n).from(labelCorrection).where(eq(labelCorrection.memberId, fixture.memberId)),
+      ),
+    ).toBe(0);
+    expect(
+      await count(
+        db.select(n).from(securityEvent).where(eq(securityEvent.memberId, fixture.memberId)),
+      ),
+    ).toBe(0);
     expect(
       await count(
         db
           .select(n)
           .from(securityEvent)
-          .where(and(eq(securityEvent.eventType, 'member_deleted'), isNull(securityEvent.memberId), isNull(securityEvent.details))),
+          .where(
+            and(
+              eq(securityEvent.eventType, 'member_deleted'),
+              isNull(securityEvent.memberId),
+              isNull(securityEvent.details),
+            ),
+          ),
       ),
     ).toBeGreaterThan(0);
 
@@ -152,10 +205,7 @@ describe('DELETE /members/me', () => {
     await completeStepUp(app, fixture);
     // Resolved before .delete(): see SignedInFixture.getCsrfToken.
     const csrfToken = await fixture.getCsrfToken();
-    await fixture.agent
-      .delete('/members/me')
-      .set('x-csrf-token', csrfToken)
-      .expect(200);
+    await fixture.agent.delete('/members/me').set('x-csrf-token', csrfToken).expect(200);
 
     await fixture.agent.get('/auth/me').expect(401);
     await second.get('/auth/me').expect(401);
@@ -166,10 +216,7 @@ describe('DELETE /members/me', () => {
 
     // Resolved before .delete(): see SignedInFixture.getCsrfToken.
     const csrfToken = await fixture.getCsrfToken();
-    await fixture.agent
-      .delete('/members/me')
-      .set('x-csrf-token', csrfToken)
-      .expect(422);
+    await fixture.agent.delete('/members/me').set('x-csrf-token', csrfToken).expect(422);
 
     const [row] = await getDb(app).select().from(member).where(eq(member.id, fixture.memberId));
     expect(row).toBeDefined();

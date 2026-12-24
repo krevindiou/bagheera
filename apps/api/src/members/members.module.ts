@@ -14,7 +14,10 @@ import { SignupRequestService } from './signup-request.service.js';
   providers: [
     RegistrationService,
     ProfileService,
-    MemberDeletionService, SignupRequestService, SignupMailThrottle],
+    MemberDeletionService,
+    SignupRequestService,
+    SignupMailThrottle,
+  ],
   exports: [RegistrationService, ProfileService, SignupRequestService],
 })
 export class MembersModule {}
