@@ -151,7 +151,7 @@ export class OperationExportService {
 
 function line(row: ExportRow, locale: Locale): string {
   const isDebit = row.debit !== null;
-  const amount = (isDebit ? -row.debit! : row.credit!) as MinorUnits;
+  const amount = (isDebit ? -Number(row.debit) : Number(row.credit)) as MinorUnits;
   const categoryName = (name: string) => referenceNameIn(locale, 'categories', name);
   const categoryLabel = row.categoryName
     ? row.parentCategoryName
