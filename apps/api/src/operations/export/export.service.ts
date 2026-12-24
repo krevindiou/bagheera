@@ -107,6 +107,9 @@ export class OperationExportService {
     if (dto.dateTo) conditions.push(lte(operation.valueDate, dto.dateTo));
     if (after) {
       conditions.push(
+        // Implied by the row comparison, but lets the (account, date) index
+        // skip the days already written.
+        gte(operation.valueDate, after.valueDate),
         sql`(${operation.valueDate}, ${bank.name}, ${account.name}, ${account.id}, ${operation.id})
           > (${after.valueDate}::date, ${after.bankName}, ${after.accountName}, ${after.accountId}::uuid, ${after.id}::uuid)`,
       );
