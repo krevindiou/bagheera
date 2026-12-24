@@ -122,8 +122,22 @@ describe('member quotas', () => {
   });
 
   describe('operations', () => {
-    // An account holding `count` operations, inserted in one statement: one
-    // row at a time, filling the quota would take minutes.
+    // Filling the real quota takes past the statement timeout on CI: these
+    // run against a small one, which every check reads when it runs.
+    const quotas = MEMBER_QUOTAS as { operations: number };
+    const realQuota = quotas.operations;
+    beforeAll(() => {
+      quotas.operations = 100;
+    });
+    afterAll(() => {
+      quotas.operations = realQuota;
+    });
+
+    it('holds a member to 200,000 operations', () => {
+      expect(realQuota).toBe(200_000);
+    });
+
+    // An account holding `count` operations, inserted in one statement.
     async function accountHolding(memberId: string, count: number) {
       const db = getDb(app);
       const bankRow = await insertBank(db, memberId);
