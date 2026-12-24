@@ -24,8 +24,8 @@ const dateRangeInvalid = computed(
 );
 
 // bagheera-operations-2026-12-24.csv, plus the range when one is given.
-function fileName(): string {
-  const range = [dateFrom.value, dateTo.value].filter(Boolean).join('_');
+function fileName(from: string, to: string): string {
+  const range = [from, to].filter(Boolean).join('_');
   return `bagheera-operations-${today(session.member?.timeZone)}${range ? `_${range}` : ''}.csv`;
 }
 
@@ -41,6 +41,9 @@ function download(blob: Blob, name: string) {
 async function exportOperations() {
   if (dateRangeInvalid.value || exporting.value) return;
   exporting.value = true;
+  // The range as submitted: the fields stay editable during the passkey prompt.
+  const from = dateFrom.value;
+  const to = dateTo.value;
   try {
     // The export consumes a step-up proof: the whole ledger in one request.
     if (!(await completeStepUp())) {
@@ -48,14 +51,14 @@ async function exportOperations() {
       return;
     }
     const { data, error, response } = await apiClient.POST('/operations/export', {
-      body: { dateFrom: dateFrom.value || undefined, dateTo: dateTo.value || undefined },
+      body: { dateFrom: from || undefined, dateTo: to || undefined },
       parseAs: 'blob',
     });
     if (!response.ok || !data) {
       toast(errorMessage(error) ?? t('settings.data.genericError'), 'error');
       return;
     }
-    download(data, fileName());
+    download(data, fileName(from, to));
     toast(t('settings.data.exported'), 'success');
   } catch {
     // The API cuts a response it can't finish: the download never looks whole.
