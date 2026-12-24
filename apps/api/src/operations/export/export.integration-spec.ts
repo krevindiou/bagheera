@@ -1,5 +1,5 @@
 import { referenceNameIn } from '@bagheera/reference-data';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Server } from 'http';
 import { toMinorUnits } from '../../common/money.js';
@@ -11,7 +11,7 @@ import {
   type SignedInFixture,
 } from '../../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../../test-support/create-test-app.js';
-import { EXPORT_BATCH_SIZE } from './export.service.js';
+import { EXPORT_BATCH_SIZE, OperationExportService } from './export.service.js';
 
 const STEP_UP_ERROR = 'Step-up verification is required or has expired.';
 
@@ -24,6 +24,10 @@ describe('POST /operations/export', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   async function createAccount(
@@ -189,6 +193,18 @@ describe('POST /operations/export', () => {
 
     expect(header.startsWith('Date,Bank,')).toBe(true);
     expect(rows).toEqual([]);
+  });
+
+  it('cuts the download when a page fails after the header is out, so it never looks whole', async () => {
+    const fixture = await seedSignedInMember(app);
+    const service = app.get(OperationExportService) as unknown as { batch: () => Promise<never> };
+    vi.spyOn(service, 'batch').mockRejectedValueOnce(new Error('page failed'));
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    await completeStepUp(app, fixture);
+
+    await expect(fixture.mutate('post', '/operations/export', {})).rejects.toThrow();
+
+    expect(logged).toHaveBeenCalledWith('Operation export failed: page failed');
   });
 
   it('writes a ledger longer than one batch whole, each row once', async () => {
