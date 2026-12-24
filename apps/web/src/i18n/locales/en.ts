@@ -834,8 +834,7 @@ export default {
       deleteIntro:
         'Erases your account and everything in it: banks, accounts, operations, scheduled operations, reports and passkeys. This cannot be undone. Export your operations above first if you want to keep them; banks, accounts, scheduled operations and reports cannot be exported.',
       delete: 'Delete my account',
-      confirmDelete:
-        'Delete your account and all its data for good? This cannot be undone.',
+      confirmDelete: 'Delete your account and all its data for good? This cannot be undone.',
       deleted: 'Your account has been deleted',
       genericError: 'Something went wrong. Please try again.',
     },

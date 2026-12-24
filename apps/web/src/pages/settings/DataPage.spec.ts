@@ -246,14 +246,19 @@ describe('DataPage', () => {
 
     it("stays signed in and shows the API's error when the deletion is refused", async () => {
       mockApi(result(200));
-      apiClient.DELETE.mockResolvedValueOnce(result(429, undefined, { message: 'Too many requests' }));
+      apiClient.DELETE.mockResolvedValueOnce(
+        result(429, undefined, { message: 'Too many requests' }),
+      );
       const push = vi.spyOn(router, 'push');
       const wrapper = mount(DataPage, withGlobalPlugins());
 
       await clickDelete(wrapper, true);
 
       expect(push).not.toHaveBeenCalled();
-      expect(useToast().toasts.at(-1)).toMatchObject({ text: 'Too many requests', variant: 'error' });
+      expect(useToast().toasts.at(-1)).toMatchObject({
+        text: 'Too many requests',
+        variant: 'error',
+      });
       expect(wrapper.find('[data-testid="delete-account"]').attributes('disabled')).toBeUndefined();
     });
   });

@@ -7,7 +7,10 @@ describe('operatorPageUrl', () => {
   });
 
   it('returns an http(s) URL as given', () => {
-    window.__RUNTIME_CONFIG__ = { privacyUrl: 'https://example.org/privacy', legalUrl: 'http://example.org/legal' };
+    window.__RUNTIME_CONFIG__ = {
+      privacyUrl: 'https://example.org/privacy',
+      legalUrl: 'http://example.org/legal',
+    };
     expect(operatorPageUrl('privacyUrl')).toBe('https://example.org/privacy');
     expect(operatorPageUrl('legalUrl')).toBe('http://example.org/legal');
   });
