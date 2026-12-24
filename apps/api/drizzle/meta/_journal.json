@@ -197,6 +197,13 @@
       "when": 1798109618489,
       "tag": "0027_add_operations_exported_event",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798122448335,
+      "tag": "0028_add_member_deleted_event",
+      "breakpoints": true
     }
   ]
 }
