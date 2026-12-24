@@ -1,5 +1,3 @@
-import { REFERENCE_NAMES } from '@bagheera/reference-data';
-
 // French catalog; must mirror en.ts's shape (checked by parity.spec.ts).
 export default {
   app: {
@@ -852,7 +850,6 @@ export default {
       genericError: "Une erreur s'est produite. Veuillez réessayer.",
     },
   },
-  referenceData: REFERENCE_NAMES.fr,
   errors: {
     bank_not_active: "Cette banque n'est pas active.",
     bank_already_deleted: 'Cette banque est déjà supprimée.',
