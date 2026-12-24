@@ -847,6 +847,13 @@ export default {
       stepUpHint: 'Une confirmation par clé d’accès vous sera demandée.',
       stepUpFailed: 'La confirmation par clé d’accès a échoué. Veuillez réessayer.',
       exported: 'Opérations exportées',
+      deleteTitle: 'Supprimer mon compte',
+      deleteIntro:
+        'Efface votre compte et tout ce qu’il contient : banques, comptes, opérations, opérations planifiées, rapports et clés d’accès. C’est irréversible. Exportez d’abord vos opérations ci-dessus si vous voulez les garder ; les banques, comptes, opérations planifiées et rapports ne sont pas exportables.',
+      delete: 'Supprimer mon compte',
+      confirmDelete:
+        'Supprimer définitivement votre compte et toutes ses données ? C’est irréversible.',
+      deleted: 'Votre compte a été supprimé',
       genericError: "Une erreur s'est produite. Veuillez réessayer.",
     },
   },
