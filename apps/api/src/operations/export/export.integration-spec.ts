@@ -209,27 +209,39 @@ describe('POST /operations/export', () => {
     expect(logged).toHaveBeenCalledWith('Operation export failed: page failed');
   });
 
-  it('writes a ledger longer than one batch whole, each row once', async () => {
+  it('writes a ledger longer than one batch whole, each row once, in file order', async () => {
     const fixture = await seedSignedInMember(app);
-    const accountId = await createAccount(fixture, 'Bank', 'Account');
-    const count = EXPORT_BATCH_SIZE * 2 + 3;
-    // One day for all, so pages split between rows only the id tells apart.
-    await getDb(app)
-      .insert(operation)
-      .values(
-        Array.from({ length: count }, (_, i) => ({
-          accountId,
-          paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
-          thirdParty: `Row ${i}`,
-          debit: toMinorUnits(1),
-          valueDate: '2026-01-01',
-        })),
-      );
+    // Bank and account names sort in opposite orders, so a page break only
+    // resumes right if the resume key follows the sort key column for column.
+    const first = await createAccount(fixture, 'Bank A', 'Zeta');
+    const second = await createAccount(fixture, 'Bank B', 'Alpha');
+    const perAccount = EXPORT_BATCH_SIZE + EXPORT_BATCH_SIZE / 2;
+    const thirdParty = (account: string, i: number) => `${account} ${String(i).padStart(4, '0')}`;
+    // One day for all: within an account, only the id orders the rows.
+    // Bank B's rows go in first, so creation order alone can't pass the test.
+    for (const [accountId, name] of [
+      [second, 'Alpha'],
+      [first, 'Zeta'],
+    ]) {
+      await getDb(app)
+        .insert(operation)
+        .values(
+          Array.from({ length: perAccount }, (_, i) => ({
+            accountId,
+            paymentMethodId: PAYMENT_METHOD_ID.CREDIT_CARD,
+            thirdParty: thirdParty(name, i),
+            debit: toMinorUnits(1),
+            valueDate: '2026-01-01',
+          })),
+        );
+    }
 
     const { rows } = await exportCsv(fixture);
 
-    expect(rows).toHaveLength(count);
-    const thirdParties = rows.map((row) => row.split(',')[6]);
-    expect(new Set(thirdParties).size).toBe(count);
+    const expected = [
+      ...Array.from({ length: perAccount }, (_, i) => thirdParty('Zeta', i)),
+      ...Array.from({ length: perAccount }, (_, i) => thirdParty('Alpha', i)),
+    ];
+    expect(rows.map((row) => row.split(',')[6])).toEqual(expected);
   });
 });
