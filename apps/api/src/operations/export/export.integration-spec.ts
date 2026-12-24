@@ -197,7 +197,9 @@ describe('POST /operations/export', () => {
 
   it('cuts the download when a page fails after the header is out, so it never looks whole', async () => {
     const fixture = await seedSignedInMember(app);
-    const service = app.get(OperationExportService) as unknown as { batch: () => Promise<never> };
+    const service = app.get<OperationExportService, { batch: () => Promise<never> }>(
+      OperationExportService,
+    );
     vi.spyOn(service, 'batch').mockRejectedValueOnce(new Error('page failed'));
     const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     await completeStepUp(app, fixture);
