@@ -8,8 +8,11 @@ vi.mock('@simplewebauthn/browser', () => ({ startAuthentication: vi.fn() }));
 
 import { startAuthentication } from '@simplewebauthn/browser';
 import { apiClient as realApiClient } from '../../api/client';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import { today } from '../../domain/money';
+import { router } from '../../router';
+import { useSessionStore } from '../../stores/session.store';
 import DataPage from './DataPage.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
@@ -38,6 +41,10 @@ describe('DataPage', () => {
 
   beforeEach(() => {
     apiClient.POST.mockReset();
+    apiClient.DELETE.mockReset();
+    const { state, settle } = useConfirm();
+    settle(false);
+    state.visible = false;
     vi.mocked(startAuthentication)
       .mockReset()
       .mockResolvedValue({} as unknown as Awaited<ReturnType<typeof startAuthentication>>);
@@ -172,5 +179,82 @@ describe('DataPage', () => {
     expect(
       wrapper.find('[data-testid="export-operations"]').attributes('disabled'),
     ).toBeUndefined();
+  });
+
+  describe('deleting the account', () => {
+    async function clickDelete(wrapper: ReturnType<typeof mount>, confirmed: boolean) {
+      await wrapper.find('[data-testid="delete-account"]').trigger('click');
+      useConfirm().settle(confirmed);
+      await flushPromises();
+    }
+
+    it('asks for a danger confirmation that says it cannot be undone', async () => {
+      const wrapper = mount(DataPage, withGlobalPlugins());
+
+      await wrapper.find('[data-testid="delete-account"]').trigger('click');
+
+      expect(useConfirm().state.options).toEqual({
+        title: 'Delete my account',
+        body: 'Delete your account and all its data for good? This cannot be undone.',
+        confirmLabel: 'Delete my account',
+        danger: true,
+      });
+    });
+
+    it('does nothing when the confirmation is cancelled', async () => {
+      const wrapper = mount(DataPage, withGlobalPlugins());
+
+      await clickDelete(wrapper, false);
+
+      expect(startAuthentication).not.toHaveBeenCalled();
+      expect(apiClient.DELETE).not.toHaveBeenCalled();
+    });
+
+    it('steps up, deletes, then signs out to the sign-in page', async () => {
+      mockApi(result(200));
+      apiClient.DELETE.mockResolvedValueOnce(result(200));
+      const push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+      const wrapper = mount(DataPage, withGlobalPlugins());
+      const session = useSessionStore();
+      const clear = vi.spyOn(session, 'clear');
+
+      await clickDelete(wrapper, true);
+
+      expect(startAuthentication).toHaveBeenCalledOnce();
+      expect(apiClient.DELETE).toHaveBeenCalledWith('/members/me');
+      expect(clear).toHaveBeenCalledOnce();
+      expect(push).toHaveBeenCalledWith({ name: 'sign-in' });
+      expect(session.signingOut).toBe(false);
+      expect(useToast().toasts.at(-1)).toMatchObject({
+        text: 'Your account has been deleted',
+        variant: 'success',
+      });
+    });
+
+    it('deletes nothing when the passkey confirmation fails', async () => {
+      mockApi(result(200));
+      vi.mocked(startAuthentication).mockRejectedValue(new Error('cancelled'));
+      const wrapper = mount(DataPage, withGlobalPlugins());
+
+      await clickDelete(wrapper, true);
+
+      expect(apiClient.DELETE).not.toHaveBeenCalled();
+      expect(useToast().toasts.at(-1)).toMatchObject({
+        text: 'Passkey confirmation failed. Please try again.',
+      });
+    });
+
+    it("stays signed in and shows the API's error when the deletion is refused", async () => {
+      mockApi(result(200));
+      apiClient.DELETE.mockResolvedValueOnce(result(429, undefined, { message: 'Too many requests' }));
+      const push = vi.spyOn(router, 'push');
+      const wrapper = mount(DataPage, withGlobalPlugins());
+
+      await clickDelete(wrapper, true);
+
+      expect(push).not.toHaveBeenCalled();
+      expect(useToast().toasts.at(-1)).toMatchObject({ text: 'Too many requests', variant: 'error' });
+      expect(wrapper.find('[data-testid="delete-account"]').attributes('disabled')).toBeUndefined();
+    });
   });
 });

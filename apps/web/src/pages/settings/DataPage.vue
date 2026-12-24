@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '@bagheera/reference-data';
 import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { completeStepUp } from '../../api/stepUp';
 import FormField from '../../components/FormField.vue';
 import SettingsSection from '../../components/SettingsSection.vue';
+import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import { today } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
@@ -15,6 +17,8 @@ import SettingsTabs from './SettingsTabs.vue';
 const { t, locale } = useI18n();
 const { push: toast } = useToast();
 const session = useSessionStore();
+const router = useRouter();
+const { confirm } = useConfirm();
 
 const dateFrom = ref('');
 const dateTo = ref('');
@@ -71,11 +75,48 @@ async function exportOperations() {
     exporting.value = false;
   }
 }
+
+const deleting = ref(false);
+
+async function deleteAccount() {
+  if (deleting.value) return;
+  const confirmed = await confirm({
+    title: t('settings.data.deleteTitle'),
+    body: t('settings.data.confirmDelete'),
+    confirmLabel: t('settings.data.delete'),
+    danger: true,
+  });
+  if (!confirmed) return;
+  deleting.value = true;
+  try {
+    if (!(await completeStepUp())) {
+      toast(t('settings.data.stepUpFailed'), 'error');
+      return;
+    }
+    const { error, response } = await apiClient.DELETE('/members/me');
+    if (!response.ok) {
+      toast(errorMessage(error) ?? t('settings.data.genericError'), 'error');
+      return;
+    }
+    // As AccountMenu's sign-out: the session is gone server-side.
+    session.signingOut = true;
+    try {
+      session.clear();
+      await router.push({ name: 'sign-in' });
+      toast(t('settings.data.deleted'), 'success');
+    } finally {
+      session.signingOut = false;
+    }
+  } finally {
+    deleting.value = false;
+  }
+}
 </script>
 
 <template>
   <div>
     <SettingsTabs />
+    <div class="settings-stack">
     <form novalidate @submit.prevent="exportOperations">
       <SettingsSection
         :title="$t('settings.data.exportTitle')"
@@ -124,5 +165,23 @@ async function exportOperations() {
         </template>
       </SettingsSection>
     </form>
+    <SettingsSection
+      :title="$t('settings.data.deleteTitle')"
+      :description="$t('settings.data.deleteIntro')"
+    >
+      <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
+      <template #actions>
+        <button
+          type="button"
+          class="btn btn-outline-danger"
+          data-testid="delete-account"
+          :disabled="deleting"
+          @click="deleteAccount"
+        >
+          {{ $t('settings.data.delete') }}
+        </button>
+      </template>
+    </SettingsSection>
+    </div>
   </div>
 </template>
