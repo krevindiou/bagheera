@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
+import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
+
+vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
+vi.mock('@simplewebauthn/browser', () => ({ startAuthentication: vi.fn() }));
+
+import { startAuthentication } from '@simplewebauthn/browser';
+import { apiClient as realApiClient } from '../../api/client';
+import { useToast } from '../../composables/useToast';
+import { today } from '../../domain/money';
+import DataPage from './DataPage.vue';
+
+const apiClient = asMockedApiClient(realApiClient);
+
+function result(status: number, data?: unknown, error?: unknown) {
+  return { data, error, response: new Response(null, { status }) };
+}
+
+// Step-up options/verify succeed; the export answers `exportResult`.
+function mockApi(exportResult: ReturnType<typeof result>) {
+  apiClient.POST.mockImplementation(async (path: string) => {
+    if (path === '/webauthn/step-up/options') return result(200, {});
+    if (path === '/webauthn/step-up/verify') return result(200);
+    if (path === '/operations/export') return exportResult;
+    return result(404);
+  });
+}
+
+function exportCalls() {
+  return apiClient.POST.mock.calls.filter(([path]) => path === '/operations/export');
+}
+
+describe('DataPage', () => {
+  let clicked: HTMLAnchorElement[];
+
+  beforeEach(() => {
+    apiClient.POST.mockReset();
+    vi.mocked(startAuthentication)
+      .mockReset()
+      .mockResolvedValue({} as unknown as Awaited<ReturnType<typeof startAuthentication>>);
+    useToast().toasts.splice(0);
+    clicked = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:export');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('confirms with a passkey, then downloads the whole history', async () => {
+    mockApi(result(200, new Blob(['csv'])));
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(startAuthentication).toHaveBeenCalledOnce();
+    expect(exportCalls()).toEqual([
+      ['/operations/export', { body: { dateFrom: undefined, dateTo: undefined }, parseAs: 'blob' }],
+    ]);
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0].download).toBe(`bagheera-operations-${today()}.csv`);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:export');
+    expect(useToast().toasts.at(-1)).toMatchObject({
+      text: 'Operations exported',
+      variant: 'success',
+    });
+  });
+
+  it('sends the date range and names the file after it', async () => {
+    mockApi(result(200, new Blob(['csv'])));
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('#export-date-from').setValue('2026-01-01');
+    await wrapper.find('#export-date-to').setValue('2026-06-30');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(exportCalls()[0][1]).toMatchObject({
+      body: { dateFrom: '2026-01-01', dateTo: '2026-06-30' },
+    });
+    expect(clicked[0].download).toBe(`bagheera-operations-${today()}_2026-01-01_2026-06-30.csv`);
+  });
+
+  it('refuses an inverted range without asking for a passkey', async () => {
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('#export-date-from').setValue('2026-06-30');
+    await wrapper.find('#export-date-to').setValue('2026-01-01');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('End date must be on or after the start date.');
+    expect(wrapper.find('[data-testid="export-operations"]').attributes('disabled')).toBeDefined();
+    expect(startAuthentication).not.toHaveBeenCalled();
+  });
+
+  it('exports nothing when the passkey confirmation fails', async () => {
+    mockApi(result(200, new Blob(['csv'])));
+    vi.mocked(startAuthentication).mockRejectedValue(new Error('cancelled'));
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(exportCalls()).toHaveLength(0);
+    expect(clicked).toHaveLength(0);
+    expect(useToast().toasts.at(-1)).toMatchObject({
+      text: 'Passkey confirmation failed. Please try again.',
+    });
+  });
+
+  it("shows the API's error and downloads nothing when the export is refused", async () => {
+    mockApi(result(429, undefined, { message: 'Too many requests' }));
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(clicked).toHaveLength(0);
+    expect(useToast().toasts.at(-1)).toMatchObject({ text: 'Too many requests', variant: 'error' });
+  });
+
+  it('says so when the download is cut short', async () => {
+    apiClient.POST.mockImplementation(async (path: string) => {
+      if (path === '/operations/export') throw new TypeError('network error');
+      return result(200, {});
+    });
+    const wrapper = mount(DataPage, withGlobalPlugins());
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(clicked).toHaveLength(0);
+    expect(useToast().toasts.at(-1)).toMatchObject({
+      text: 'Something went wrong. Please try again.',
+      variant: 'error',
+    });
+    expect(
+      wrapper.find('[data-testid="export-operations"]').attributes('disabled'),
+    ).toBeUndefined();
+  });
+});

@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MAX_VALUE_DATE, MIN_VALUE_DATE } from '@bagheera/reference-data';
+import { apiClient } from '../../api/client';
+import { errorMessage } from '../../api/errorMessage';
+import { completeStepUp } from '../../api/stepUp';
+import FormField from '../../components/FormField.vue';
+import SettingsSection from '../../components/SettingsSection.vue';
+import { useToast } from '../../composables/useToast';
+import { today } from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
+import SettingsTabs from './SettingsTabs.vue';
+
+const { t, locale } = useI18n();
+const { push: toast } = useToast();
+const session = useSessionStore();
+
+const dateFrom = ref('');
+const dateTo = ref('');
+const exporting = ref(false);
+const dateRangeInvalid = computed(
+  () => !!dateFrom.value && !!dateTo.value && dateTo.value < dateFrom.value,
+);
+
+// bagheera-operations-2026-12-24.csv, plus the range when one is given.
+function fileName(): string {
+  const range = [dateFrom.value, dateTo.value].filter(Boolean).join('_');
+  return `bagheera-operations-${today(session.member?.timeZone)}${range ? `_${range}` : ''}.csv`;
+}
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function exportOperations() {
+  if (dateRangeInvalid.value || exporting.value) return;
+  exporting.value = true;
+  try {
+    // The export consumes a step-up proof: the whole ledger in one request.
+    if (!(await completeStepUp())) {
+      toast(t('settings.data.stepUpFailed'), 'error');
+      return;
+    }
+    const { data, error, response } = await apiClient.POST('/operations/export', {
+      body: { dateFrom: dateFrom.value || undefined, dateTo: dateTo.value || undefined },
+      parseAs: 'blob',
+    });
+    if (!response.ok || !data) {
+      toast(errorMessage(error) ?? t('settings.data.genericError'), 'error');
+      return;
+    }
+    download(data, fileName());
+    toast(t('settings.data.exported'), 'success');
+  } catch {
+    // The API cuts a response it can't finish: the download never looks whole.
+    toast(t('settings.data.genericError'), 'error');
+  } finally {
+    exporting.value = false;
+  }
+}
+</script>
+
+<template>
+  <div>
+    <SettingsTabs />
+    <form novalidate @submit.prevent="exportOperations">
+      <SettingsSection
+        :title="$t('settings.data.exportTitle')"
+        :description="$t('settings.data.exportIntro')"
+      >
+        <div class="row">
+          <FormField class="col" :label="$t('settings.data.dateFrom')" for="export-date-from">
+            <input
+              id="export-date-from"
+              v-model="dateFrom"
+              type="date"
+              :min="MIN_VALUE_DATE"
+              :max="MAX_VALUE_DATE"
+              :lang="locale"
+              class="form-control"
+            />
+          </FormField>
+          <FormField
+            class="col"
+            :label="$t('settings.data.dateTo')"
+            for="export-date-to"
+            :error="dateRangeInvalid ? $t('common.dateRangeInvalid') : undefined"
+          >
+            <input
+              id="export-date-to"
+              v-model="dateTo"
+              type="date"
+              :min="MIN_VALUE_DATE"
+              :max="MAX_VALUE_DATE"
+              :lang="locale"
+              class="form-control"
+              :class="{ 'is-invalid': dateRangeInvalid }"
+            />
+          </FormField>
+        </div>
+        <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
+        <template #actions>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            data-testid="export-operations"
+            :disabled="exporting || dateRangeInvalid"
+          >
+            {{ $t('settings.data.export') }}
+          </button>
+        </template>
+      </SettingsSection>
+    </form>
+  </div>
+</template>
