@@ -39,9 +39,10 @@ export interface CategorySeed {
   children?: CategorySeed[];
 }
 
-// Names are the stored English labels; the web translates them by slug
-// (apps/web/src/i18n/locales/*.ts, `referenceData`). A rename orphans the
-// rows already seeded under the old name, so only add to this list.
+// Names are the stored English labels, translated by slug in
+// @bagheera/reference-data's REFERENCE_NAMES (the web and the CSV export
+// both read it). A rename orphans the rows already seeded under the old
+// name, so only add to this list.
 const leaf = (name: string, type: EntryType): CategorySeed => ({ name, type });
 
 const group = (name: string, type: EntryType, children: string[] = []): CategorySeed => ({

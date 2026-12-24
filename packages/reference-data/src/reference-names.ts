@@ -3,8 +3,9 @@ import type { Locale } from './index.js';
 // Payment methods and categories are seeded in English; these are their
 // names per locale, keyed by a slug of the English name (category ids are
 // database-generated). Each kind has its own key space: both lists can hold
-// the same name ("Transfer", "Check"). The web catalogs and the API's CSV
-// export both read them.
+// the same name ("Transfer", "Check"). The web (i18n/referenceNames.ts) and
+// the API's CSV export both read them; every seed needs an entry here
+// (apps/api/src/db/seed-data.spec.ts checks it).
 export type ReferenceKind = 'paymentMethods' | 'categories';
 
 export function referenceSlug(name: string): string {
