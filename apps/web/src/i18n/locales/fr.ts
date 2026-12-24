@@ -849,13 +849,17 @@ export default {
       stepUpHint: 'Une confirmation par clé d’accès vous sera demandée.',
       stepUpFailed: 'La confirmation par clé d’accès a échoué. Veuillez réessayer.',
       exported: 'Opérations exportées',
-      deleteTitle: 'Supprimer mon compte',
+      deleteTitle: 'Supprimer toutes mes données',
       deleteIntro:
-        'Efface votre compte et tout ce qu’il contient : banques, comptes, opérations, opérations planifiées, rapports et clés d’accès. C’est irréversible. Exportez d’abord vos opérations ci-dessus si vous voulez les garder ; les banques, comptes, opérations planifiées et rapports ne sont pas exportables.',
-      delete: 'Supprimer mon compte',
+        'Votre profil Bagheera, vos banques, tous vos comptes bancaires avec leurs opérations, opérations planifiées et rapports, et vos clés d’accès sont effacés. Vous ne pourrez plus vous connecter. C’est irréversible.',
+      exportWarning:
+        'Exportez d’abord vos opérations ci-dessus si vous voulez les garder : les banques, comptes, opérations planifiées et rapports ne sont pas exportables.',
+      delete: 'Supprimer toutes mes données',
       confirmDelete:
-        'Supprimer définitivement votre compte et toutes ses données ? C’est irréversible.',
-      deleted: 'Votre compte a été supprimé',
+        'Supprimer votre profil Bagheera et toutes vos données, tous vos comptes bancaires compris ? C’est irréversible.',
+      confirmDeleteNote: 'Pensez à exporter vos opérations avant.',
+      confirmDeleteLabel: 'Tout supprimer définitivement',
+      deleted: 'Toutes vos données ont été supprimées',
       genericError: "Une erreur s'est produite. Veuillez réessayer.",
     },
   },

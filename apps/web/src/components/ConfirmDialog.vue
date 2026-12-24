@@ -9,6 +9,7 @@ import { useFocusTrap } from '../composables/useFocusTrap';
 defineProps<{
   title?: string;
   body: string;
+  note?: string;
   confirmLabel?: string;
   danger: boolean;
 }>();
@@ -36,7 +37,10 @@ useFocusTrap(dialog);
         <div class="modal-header">
           <h2 :id="titleId" class="modal-title h5">{{ title ?? $t('common.confirmTitle') }}</h2>
         </div>
-        <div :id="bodyId" class="modal-body">{{ body }}</div>
+        <div :id="bodyId" class="modal-body">
+          {{ body }}
+          <strong v-if="note" class="d-block mt-2">{{ note }}</strong>
+        </div>
         <!-- Cancel left, the action right, as in every AppDialog. -->
         <div class="modal-footer">
           <!-- Cancel is the safe default focus target for a destructive action. -->

@@ -83,7 +83,8 @@ async function deleteAccount() {
   const confirmed = await confirm({
     title: t('settings.data.deleteTitle'),
     body: t('settings.data.confirmDelete'),
-    confirmLabel: t('settings.data.delete'),
+    note: t('settings.data.confirmDeleteNote'),
+    confirmLabel: t('settings.data.confirmDeleteLabel'),
     danger: true,
   });
   if (!confirmed) return;
@@ -169,6 +170,7 @@ async function deleteAccount() {
         :title="$t('settings.data.deleteTitle')"
         :description="$t('settings.data.deleteIntro')"
       >
+        <p><strong>{{ $t('settings.data.exportWarning') }}</strong></p>
         <p class="settings-hint">{{ $t('settings.data.stepUpHint') }}</p>
         <template #actions>
           <button

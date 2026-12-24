@@ -13,6 +13,7 @@ const { state, settle } = useConfirm();
     v-if="state.visible"
     :title="state.options?.title"
     :body="state.options?.body ?? ''"
+    :note="state.options?.note"
     :confirm-label="state.options?.confirmLabel"
     :danger="state.options?.danger ?? false"
     @confirm="settle(true)"

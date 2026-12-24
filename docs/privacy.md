@@ -55,8 +55,8 @@ scripts.
 
 ## Deleting an account
 
-A member deletes their own account under Settings → My data, after
-confirming with a passkey. In one transaction this erases the member, their
+A member deletes their own account under Settings → My data → Delete all my
+data, after confirming with a passkey. In one transaction this erases the member, their
 passkeys, everything listed under "What is stored" in Postgres and their
 security events, then ends all their sessions. One `member_deleted` event,
 with no member and no details, records that it happened.

@@ -830,12 +830,17 @@ export default {
       stepUpHint: 'You will be asked to confirm with your passkey.',
       stepUpFailed: 'Passkey confirmation failed. Please try again.',
       exported: 'Operations exported',
-      deleteTitle: 'Delete my account',
+      deleteTitle: 'Delete all my data',
       deleteIntro:
-        'Erases your account and everything in it: banks, accounts, operations, scheduled operations, reports and passkeys. This cannot be undone. Export your operations above first if you want to keep them; banks, accounts, scheduled operations and reports cannot be exported.',
-      delete: 'Delete my account',
-      confirmDelete: 'Delete your account and all its data for good? This cannot be undone.',
-      deleted: 'Your account has been deleted',
+        'Your Bagheera profile, your banks, all your bank accounts with their operations, scheduled operations and reports, and your passkeys are erased. You will no longer be able to sign in. This cannot be undone.',
+      exportWarning:
+        'Export your operations above first if you want to keep them: banks, accounts, scheduled operations and reports cannot be exported.',
+      delete: 'Delete all my data',
+      confirmDelete:
+        'Delete your Bagheera profile and all your data, every bank account included? This cannot be undone.',
+      confirmDeleteNote: 'Remember to export your operations first.',
+      confirmDeleteLabel: 'Delete everything permanently',
+      deleted: 'All your data has been deleted',
       genericError: 'Something went wrong. Please try again.',
     },
   },

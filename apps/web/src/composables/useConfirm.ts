@@ -2,10 +2,12 @@ import { reactive } from 'vue';
 
 // Already-translated text. The title and confirm label fall back to the
 // generic "Confirmation" / "Ok" when omitted; `danger` turns the confirm
-// button red for actions that destroy or irreversibly change data.
+// button red for actions that destroy or irreversibly change data; `note`,
+// in bold under the body, is the one thing not to miss.
 export interface ConfirmOptions {
   title?: string;
   body: string;
+  note?: string;
   confirmLabel?: string;
   danger?: boolean;
 }
