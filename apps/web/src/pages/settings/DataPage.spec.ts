@@ -92,6 +92,24 @@ describe('DataPage', () => {
     expect(clicked[0].download).toBe(`bagheera-operations-${today()}_2026-01-01_2026-06-30.csv`);
   });
 
+  it('exports and names the file after the range as submitted, edited later or not', async () => {
+    mockApi(result(200, new Blob(['csv'])));
+    let editDuringPrompt = () => {};
+    vi.mocked(startAuthentication).mockImplementation(async () => {
+      editDuringPrompt();
+      return {} as unknown as Awaited<ReturnType<typeof startAuthentication>>;
+    });
+    const wrapper = mount(DataPage, withGlobalPlugins());
+    await wrapper.find('#export-date-from').setValue('2026-01-01');
+    editDuringPrompt = () => void wrapper.find('#export-date-from').setValue('2025-01-01');
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(exportCalls()[0][1]).toMatchObject({ body: { dateFrom: '2026-01-01' } });
+    expect(clicked[0].download).toBe(`bagheera-operations-${today()}_2026-01-01.csv`);
+  });
+
   it('refuses an inverted range without asking for a passkey', async () => {
     const wrapper = mount(DataPage, withGlobalPlugins());
 
