@@ -95,6 +95,17 @@ export const MEMBER_WRITE_LIMIT: RateLimitOptions = {
   appliesTo: isMutatingRequest,
 };
 
+/**
+ * The CSV export reads a member's whole ledger in one request: a few a day
+ * is all a member needs, and a stolen session can't pull it in a loop.
+ */
+export const MEMBER_EXPORT_LIMIT: RateLimitOptions = {
+  points: 5,
+  durationSeconds: 3600,
+  perMember: true,
+  scope: 'member-exports',
+};
+
 /** Operation search, on every verb: reading a remembered search runs it again. */
 export const MEMBER_SEARCH_LIMIT: RateLimitOptions = {
   points: 60,
