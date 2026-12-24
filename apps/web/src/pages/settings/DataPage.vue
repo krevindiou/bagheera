@@ -29,13 +29,17 @@ function fileName(from: string, to: string): string {
   return `bagheera-operations-${today(session.member?.timeZone)}${range ? `_${range}` : ''}.csv`;
 }
 
+// As FileSaver.js does: long enough for any browser to have read the file.
+const REVOKE_DELAY_MS = 40_000;
+
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  // Safari reads the blob after click() returns: freed at once, it saves nothing.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }
 
 async function exportOperations() {

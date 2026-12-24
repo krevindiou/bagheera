@@ -54,10 +54,12 @@ describe('DataPage', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   it('confirms with a passkey, then downloads the whole history', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
     mockApi(result(200, new Blob(['csv'])));
     const wrapper = mount(DataPage, withGlobalPlugins());
 
@@ -70,11 +72,14 @@ describe('DataPage', () => {
     ]);
     expect(clicked).toHaveLength(1);
     expect(clicked[0].download).toBe(`bagheera-operations-${today()}.csv`);
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
     expect(useToast().toasts.at(-1)).toMatchObject({
       text: 'Operations exported',
       variant: 'success',
     });
+    // Freed only once the browser has had time to read it.
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
   });
 
   it('sends the date range and names the file after it', async () => {
