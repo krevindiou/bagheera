@@ -25,7 +25,7 @@ export class ProfileController {
   @RateLimit({ points: 5, durationSeconds: 60 })
   async deleteMember(@Req() req: Request): Promise<MessageResponseDto> {
     await this.deletion.deleteMember(req);
-    return { message: 'Your account has been deleted.' };
+    return { message: 'All your data has been deleted.' };
   }
 
   @Post('profile')

@@ -832,7 +832,7 @@ export default {
       exported: 'Operations exported',
       deleteTitle: 'Delete all my data',
       deleteIntro:
-        'Your Bagheera profile, your banks, all your bank accounts with their operations, scheduled operations and reports, and your passkeys are erased. You will no longer be able to sign in. This cannot be undone.',
+        'Your Bagheera profile, your banks, all your bank accounts with their operations, scheduled operations and reports, your remembered label corrections and your passkeys are erased. You will no longer be able to sign in. This cannot be undone.',
       exportWarning:
         'Export your operations above first if you want to keep them: banks, accounts, scheduled operations and reports cannot be exported.',
       delete: 'Delete all my data',
