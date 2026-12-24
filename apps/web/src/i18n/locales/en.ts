@@ -65,6 +65,8 @@ export default {
         passkey: 'You sign in with a passkey: your fingerprint, face or device PIN unlocks it.',
       },
       source: 'Open source on GitHub',
+      privacy: 'Privacy',
+      legal: 'Legal notice',
       preview: {
         title: 'Accounts',
         checking: 'Current account',

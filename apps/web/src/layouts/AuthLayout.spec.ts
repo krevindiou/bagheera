@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
 import { useSessionStore } from '../stores/session.store';
@@ -40,6 +40,34 @@ describe('AuthLayout', () => {
     expect(link.attributes('href')).toBe('https://github.com/krevindiou/bagheera');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toBe('noopener noreferrer');
+  });
+
+  describe("the operator's pages", () => {
+    afterEach(() => {
+      delete window.__RUNTIME_CONFIG__;
+    });
+
+    it('links to the privacy policy and legal notice when set', () => {
+      window.__RUNTIME_CONFIG__ = {
+        privacyUrl: 'https://example.org/privacy',
+        legalUrl: 'https://example.org/legal',
+      };
+      const wrapper = mountLayout();
+      expect(wrapper.get('[data-testid="privacy-link"]').attributes('href')).toBe(
+        'https://example.org/privacy',
+      );
+      expect(wrapper.get('[data-testid="privacy-link"]').text()).toBe('Privacy');
+      expect(wrapper.get('[data-testid="legal-link"]').attributes('href')).toBe(
+        'https://example.org/legal',
+      );
+      expect(wrapper.get('[data-testid="legal-link"]').text()).toBe('Legal notice');
+    });
+
+    it('shows neither when unset', () => {
+      const wrapper = mountLayout();
+      expect(wrapper.find('[data-testid="privacy-link"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="legal-link"]').exists()).toBe(false);
+    });
   });
 
   it('renders the page inside the card', () => {

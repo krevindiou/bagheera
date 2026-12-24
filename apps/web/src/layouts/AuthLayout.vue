@@ -2,6 +2,7 @@
 // The public pages (sign-in, register, activate, confirm-email-change): what
 // Bagheera is, three benefits and a still of the app, beside the page's form.
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
+import { operatorPageUrl } from '../runtimeConfig';
 import { useSessionStore } from '../stores/session.store';
 import PublicPreview from './PublicPreview.vue';
 
@@ -11,6 +12,9 @@ const session = useSessionStore();
 
 const benefits = ['manual', 'import', 'passkey'] as const;
 const REPOSITORY_URL = 'https://github.com/krevindiou/bagheera';
+// This instance's own pages, when its operator set them.
+const privacyUrl = operatorPageUrl('privacyUrl');
+const legalUrl = operatorPageUrl('legalUrl');
 </script>
 
 <template>
@@ -41,6 +45,18 @@ const REPOSITORY_URL = 'https://github.com/krevindiou/bagheera';
         <a :href="REPOSITORY_URL" target="_blank" rel="noopener noreferrer">{{
           $t('auth.public.source')
         }}</a>
+        <template v-if="privacyUrl">
+          ·
+          <a :href="privacyUrl" target="_blank" rel="noopener noreferrer" data-testid="privacy-link">{{
+            $t('auth.public.privacy')
+          }}</a>
+        </template>
+        <template v-if="legalUrl">
+          ·
+          <a :href="legalUrl" target="_blank" rel="noopener noreferrer" data-testid="legal-link">{{
+            $t('auth.public.legal')
+          }}</a>
+        </template>
       </p>
     </main>
   </div>
