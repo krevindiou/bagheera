@@ -23,6 +23,10 @@ services:
       # The SPA's own Sentry DSN, handed to the browser at load. Not the
       # api's: the two are separate Sentry projects.
       SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+      # This instance's own privacy policy and legal notice, linked from the
+      # public pages when set (docs/privacy.md).
+      PRIVACY_URL: ${PRIVACY_URL:-}
+      LEGAL_URL: ${LEGAL_URL:-}
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:80/health']
       interval: 5s

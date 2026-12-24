@@ -1,14 +1,12 @@
 import type { App } from 'vue';
 import * as Sentry from '@sentry/vue';
 import { router } from './router';
+import './runtimeConfig';
 import { scrubBreadcrumb, scrubEvent, scrubLog } from './sentry-scrub';
 
 declare global {
   // Defined by vite.config.ts.
   const __APP_RELEASE__: string;
-  interface Window {
-    __RUNTIME_CONFIG__?: { sentryDsn?: string };
-  }
 }
 
 /**
