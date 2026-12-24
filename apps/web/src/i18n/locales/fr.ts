@@ -851,7 +851,7 @@ export default {
       exported: 'Opérations exportées',
       deleteTitle: 'Supprimer toutes mes données',
       deleteIntro:
-        'Votre profil Bagheera, vos banques, tous vos comptes bancaires avec leurs opérations, opérations planifiées et rapports, et vos clés d’accès sont effacés. Vous ne pourrez plus vous connecter. C’est irréversible.',
+        'Votre profil Bagheera, vos banques, tous vos comptes bancaires avec leurs opérations, opérations planifiées et rapports, vos corrections de libellés mémorisées et vos clés d’accès sont effacés. Vous ne pourrez plus vous connecter. C’est irréversible.',
       exportWarning:
         'Exportez d’abord vos opérations ci-dessus si vous voulez les garder : les banques, comptes, opérations planifiées et rapports ne sont pas exportables.',
       delete: 'Supprimer toutes mes données',
