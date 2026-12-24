@@ -72,6 +72,20 @@ describe('ConfirmModal', () => {
     expect(accept.classes()).not.toContain('btn-primary');
   });
 
+  it('shows a note in bold under the body, and none when omitted', async () => {
+    const wrapper = mountModal();
+    void useConfirm().confirm({ body: 'Delete it all?', note: 'Export first.' });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('.modal-body strong').text()).toBe('Export first.');
+    expect(wrapper.find('.modal-body').text()).toBe('Delete it all? Export first.');
+
+    useConfirm().settle(false);
+    void useConfirm().confirm({ body: 'Delete it?' });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.modal-body strong').exists()).toBe(false);
+  });
+
   it('moves focus to Cancel once it opens', async () => {
     const wrapper = mountModal();
     void useConfirm().confirm({ body: 'Delete it?' });

@@ -188,15 +188,24 @@ describe('DataPage', () => {
       await flushPromises();
     }
 
+    it('names what goes and warns, in bold, to export first', () => {
+      const wrapper = mount(DataPage, withGlobalPlugins());
+      expect(wrapper.text()).toContain('all your bank accounts');
+      expect(wrapper.find('strong').text()).toBe(
+        'Export your operations above first if you want to keep them: banks, accounts, scheduled operations and reports cannot be exported.',
+      );
+    });
+
     it('asks for a danger confirmation that says it cannot be undone', async () => {
       const wrapper = mount(DataPage, withGlobalPlugins());
 
       await wrapper.find('[data-testid="delete-account"]').trigger('click');
 
       expect(useConfirm().state.options).toEqual({
-        title: 'Delete my account',
-        body: 'Delete your account and all its data for good? This cannot be undone.',
-        confirmLabel: 'Delete my account',
+        title: 'Delete all my data',
+        body: 'Delete your Bagheera profile and all your data, every bank account included? This cannot be undone.',
+        note: 'Remember to export your operations first.',
+        confirmLabel: 'Delete everything permanently',
         danger: true,
       });
     });
@@ -226,7 +235,7 @@ describe('DataPage', () => {
       expect(push).toHaveBeenCalledWith({ name: 'sign-in' });
       expect(session.signingOut).toBe(false);
       expect(useToast().toasts.at(-1)).toMatchObject({
-        text: 'Your account has been deleted',
+        text: 'All your data has been deleted',
         variant: 'success',
       });
     });
