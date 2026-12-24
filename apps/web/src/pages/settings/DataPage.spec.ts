@@ -34,6 +34,7 @@ function exportCalls() {
 
 describe('DataPage', () => {
   let clicked: HTMLAnchorElement[];
+  const revokeObjectURL = vi.fn();
 
   beforeEach(() => {
     apiClient.POST.mockReset();
@@ -48,7 +49,8 @@ describe('DataPage', () => {
       clicked.push(this);
     });
     URL.createObjectURL = vi.fn(() => 'blob:export');
-    URL.revokeObjectURL = vi.fn();
+    revokeObjectURL.mockReset();
+    URL.revokeObjectURL = revokeObjectURL;
   });
 
   afterEach(() => {
@@ -68,7 +70,7 @@ describe('DataPage', () => {
     ]);
     expect(clicked).toHaveLength(1);
     expect(clicked[0].download).toBe(`bagheera-operations-${today()}.csv`);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:export');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
     expect(useToast().toasts.at(-1)).toMatchObject({
       text: 'Operations exported',
       variant: 'success',
