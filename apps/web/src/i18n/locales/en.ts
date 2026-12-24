@@ -1,4 +1,4 @@
-import { REFERENCE_NAMES, type BusinessErrorCode } from '@bagheera/reference-data';
+import type { BusinessErrorCode } from '@bagheera/reference-data';
 
 export default {
   app: {
@@ -831,7 +831,6 @@ export default {
       genericError: 'Something went wrong. Please try again.',
     },
   },
-  referenceData: REFERENCE_NAMES.en,
   errors: {
     bank_not_active: 'This bank is not active.',
     bank_already_deleted: 'This bank is already deleted.',
