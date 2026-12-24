@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
+import { pipeline } from 'node:stream/promises';
 import type { Request, Response } from 'express';
 import { clientIp } from '../../common/client-ip.decorator.js';
 import { errorMessage } from '../../common/error-message.js';
@@ -79,23 +80,28 @@ export class OperationExportService {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="operations.csv"');
     try {
-      // The BOM makes Excel read the file as UTF-8.
-      await write(res, `﻿${csvRow(EXPORT_LABELS[locale].headers.map(rawCell))}`);
-      let after: Cursor | undefined;
-      for (;;) {
-        const rows = await this.batch(memberId, dto, after);
-        if (rows.length > 0 && !(await write(res, rows.map((r) => line(r, locale)).join('')))) {
-          return; // The client went away.
-        }
-        if (rows.length < EXPORT_BATCH_SIZE) break;
-        after = rows[rows.length - 1];
-      }
-      res.end();
+      // Backpressure and cleanup are pipeline's: a hand-rolled write loop
+      // leaks a `drain` listener per page behind compression().
+      await pipeline(this.chunks(memberId, dto, locale), res);
     } catch (err) {
-      // The status and part of the file are already out: all that is left
-      // is to cut the response, so the download fails instead of looking whole.
-      this.logger.error(`Operation export failed: ${errorMessage(err)}`);
-      res.destroy();
+      // pipeline has already cut the response: with the status and part of
+      // the file out, the download then fails instead of looking whole.
+      if ((err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+        this.logger.error(`Operation export failed: ${errorMessage(err)}`);
+      }
+    }
+  }
+
+  // The file, page by page: the header row, then one chunk per batch.
+  private async *chunks(memberId: MemberId, dto: ExportOperationsDto, locale: Locale) {
+    // The BOM makes Excel read the file as UTF-8.
+    yield `\uFEFF${csvRow(EXPORT_LABELS[locale].headers.map(rawCell))}`;
+    let after: Cursor | undefined;
+    for (;;) {
+      const rows = await this.batch(memberId, dto, after);
+      if (rows.length > 0) yield rows.map((r) => line(r, locale)).join('');
+      if (rows.length < EXPORT_BATCH_SIZE) return;
+      after = rows[rows.length - 1];
     }
   }
 
@@ -176,22 +182,4 @@ function line(row: ExportRow, locale: Locale): string {
     textCell(row.notes),
     textCell(row.tags.join(' | ')),
   ]);
-}
-
-// Resolves once the chunk is handed over, waiting out backpressure; false
-// when the client closed the connection first.
-async function write(res: Response, chunk: string): Promise<boolean> {
-  if (res.destroyed) return false;
-  if (!res.write(chunk)) {
-    await new Promise<void>((resolve) => {
-      const done = () => {
-        res.off('drain', done);
-        res.off('close', done);
-        resolve();
-      };
-      res.on('drain', done);
-      res.on('close', done);
-    });
-  }
-  return !res.destroyed;
 }
