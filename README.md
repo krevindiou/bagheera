@@ -90,7 +90,7 @@ Production runs on [Uncloud](https://uncloud.run), on one Linux host. The images
 
 Then check that the pages, `/api/…` and `/health` all resolve over HTTPS on `<your-domain>`, and that passkey sign-up works (a passkey is bound to the domain).
 
-Rolling back, Postgres major upgrades, schema changes, Valkey persistence and backups (a nightly `backup` service: set a restic repository and/or an encrypted-email destination in `docker/prod.env`, or `BACKUP_DISABLED=true`, before the first deploy) are in [`docs/deploying.md`](docs/deploying.md) and [`docs/backup-restore.md`](docs/backup-restore.md).
+Rolling back, Postgres major upgrades, schema changes, Valkey persistence and backups (a nightly `backup` service: set a restic repository and/or an encrypted-email destination in `docker/prod.env`, or `BACKUP_DISABLED=true`, before the first deploy) are in [`docs/deploying.md`](docs/deploying.md) and [`docs/backup-restore.md`](docs/backup-restore.md). Opening your instance to other people makes you responsible for their data: [`docs/privacy.md`](docs/privacy.md) lists what it stores, for your privacy policy, and how a member deletes their account.
 
 ## Contributing
 

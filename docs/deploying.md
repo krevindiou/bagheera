@@ -2,7 +2,9 @@
 
 The first deployment is walked through in the README's "Deploy it on your own
 server". This page covers what happens on each deploy and the rules to follow
-afterwards.
+afterwards. What an instance stores, for the privacy policy and legal notice an
+instance open to others needs (`PRIVACY_URL`, `LEGAL_URL`), is in
+[privacy.md](privacy.md).
 
 ## How a release reaches the host
 
