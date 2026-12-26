@@ -11,6 +11,7 @@ vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 import { apiClient as realApiClient } from '../../api/client';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
+import { useSessionStore } from '../../stores/session.store';
 import CreateAccountForm from './CreateAccountForm.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
@@ -61,6 +62,18 @@ describe('CreateAccountForm', () => {
 
       expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
       expect(wrapper.emitted('created')).toBeUndefined();
+    });
+
+    it("preselects the currency of the member's country", async () => {
+      const plugins = withGlobalPlugins();
+      useSessionStore().setMember({
+        email: 'member@example.com',
+        country: 'JP',
+        locale: 'en',
+        timeZone: 'UTC',
+      });
+      const wrapper = mount(CreateAccountForm, { ...plugins, props: { banks, bankId: 'b1' } });
+      expect((wrapper.find('#account-currency').element as HTMLSelectElement).value).toBe('JPY');
     });
 
     it("shows the selected currency's symbol next to the initial balance field", async () => {

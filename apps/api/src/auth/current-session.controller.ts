@@ -18,7 +18,12 @@ export class CurrentSessionController {
   @Get('me')
   async me(@CurrentMember() memberId: MemberId): Promise<CurrentMemberDto> {
     const [row] = await this.db
-      .select({ email: member.email, locale: member.locale, timeZone: member.timeZone })
+      .select({
+        email: member.email,
+        country: member.country,
+        locale: member.locale,
+        timeZone: member.timeZone,
+      })
       .from(member)
       .where(eq(member.id, memberId));
 
@@ -26,6 +31,11 @@ export class CurrentSessionController {
       throw new UnauthorizedException();
     }
 
-    return { email: row.email, locale: row.locale, timeZone: effectiveTimeZone(row.timeZone) };
+    return {
+      email: row.email,
+      country: row.country,
+      locale: row.locale,
+      timeZone: effectiveTimeZone(row.timeZone),
+    };
   }
 }

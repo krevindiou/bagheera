@@ -85,7 +85,12 @@ describe('AuthLayout', () => {
 
   it('is a plain card inside the app for a signed-in member, with no second main', () => {
     const { global } = withGlobalPlugins();
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     const wrapper = mount(AuthLayout, {
       slots: { default: '<h2>Confirm your new email address</h2>' },
       global: { ...global, stubs: { LanguageSwitcher: true } },

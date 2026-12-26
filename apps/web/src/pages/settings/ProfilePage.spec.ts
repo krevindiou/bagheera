@@ -29,7 +29,7 @@ type ApiResult = ReturnType<typeof jsonResult> | ReturnType<typeof errorResult>;
 // The form reads session.member.email once, so it's set before mount().
 function mountWithSession(email: string, attachTo?: Element) {
   const plugins = withGlobalPlugins();
-  useSessionStore().setMember({ email, locale: 'en', timeZone: 'UTC' });
+  useSessionStore().setMember({ email, country: 'FR', locale: 'en', timeZone: 'UTC' });
   return mount(ProfilePage, { ...plugins, ...(attachTo ? { attachTo } : {}) });
 }
 

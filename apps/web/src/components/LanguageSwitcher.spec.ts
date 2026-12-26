@@ -68,7 +68,12 @@ describe('LanguageSwitcher', () => {
     // After mount(): withGlobalPlugins() activates its own Pinia.
     const wrapper = mount(LanguageSwitcher, withGlobalPlugins());
     const session = useSessionStore();
-    session.setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    session.setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     // Or the route guard's session probe, on the locale switch, signs them out.
     session.restored = true;
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));

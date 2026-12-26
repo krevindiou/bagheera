@@ -149,6 +149,7 @@ describe('OperationFields', () => {
     const { wrapper, form } = mountFields({ valueDate: '2026-01-01' });
     useSessionStore().setMember({
       email: 'member@example.com',
+      country: 'FR',
       locale: 'en',
       timeZone: 'Pacific/Auckland',
     });

@@ -144,7 +144,12 @@ describe('apiClient', () => {
 
   describe('401 handling', () => {
     it('clears the session and redirects to sign-in on a 401', async () => {
-      useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+      useSessionStore().setMember({
+        email: 'member@example.com',
+        country: 'FR',
+        locale: 'en',
+        timeZone: 'UTC',
+      });
       fetchMock.mockImplementation(async (input: RequestInfo | URL) =>
         urlOf(input).includes('csrf-token')
           ? jsonResponse(200, { csrfToken: 'test-csrf-token' })
@@ -161,7 +166,12 @@ describe('apiClient', () => {
     describe('when the session expires mid-session', () => {
       beforeEach(async () => {
         const session = useSessionStore();
-        session.setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+        session.setMember({
+          email: 'member@example.com',
+          country: 'FR',
+          locale: 'en',
+          timeZone: 'UTC',
+        });
         await router.push('/en/accounts/42/schedulers?page=2');
         fetchMock.mockImplementation(async () => jsonResponse(401));
       });
@@ -232,13 +242,19 @@ describe('apiClient', () => {
     });
 
     it('leaves the session and route alone on a non-401 response', async () => {
-      useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+      useSessionStore().setMember({
+        email: 'member@example.com',
+        country: 'FR',
+        locale: 'en',
+        timeZone: 'UTC',
+      });
       const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
 
       await apiClient.GET('/banks', { baseUrl: TEST_BASE_URL, fetch: fetchMock });
 
       expect(useSessionStore().member).toEqual({
         email: 'member@example.com',
+        country: 'FR',
         locale: 'en',
         timeZone: 'UTC',
       });

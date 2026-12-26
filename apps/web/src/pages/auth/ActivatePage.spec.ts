@@ -48,7 +48,12 @@ describe('ActivatePage', () => {
     // Signing in remounts the page inside the app shell, key already gone.
     await router.push({ name: 'activate' });
     const plugins = withGlobalPlugins();
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     const wrapper = mount(ActivatePage, plugins);
     await wrapper.vm.$nextTick();
     await router.isReady();

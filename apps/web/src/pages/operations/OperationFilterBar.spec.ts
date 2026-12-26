@@ -16,7 +16,12 @@ function mountBar(criteria?: SearchCriteria, disabled = false) {
     ...withGlobalPlugins(),
     props: { criteria, categories, paymentMethods: [], disabled },
   });
-  useSessionStore().setMember({ email: 'm@example.com', locale: 'en', timeZone: 'UTC' });
+  useSessionStore().setMember({
+    email: 'm@example.com',
+    country: 'FR',
+    locale: 'en',
+    timeZone: 'UTC',
+  });
   return wrapper;
 }
 
