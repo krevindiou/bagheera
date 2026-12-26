@@ -82,6 +82,8 @@ services:
       EMAIL_SMTP_URL: ${EMAIL_SMTP_URL:?}
       EMAIL_FROM: ${EMAIL_FROM:?}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Who may sign up; anyone when empty (docs/privacy.md).
+      SIGNUP_ALLOWED_EMAILS: ${SIGNUP_ALLOWED_EMAILS:-}
 
   # No archive_mode/archive_command: WAL archiving without a periodic
   # pg_basebackup to replay it onto isn't point-in-time recovery, it's just

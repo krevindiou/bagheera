@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE } from '../db/db.constants.js';
@@ -9,6 +9,7 @@ import { AuditService } from '../security/audit.service.js';
 import { CryptoService } from '../security/crypto.service.js';
 import { findMemberByEmail } from './find-member-by-email.js';
 import { sendSignupEmail } from './send-signup-email.js';
+import { signupAllowed } from './signup-allowlist.js';
 import { SignupMailThrottle } from './signup-mail-throttle.js';
 
 /**
@@ -16,9 +17,12 @@ import { SignupMailThrottle } from './signup-mail-throttle.js';
  * request into one email. A new address gets a sign-up link; a registered
  * one an "account exists" notice in its member's language — at most one
  * per address per cooldown, within a daily cap (see SignupMailThrottle).
+ * A new address left out of SIGNUP_ALLOWED_EMAILS gets nothing.
  */
 @Injectable()
 export class SignupRequestService {
+  private readonly logger = new Logger(SignupRequestService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase,
     private readonly crypto: CryptoService,
@@ -41,6 +45,13 @@ export class SignupRequestService {
       await this.emailQueue.enqueue(
         accountExistsEmail(existing.email, `${appUrl}/${existing.locale}/sign-in`, existing.locale),
       );
+      return;
+    }
+
+    // Decided here, on the worker, so the HTTP answer can't tell an allowed
+    // address from a refused one.
+    if (!signupAllowed(request.email, this.config.get<string>('SIGNUP_ALLOWED_EMAILS'))) {
+      this.logger.log('Sign-up refused: address not in SIGNUP_ALLOWED_EMAILS');
       return;
     }
 
