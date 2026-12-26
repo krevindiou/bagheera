@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.2.0](https://github.com/krevindiou/bagheera/compare/v4.1.0...v4.2.0) (2026-12-26)
+
+
+### Features
+
+* **api:** let an operator restrict sign-up to listed addresses and domains ([487e91c](https://github.com/krevindiou/bagheera/commit/487e91cb051b1bfb51541ebd0098b8fe9e0e2386))
+* default a new account's currency from the member's country ([53b9166](https://github.com/krevindiou/bagheera/commit/53b9166af256ba5b86c0399401212e898c221325))
+* **import:** read CSV statements through a column mapping ([bf149c3](https://github.com/krevindiou/bagheera/commit/bf149c3d577be41294376167358ec79745cba50d))
+* spare members whose single passkey is synced from the passkey nudge ([18146ad](https://github.com/krevindiou/bagheera/commit/18146ade14b92e731157b2ae528bed49530b93ee))
+* **web:** let the public preview's balance line fill its chart, mark where it ends ([7f404e3](https://github.com/krevindiou/bagheera/commit/7f404e32527d5bb0609b417490c6e991952d0814))
+* **web:** nudge members with a single passkey to add a second one ([420b6e3](https://github.com/krevindiou/bagheera/commit/420b6e32d668119d235aa6c65555e42afbb5f879))
+* **web:** put the GitHub icon on the public pages' source link ([93cb336](https://github.com/krevindiou/bagheera/commit/93cb336d079efe463f76b86fd794c81c39312695))
+* **web:** show a joint account, not a card, in the public preview ([b2f6ef4](https://github.com/krevindiou/bagheera/commit/b2f6ef45d5f7fd3a9a435e3d51b60128d5a80ca5))
+
+
+### Bug Fixes
+
+* **import:** bound the CSV reader's loop by the file size limit ([39a0097](https://github.com/krevindiou/bagheera/commit/39a0097c6a2210ce551ffa6b509936709b0d5230))
+* **import:** check the CSV text against a literal size bound ([67fef7f](https://github.com/krevindiou/bagheera/commit/67fef7f5d7137ef328a79cf78963032e82b8d4da))
+* **web:** guess current currencies for Bulgaria, Curaçao, Sint Maarten, Zimbabwe ([c730e3a](https://github.com/krevindiou/bagheera/commit/c730e3adaf9abf4b2017fcaa92a2d303922237bb))
+* **web:** map every sign-up country to a currency ([0a1b45b](https://github.com/krevindiou/bagheera/commit/0a1b45b48ae4b83385e83ad53dd78e0a8f37c46c))
+
 ## [4.1.0](https://github.com/krevindiou/bagheera/compare/v4.0.0...v4.1.0) (2026-12-24)
 
 
