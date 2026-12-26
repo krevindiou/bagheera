@@ -18,8 +18,10 @@ const palette = useChartPalette();
 const lineColor = computed(() => palette.value.series[0]);
 // Twelve months of a total, as heights in percent, drawn as the app's balance
 // line: a thin line over a fill fading out downwards.
-const heights = [52, 58, 55, 63, 61, 68, 66, 72, 70, 78, 83, 88];
+const heights = [22, 34, 28, 44, 40, 54, 48, 62, 57, 72, 82, 92];
 const line = heights.map((h, i) => `${(i / (heights.length - 1)) * 100},${100 - h}`).join(' ');
+// Where the line ends, from the top: the marker sits on it, beside the total.
+const lastTop = `${100 - heights[heights.length - 1]!}%`;
 </script>
 
 <template>
@@ -31,23 +33,27 @@ const line = heights.map((h, i) => `${(i / (heights.length - 1)) * 100},${100 - 
         {{ formatBalance(total, 'EUR') }}
       </span>
     </div>
-    <svg class="public-preview-chart" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="public-preview-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" :stop-color="lineColor" stop-opacity="0.28" />
-          <stop offset="1" :stop-color="lineColor" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon :points="`0,100 ${line} 100,100`" fill="url(#public-preview-fill)" />
-      <polyline
-        :points="line"
-        fill="none"
-        :stroke="lineColor"
-        stroke-width="1.5"
-        stroke-linejoin="round"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
+    <div class="public-preview-chart">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="public-preview-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" :stop-color="lineColor" stop-opacity="0.28" />
+            <stop offset="1" :stop-color="lineColor" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon :points="`0,100 ${line} 100,100`" fill="url(#public-preview-fill)" />
+        <polyline
+          :points="line"
+          fill="none"
+          :stroke="lineColor"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <!-- HTML, not an SVG circle: the stretched viewBox would make it an ellipse. -->
+      <span class="public-preview-dot" :style="{ top: lastTop, background: lineColor }" />
+    </div>
     <ul class="public-preview-rows">
       <li v-for="row in rows" :key="row.name" class="public-preview-row">
         <span>{{ row.name }}</span>
@@ -85,11 +91,24 @@ const line = heights.map((h, i) => `${(i / (heights.length - 1)) * 100},${100 - 
   font-weight: 500;
 }
 .public-preview-chart {
-  display: block;
-  width: 100%;
+  position: relative;
   height: 72px;
   margin: var(--space-3) 0;
+}
+.public-preview-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
+}
+.public-preview-dot {
+  position: absolute;
+  left: 100%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface);
+  transform: translate(-50%, -50%);
 }
 .public-preview-rows {
   list-style: none;
