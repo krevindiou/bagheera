@@ -1268,7 +1268,7 @@ export interface components {
             thirdParty: string;
             reconciled: boolean;
             /** @enum {string} */
-            matchedBy: "reference" | "details" | "transfer";
+            matchedBy: "details" | "reference" | "transfer";
         };
         ImportPreviewRowDto: {
             line: number;

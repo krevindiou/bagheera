@@ -136,6 +136,10 @@ describe('parseCsv', () => {
     expect(() => read(rows(4), {}, 3)).toThrow(OfxLimitError);
   });
 
+  it('refuses text longer than a file may be', () => {
+    expect(() => read('a'.repeat(5 * 1024 * 1024 + 1))).toThrow(OfxFormatError);
+  });
+
   it.each([
     ['a NUL character', 'h;h;h\n05/03/2026;a\u0000b;1\n'],
     ['a quoted cell never closed', 'h;h;h\n05/03/2026;"a;1\n'],

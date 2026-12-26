@@ -1,4 +1,9 @@
-import type { CsvDateFormat, CsvDecimalMark, CsvDelimiter } from '@bagheera/reference-data';
+import {
+  IMPORT_LIMITS,
+  type CsvDateFormat,
+  type CsvDecimalMark,
+  type CsvDelimiter,
+} from '@bagheera/reference-data';
 import { OfxFormatError, OfxLimitError, type OfxRow, type OfxStatement } from './ofx.js';
 
 // Which cells of a row hold its date, label and signed amount (0-based), and
@@ -42,6 +47,10 @@ function decode(buffer: Buffer): string {
 // RFC 4180: a quoted cell may hold the delimiter, a line break and doubled
 // quotes. Lines end with CRLF, LF or CR.
 function* records(text: string, delimiter: string): Generator<string[]> {
+  // Never more characters than the file has bytes (IMPORT_LIMITS.MAX_FILE_BYTES);
+  // checked here so the loop below is bounded by a constant too.
+  if (text.length > IMPORT_LIMITS.MAX_FILE_BYTES)
+    throw new OfxFormatError('The file is too large.');
   let record: string[] = [];
   let cell = '';
   let quoted = false;
