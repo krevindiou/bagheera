@@ -98,6 +98,8 @@ describe('ImportDropZone', () => {
   });
 
   it('accepts bank files only', () => {
-    expect(mountZone().find('[data-testid="import-file"]').attributes('accept')).toBe('.ofx,.qfx');
+    expect(mountZone().find('[data-testid="import-file"]').attributes('accept')).toBe(
+      '.ofx,.qfx,.csv,text/csv',
+    );
   });
 });

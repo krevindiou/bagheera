@@ -59,7 +59,7 @@ export default {
         manual: 'Saisissez vous-même débits et crédits, puis pointez-les sur votre relevé.',
         importTitle: 'Vos relevés bancaires, importés',
         import:
-          'Déposez le fichier OFX de votre banque : les opérations déjà saisies sont repérées.',
+          'Déposez le fichier OFX ou CSV de votre banque : les opérations déjà saisies sont repérées.',
         passkeyTitle: 'Sans mot de passe',
         passkey:
           'Vous vous connectez avec une clé d’accès : votre empreinte, votre visage ou le code de votre appareil la déverrouille.',
@@ -256,7 +256,7 @@ export default {
     schedulersLink: 'Opérations planifiées',
     import: {
       title: 'Importer un relevé',
-      intro: "Chargez les opérations d'un fichier OFX exporté par votre banque.",
+      intro: "Chargez les opérations d'un fichier OFX ou CSV exporté par votre banque.",
       accountLabel: 'Compte',
       chooseAccount: 'Choisir un compte…',
       notSaved: "Rien n'est enregistré avant votre confirmation.",
@@ -300,7 +300,31 @@ export default {
           '{count} opération enregistrée à rapprocher | {count} opérations enregistrées à rapprocher',
         balanceAfter: "Solde après l'import : {amount}",
       },
-      file: 'Relevé bancaire (OFX)',
+      file: 'Relevé bancaire (OFX ou CSV)',
+      csv: {
+        title: 'Colonnes du fichier CSV',
+        intro:
+          'Indiquez ce que contiennent les colonnes de {name}. Ce choix est retenu pour ce compte.',
+        column: 'Colonne {n}',
+        dateColumn: 'Date',
+        labelColumn: 'Libellé',
+        amountColumn: 'Montant (négatif pour un débit)',
+        delimiter: 'Séparateur',
+        delimiters: { comma: 'Virgule (,)', semicolon: 'Point-virgule (;)', tab: 'Tabulation' },
+        dateFormat: 'Format des dates',
+        dateFormats: {
+          iso: 'Année-mois-jour (2026-03-31)',
+          dayFirst: 'Jour/mois/année (31/03/2026)',
+          monthFirst: 'Mois/jour/année (03/31/2026)',
+        },
+        decimalMark: 'Séparateur décimal',
+        decimalMarks: { point: 'Point (1234.56)', comma: 'Virgule (1234,56)' },
+        hasHeader: 'La première ligne nomme les colonnes',
+        sample: 'Premières lignes, telles que lues',
+        noRows: 'Aucune ligne à montrer avec ces choix.',
+        notFitting: "Une colonne choisie n'est pas dans le fichier : choisissez-en une autre.",
+        submit: 'Lire le fichier',
+      },
       fileHint: "Jusqu'à {size} Mo et {rows} lignes, un compte à la fois.",
       dropHint: 'Choisissez un fichier ou déposez-le ici.',
       fileChosen: 'Fichier : {name}',
@@ -892,7 +916,7 @@ export default {
     signup_link_invalid: "Ce lien d'inscription est invalide ou a expiré.",
     email_change_link_invalid: "Ce lien de changement d'e-mail a expiré ou a déjà été utilisé.",
     import_file_invalid:
-      'Ce fichier ne peut pas être importé : il doit être un fichier OFX, version 1 ou 2, lisible dans son jeu de caractères et contenant au moins une ligne.',
+      'Ce fichier ne peut pas être importé : il doit être un fichier OFX, version 1 ou 2, ou un fichier CSV dont les colonnes correspondent aux choix faits, lisible dans son jeu de caractères et contenant au moins une ligne.',
     import_statement_several:
       'Ce fichier contient plusieurs relevés de compte. Exportez un compte à la fois.',
     import_statement_unsupported:

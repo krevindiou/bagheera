@@ -134,6 +134,33 @@ export async function upload(
     .attach('file', typeof content === 'string' ? bankFile(content) : content, 'bank.ofx');
 }
 
+// A CSV file's mapping as the web sends it: multipart text fields.
+export const CSV_MAPPING: Record<string, string> = {
+  dateColumn: '0',
+  labelColumn: '1',
+  amountColumn: '2',
+  delimiter: ';',
+  hasHeader: 'true',
+  dateFormat: 'DD/MM/YYYY',
+  decimalMark: ',',
+};
+
+// Sends the content as is, a CSV file, with the given mapping fields.
+export async function uploadCsv(
+  fixture: SignedInFixture,
+  accountId: string,
+  content: string,
+  mapping: Record<string, string> = CSV_MAPPING,
+): Promise<Response> {
+  const token = await fixture.getCsrfToken();
+  const request = fixture.agent
+    .post('/operations/import')
+    .set('x-csrf-token', token)
+    .field('accountId', accountId);
+  for (const [name, value] of Object.entries(mapping)) void request.field(name, value);
+  return request.attach('file', Buffer.from(content), 'bank.csv');
+}
+
 export async function startImport(
   fixture: SignedInFixture,
   accountId: string,

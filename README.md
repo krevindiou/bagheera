@@ -6,7 +6,7 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16610/badge)](https://www.bestpractices.dev/projects/16610)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Bagheera is a manual-entry personal finance manager. Users track banks, accounts, and operations (transactions), import operations from their bank's OFX files, move money between accounts via transfers, automate regular income or expenses with recurring schedulers, and review balances and spending through reports.
+Bagheera is a manual-entry personal finance manager. Users track banks, accounts, and operations (transactions), import operations from their bank's OFX or CSV files (a CSV file through a column mapping), move money between accounts via transfers, automate regular income or expenses with recurring schedulers, and review balances and spending through reports.
 
 ## Stack
 

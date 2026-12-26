@@ -60,7 +60,7 @@ export default {
         manual:
           'Enter your debits and credits yourself, then tick them off against your statement.',
         importTitle: 'Your bank statements, imported',
-        import: "Drop your bank's OFX file: the operations already recorded are spotted.",
+        import: "Drop your bank's OFX or CSV file: the operations already recorded are spotted.",
         passkeyTitle: 'No password',
         passkey: 'You sign in with a passkey: your fingerprint, face or device PIN unlocks it.',
       },
@@ -249,7 +249,7 @@ export default {
     schedulersLink: 'Scheduled operations',
     import: {
       title: 'Import a statement',
-      intro: 'Load the operations of an OFX file exported from your bank.',
+      intro: 'Load the operations of an OFX or CSV file exported from your bank.',
       accountLabel: 'Account',
       chooseAccount: 'Choose an account…',
       notSaved: 'Nothing is saved until you confirm.',
@@ -288,7 +288,30 @@ export default {
           '{count} recorded operation to reconcile | {count} recorded operations to reconcile',
         balanceAfter: 'Balance after the import: {amount}',
       },
-      file: 'Bank statement (OFX)',
+      file: 'Bank statement (OFX or CSV)',
+      csv: {
+        title: 'Columns of the CSV file',
+        intro: 'Say which columns of {name} hold what. The choice is remembered for this account.',
+        column: 'Column {n}',
+        dateColumn: 'Date',
+        labelColumn: 'Label',
+        amountColumn: 'Amount (negative for a debit)',
+        delimiter: 'Delimiter',
+        delimiters: { comma: 'Comma (,)', semicolon: 'Semicolon (;)', tab: 'Tab' },
+        dateFormat: 'Date format',
+        dateFormats: {
+          iso: 'Year-month-day (2026-03-31)',
+          dayFirst: 'Day/month/year (31/03/2026)',
+          monthFirst: 'Month/day/year (03/31/2026)',
+        },
+        decimalMark: 'Decimal mark',
+        decimalMarks: { point: 'Point (1234.56)', comma: 'Comma (1234,56)' },
+        hasHeader: 'The first row names the columns',
+        sample: 'First rows, as read',
+        noRows: 'No row to show with these choices.',
+        notFitting: 'A column chosen is not in the file: choose another.',
+        submit: 'Read the file',
+      },
       fileHint: 'Up to {size} MB and {rows} rows, one account at a time.',
       dropHint: 'Choose a file, or drop it here.',
       fileChosen: 'File: {name}',
@@ -873,7 +896,7 @@ export default {
     signup_link_invalid: 'This sign-up link is invalid or has expired.',
     email_change_link_invalid: 'This email change link has expired or was already used.',
     import_file_invalid:
-      'This file cannot be imported: it must be an OFX file, version 1 or 2, readable in its character set and holding at least one row.',
+      'This file cannot be imported: it must be an OFX file, version 1 or 2, or a CSV file whose columns match the choices made, readable in its character set and holding at least one row.',
     import_statement_several:
       'This file holds more than one account statement. Export one account at a time.',
     import_statement_unsupported:

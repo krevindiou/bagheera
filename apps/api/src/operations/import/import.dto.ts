@@ -1,8 +1,9 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -14,13 +15,82 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { FIELD_LIMITS, IMPORT_LIMITS, type EntryType } from '@bagheera/reference-data';
+import {
+  CSV_DATE_FORMATS,
+  CSV_DECIMAL_MARKS,
+  CSV_DELIMITERS,
+  CSV_MAX_COLUMNS,
+  FIELD_LIMITS,
+  IMPORT_LIMITS,
+  type CsvDateFormat,
+  type CsvDecimalMark,
+  type CsvDelimiter,
+  type EntryType,
+} from '@bagheera/reference-data';
 import { NoNul, UniqueWithin } from '../../common/dto-fields.js';
 import type { InvalidReason, LabelOrigin, SuggestionOrigin } from './rows/types.js';
+
+// The mapping of a CSV file: all of its fields, or none for an OFX file.
+const CSV_FIELDS = [
+  'dateColumn',
+  'labelColumn',
+  'amountColumn',
+  'delimiter',
+  'hasHeader',
+  'dateFormat',
+  'decimalMark',
+] as const;
+const isCsv = (dto: StartImportDto) => CSV_FIELDS.some((field) => dto[field] !== undefined);
+
+// Multipart fields come as text: only plain digits and the words true and
+// false are read, anything else fails the checks below.
+const ToColumn = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && /^\d{1,3}$/.test(value) ? Number(value) : value,
+  );
+const ToBoolean = () =>
+  Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  );
+const CsvColumn = (): PropertyDecorator => (target, key) => {
+  ToColumn()(target, key);
+  ValidateIf(isCsv)(target, key);
+  IsInt()(target, key);
+  Min(0)(target, key);
+  Max(CSV_MAX_COLUMNS - 1)(target, key);
+};
 
 export class StartImportDto {
   @IsUUID('7')
   accountId!: string;
+
+  @CsvColumn()
+  dateColumn?: number;
+
+  @CsvColumn()
+  labelColumn?: number;
+
+  // A signed amount: negative for a debit.
+  @CsvColumn()
+  amountColumn?: number;
+
+  @ValidateIf(isCsv)
+  @IsIn(CSV_DELIMITERS)
+  delimiter?: CsvDelimiter;
+
+  // Whether the first row names the columns, and is not imported.
+  @ToBoolean()
+  @ValidateIf(isCsv)
+  @IsBoolean()
+  hasHeader?: boolean;
+
+  @ValidateIf(isCsv)
+  @IsIn(CSV_DATE_FORMATS)
+  dateFormat?: CsvDateFormat;
+
+  @ValidateIf(isCsv)
+  @IsIn(CSV_DECIMAL_MARKS)
+  decimalMark?: CsvDecimalMark;
 }
 
 export class LabelChangeDto {

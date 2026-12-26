@@ -7,6 +7,7 @@ import { apiClient } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { invalidateAccountData, queryKeys } from '../../api/queryKeys';
 import { useToast } from '../../composables/useToast';
+import type { CsvMapping } from './csvMapping';
 import type { PreviewRow, Upload } from './import.types';
 import { importDoneMessage } from './importDoneMessage';
 import * as importDraft from './importDraft';
@@ -97,7 +98,8 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
   }
   watch(accountId, startOver);
 
-  async function uploadFile(file: File) {
+  // A CSV file goes with its mapping; an OFX file without one.
+  async function uploadFile(file: File, mapping?: CsvMapping) {
     if (uploading.value) return;
     if (file.size > IMPORT_LIMITS.MAX_FILE_BYTES) {
       toast.push(t('errors.import_file_too_large'), 'error');
@@ -108,10 +110,15 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
     const forAccount = accountId.value;
     try {
       const { data, error, response } = await apiClient.POST('/operations/import', {
-        body: { accountId: accountId.value, file: file as unknown as string },
+        body: { accountId: accountId.value, file: file as unknown as string, ...mapping },
         bodySerializer: (body) => {
           const formData = new FormData();
           formData.append('accountId', body.accountId);
+          if (mapping) {
+            for (const [name, value] of Object.entries(mapping)) {
+              formData.append(name, String(value));
+            }
+          }
           formData.append('file', body.file as unknown as Blob, file.name);
           return formData;
         },

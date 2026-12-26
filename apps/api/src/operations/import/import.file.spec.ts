@@ -1,3 +1,4 @@
+import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { BusinessError } from '../../common/filters/business-error.js';
 import { OfxFormatError, OfxLimitError, OfxStatementError, parseOfx } from './ofx.js';
 import { invalidFile, readStatement } from './import.file.js';
@@ -55,6 +56,44 @@ describe('readStatement', () => {
 
     expect(businessErrorOf(() => readStatement(file))).toMatchObject({
       params: { limit: expect.any(Number) as number },
+    });
+  });
+
+  describe('a CSV file', () => {
+    const csv = {
+      mapping: {
+        dateColumn: 0,
+        labelColumn: 1,
+        amountColumn: 2,
+        delimiter: ',' as const,
+        hasHeader: false,
+        dateFormat: 'YYYY-MM-DD' as const,
+        decimalMark: '.' as const,
+      },
+      currency: 'USD',
+    };
+
+    it('is read with its mapping, in the currency given, never as OFX', () => {
+      vi.mocked(parseOfx).mockClear();
+      const statement = readStatement(Buffer.from('2026-03-05,Bakery,-1\n'), csv);
+
+      expect(statement).toMatchObject({
+        kind: 'bank',
+        currency: 'USD',
+        rows: [{ name: 'Bakery' }],
+      });
+      expect(parseOfx).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['unreadable', Buffer.from('"never closed'), 'import_file_invalid'],
+      [
+        'too long',
+        Buffer.from('2026-03-05,a,1\n'.repeat(IMPORT_LIMITS.MAX_ROWS + 1)),
+        'import_too_many_rows',
+      ],
+    ])('answers a file %s with its business error', (_, content, code) => {
+      expect(businessErrorOf(() => readStatement(content, csv))).toMatchObject({ code });
     });
   });
 
