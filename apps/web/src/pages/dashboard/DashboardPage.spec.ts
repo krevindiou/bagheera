@@ -45,6 +45,7 @@ async function mountWithDashboard(
     { id: 'a2', currency: 'USD' },
   ],
   schedulers: Record<string, unknown[]> = {},
+  passkeys: unknown[] = [{ id: 'k1' }, { id: 'k2' }],
 ) {
   apiClient.GET.mockReset();
   apiClient.GET.mockImplementation(
@@ -57,7 +58,9 @@ async function mountWithDashboard(
             ? [{ id: 'b1', name: 'Chase', closed: false, deleted: false }]
             : path === '/schedulers'
               ? { items, total: items.length, page: 1, pageSize: 100 }
-              : dashboard;
+              : path === '/webauthn/credentials'
+                ? passkeys
+                : dashboard;
       return { data, error: undefined, response: new Response() };
     },
   );
@@ -133,6 +136,30 @@ describe('DashboardPage', () => {
     expect(links.map((a) => a.text())).toEqual(['Add an account']);
     expect(links[0].attributes('href')).toBe('/en/accounts?start=new-account');
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
+  });
+
+  it('nudges a member with a single passkey to add a second one', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard(), undefined, {}, [{ id: 'k1' }]);
+    const nudge = wrapper.get('[data-testid="second-passkey-nudge"]');
+    expect(nudge.text()).toContain('Add a second passkey.');
+    const links = nudge.findAll('a');
+    expect(links.map((a) => a.text())).toEqual(['Add a passkey']);
+    expect(links[0].attributes('href')).toBe('/en/settings/passkeys');
+  });
+
+  it('drops the passkey nudge once the member has two passkeys', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard());
+    expect(wrapper.find('[data-testid="second-passkey-nudge"]').exists()).toBe(false);
+  });
+
+  it('leaves the passkey nudge to after onboarding', async () => {
+    const wrapper = await mountWithDashboard(
+      baseDashboard({ onboarding: 'no-bank' }),
+      undefined,
+      {},
+      [{ id: 'k1' }],
+    );
+    expect(wrapper.find('[data-testid="second-passkey-nudge"]').exists()).toBe(false);
   });
 
   afterEach(() => {
