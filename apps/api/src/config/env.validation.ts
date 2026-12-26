@@ -99,7 +99,8 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
   }
 
   const allowlist = env.SIGNUP_ALLOWED_EMAILS;
-  const invalidEntries = typeof allowlist === 'string' ? invalidSignupAllowlistEntries(allowlist) : [];
+  const invalidEntries =
+    typeof allowlist === 'string' ? invalidSignupAllowlistEntries(allowlist) : [];
   if (invalidEntries.length > 0) {
     problems.push(
       `SIGNUP_ALLOWED_EMAILS must list addresses or @domains, not: ${invalidEntries.join(', ')}`,
