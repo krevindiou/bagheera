@@ -90,7 +90,7 @@ export class WebauthnStepUpService {
       throw stepUpFailed();
     }
 
-    if (!(await this.assertion.recordUse(credentialRow, verification.newCounter))) {
+    if (!(await this.assertion.recordUse(credentialRow, verification))) {
       throw stepUpFailed();
     }
 

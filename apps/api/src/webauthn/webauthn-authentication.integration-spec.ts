@@ -21,10 +21,13 @@ import { SessionRegistryService } from '../session/session-registry.service.js';
 import { SESSION_KEY_PREFIX, VALKEY_CLIENT } from '../session/session.constants.js';
 import { WebauthnCryptoService } from './webauthn-crypto.service.js';
 
-function verifiedResult(newCounter: number): VerifiedAuthenticationResponse {
+function verifiedResult(
+  newCounter: number,
+  credentialBackedUp = false,
+): VerifiedAuthenticationResponse {
   return {
     verified: true,
-    authenticationInfo: { newCounter },
+    authenticationInfo: { newCounter, credentialBackedUp },
   } as unknown as VerifiedAuthenticationResponse;
 }
 
@@ -105,14 +108,14 @@ describe('webauthn authentication', () => {
   });
 
   describe('POST /webauthn/authentication/verify', () => {
-    it('signs in as the credential owner, bumps the counter, records webauthn_sign_in_success and emails a sign-in notice', async () => {
+    it('signs in as the credential owner, bumps the counter, records the backup state and webauthn_sign_in_success, and emails a sign-in notice', async () => {
       const { email, memberId, credentialId } = await insertMemberWithCredential(app);
       const { agent, csrfToken } = await startCeremony();
 
       vi.spyOn(
         app.get(WebauthnCryptoService),
         'verifyAuthenticationResponse',
-      ).mockResolvedValueOnce(verifiedResult(7));
+      ).mockResolvedValueOnce(verifiedResult(7, true));
       const res = await agent
         .post('/webauthn/authentication/verify')
         .set('x-csrf-token', csrfToken)
@@ -128,6 +131,7 @@ describe('webauthn authentication', () => {
         .from(webauthnCredential)
         .where(eq(webauthnCredential.credentialId, credentialId));
       expect(updatedCredential.counter).toBe(7);
+      expect(updatedCredential.backedUp).toBe(true);
       expect(updatedCredential.lastUsedAt).toBeInstanceOf(Date);
 
       const [updatedMember] = await getDb(app)

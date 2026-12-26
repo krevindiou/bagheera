@@ -17,6 +17,7 @@ const CREDENTIAL = {
   counter: 5,
   transports: null,
   deviceName: null,
+  backedUp: null,
   createdAt: new Date(),
   lastUsedAt: null,
 } satisfies WebauthnCredentialRow;
@@ -86,12 +87,13 @@ describe('WebauthnAssertionService', () => {
       const { service, crypto } = setup();
       crypto.verifyAuthenticationResponse.mockResolvedValue({
         verified: true,
-        authenticationInfo: { newCounter: 6 },
+        authenticationInfo: { newCounter: 6, credentialBackedUp: true },
       });
 
       await expect(service.verify(CREDENTIAL, RESPONSE, 'challenge')).resolves.toEqual({
         verified: true,
         newCounter: 6,
+        backedUp: true,
       });
       expect(crypto.verifyAuthenticationResponse).toHaveBeenCalledWith({
         response: RESPONSE,
@@ -111,7 +113,7 @@ describe('WebauthnAssertionService', () => {
       const { service, crypto } = setup();
       crypto.verifyAuthenticationResponse.mockResolvedValue({
         verified: true,
-        authenticationInfo: { newCounter: 6 },
+        authenticationInfo: { newCounter: 6, credentialBackedUp: true },
       });
 
       await service.verify({ ...CREDENTIAL, transports: ['internal'] }, RESPONSE, 'challenge');
@@ -184,7 +186,7 @@ describe('WebauthnAssertionService', () => {
       const { service, db, crypto } = setup();
       crypto.verifyAuthenticationResponse.mockResolvedValue({
         verified: true,
-        authenticationInfo: { newCounter: 6 },
+        authenticationInfo: { newCounter: 6, credentialBackedUp: true },
       });
 
       await service.verify(CREDENTIAL, RESPONSE, 'challenge');
@@ -194,13 +196,19 @@ describe('WebauthnAssertionService', () => {
   });
 
   describe('recordUse', () => {
-    it('stores the new counter and a last-used time on that credential, and reports it', async () => {
+    it('stores the new counter, the backup state and a last-used time on that credential, and reports it', async () => {
       const { service, db, set, updateWhere, returning } = setup();
 
-      await expect(service.recordUse(CREDENTIAL, 6)).resolves.toBe(true);
+      await expect(
+        service.recordUse(CREDENTIAL, { verified: true, newCounter: 6, backedUp: true }),
+      ).resolves.toBe(true);
 
       expect(db.update).toHaveBeenCalledTimes(1);
-      expect(set).toHaveBeenCalledWith({ counter: 6, lastUsedAt: expect.any(Date) as unknown });
+      expect(set).toHaveBeenCalledWith({
+        counter: 6,
+        backedUp: true,
+        lastUsedAt: expect.any(Date) as unknown,
+      });
       expect(updateWhere).toHaveBeenCalledTimes(1);
       expect(returning).toHaveBeenCalledTimes(1);
     });
@@ -208,7 +216,9 @@ describe('WebauthnAssertionService', () => {
     it('reports a credential removed since it was read', async () => {
       const { service } = setup([], []);
 
-      await expect(service.recordUse(CREDENTIAL, 6)).resolves.toBe(false);
+      await expect(
+        service.recordUse(CREDENTIAL, { verified: true, newCounter: 6, backedUp: true }),
+      ).resolves.toBe(false);
     });
   });
 });

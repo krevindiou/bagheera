@@ -7,6 +7,7 @@ function fakeRegistrationInfo(
 ): NonNullable<VerifiedRegistrationResponse['registrationInfo']> {
   return {
     aaguid,
+    credentialBackedUp: true,
     credential: {
       id: 'credential-1',
       publicKey: new Uint8Array([1, 2, 3]),
@@ -35,6 +36,7 @@ describe('credentialInsertValues', () => {
       publicKey: Buffer.from([1, 2, 3]).toString('base64'),
       counter: 0,
       deviceName: null,
+      backedUp: true,
     });
   });
 

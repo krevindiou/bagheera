@@ -15,5 +15,6 @@ export function credentialInsertValues(
     counter: credential.counter,
     transports: credential.transports ?? null,
     deviceName: authenticatorName(registrationInfo.aaguid),
+    backedUp: registrationInfo.credentialBackedUp,
   };
 }

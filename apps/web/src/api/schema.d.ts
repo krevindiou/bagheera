@@ -1360,6 +1360,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastUsedAt: string | null;
+            backedUp: boolean | null;
         };
         RenameCredentialDto: {
             deviceName: string;

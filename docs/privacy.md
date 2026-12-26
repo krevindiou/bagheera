@@ -16,8 +16,10 @@ In Postgres:
 
 - **The member**: email address (and a pending new one during an email
   change), country, language and time zone.
-- **Passkeys**: their public key, transports and the name the member gave
-  them. The private key never leaves the member's device or password manager.
+- **Passkeys**: their public key, transports, the name the member gave
+  them and whether the authenticator reports them as synced (backed up to a
+  password manager or cloud keychain). The private key never leaves the
+  member's device or password manager.
 - **What the member enters or imports**: banks, accounts, operations,
   scheduled operations, reports and remembered label corrections. An imported
   bank file is not kept: only a fingerprint of the account it named.

@@ -53,14 +53,19 @@ const chartRange = ref<SynthesisChartRange>(DEFAULT_SYNTHESIS_CHART_RANGE);
 const { upcoming } = useUpcomingSchedulers();
 const nextUpcoming = computed(() => upcoming.value.slice(0, 3));
 
-// Passkeys are the only way in: with a single one, losing its device locks the
-// member out for good, so nudge until there is a second. Shares the settings
+// Passkeys are the only way in: with a single one that isn't synced to a
+// password manager or cloud keychain, losing its device locks the member out
+// for good, so nudge until there is a second. One whose sync state isn't known
+// yet (null until its next use) counts as not synced. Shares the settings
 // page's cache, so adding one there hides this.
 const passkeys = useQuery({
   queryKey: queryKeys.webauthnCredentials,
   queryFn: async () => unwrap(await apiClient.GET('/webauthn/credentials')),
 });
-const onlyOnePasskey = computed(() => passkeys.data.value?.length === 1);
+const singleUnsyncedPasskey = computed(() => {
+  const list = passkeys.data.value;
+  return list?.length === 1 && list[0].backedUp !== true;
+});
 
 // Includes the selected range, so the label stays accurate when it changes.
 const synthesisChartAriaLabel = computed(
@@ -185,7 +190,7 @@ const accountCards = computed(() =>
 
       <template v-if="!dashboard.onboarding">
         <div
-          v-if="onlyOnePasskey"
+          v-if="singleUnsyncedPasskey"
           class="alert alert-warning d-flex flex-wrap align-items-center gap-3 mb-4"
           data-testid="second-passkey-nudge"
         >
