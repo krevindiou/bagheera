@@ -1,3 +1,4 @@
+import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { parseCsv, type CsvMapping } from './csv.js';
 import { OfxFormatError, OfxLimitError } from './ofx.js';
 import { readRows } from './rows/read-rows.js';
@@ -137,7 +138,11 @@ describe('parseCsv', () => {
   });
 
   it('refuses text longer than a file may be', () => {
-    expect(() => read('a'.repeat(5 * 1024 * 1024 + 1))).toThrow(OfxFormatError);
+    expect(() => read('a'.repeat(IMPORT_LIMITS.MAX_FILE_BYTES + 1))).toThrow(OfxFormatError);
+    const header = 'h;h;h\n';
+    expect(() =>
+      read(header + 'a'.repeat(IMPORT_LIMITS.MAX_FILE_BYTES - header.length)),
+    ).not.toThrow();
   });
 
   it.each([
