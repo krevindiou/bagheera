@@ -204,6 +204,13 @@
       "when": 1798122448335,
       "tag": "0028_add_member_deleted_event",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798293738608,
+      "tag": "0029_webauthn_credential_backed_up",
+      "breakpoints": true
     }
   ]
 }

@@ -90,6 +90,7 @@ function stubRegistration(app: INestApplication<Server>, credentialId: string): 
   vi.spyOn(app.get(WebauthnCryptoService), 'verifyRegistrationResponse').mockResolvedValueOnce({
     verified: true,
     registrationInfo: {
+      credentialBackedUp: true,
       credential: {
         id: credentialId,
         publicKey: new Uint8Array([1, 2, 3, 4]),
@@ -121,8 +122,14 @@ describe('webauthn credentials', () => {
       await insertCredential(app, otherMemberId, "Someone else's phone");
 
       const res = await agent.get('/webauthn/credentials').expect(200);
-      const body = res.body as { deviceName: string | null; publicKey?: unknown }[];
+      const body = res.body as {
+        deviceName: string | null;
+        backedUp: boolean | null;
+        publicKey?: unknown;
+      }[];
       expect(body).toHaveLength(2);
+      // Inserted without it, as a passkey not used since the column was added.
+      expect(body.map((row) => row.backedUp)).toEqual([null, null]);
       expect(body.map((row) => row.deviceName)).toEqual(expect.arrayContaining(['My laptop']));
       expect(body.every((row) => !('publicKey' in row))).toBe(true);
       expect(body.every((row) => !('counter' in row))).toBe(true);
@@ -456,6 +463,7 @@ describe('webauthn credentials', () => {
         .from(webauthnCredential)
         .where(eq(webauthnCredential.credentialId, credentialId));
       expect(rows).toHaveLength(1);
+      expect(rows[0].backedUp).toBe(true);
     });
 
     // The transactions below play the removal: they hold the member row

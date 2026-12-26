@@ -120,7 +120,7 @@ export class WebauthnAuthenticationService {
       throw invalidPasskey();
     }
 
-    if (!(await this.assertion.recordUse(credentialRow, verification.newCounter))) {
+    if (!(await this.assertion.recordUse(credentialRow, verification))) {
       await this.audit.record('webauthn_sign_in_failure', memberId, sourceAddress);
       throw invalidPasskey();
     }

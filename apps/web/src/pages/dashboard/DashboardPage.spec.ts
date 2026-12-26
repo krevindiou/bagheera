@@ -45,7 +45,10 @@ async function mountWithDashboard(
     { id: 'a2', currency: 'USD' },
   ],
   schedulers: Record<string, unknown[]> = {},
-  passkeys: unknown[] = [{ id: 'k1' }, { id: 'k2' }],
+  passkeys: unknown[] = [
+    { id: 'k1', backedUp: false },
+    { id: 'k2', backedUp: false },
+  ],
 ) {
   apiClient.GET.mockReset();
   apiClient.GET.mockImplementation(
@@ -138,13 +141,29 @@ describe('DashboardPage', () => {
     expect(wrapper.find('[data-testid="total-balance"]').exists()).toBe(false);
   });
 
-  it('nudges a member with a single passkey to add a second one', async () => {
-    const wrapper = await mountWithDashboard(baseDashboard(), undefined, {}, [{ id: 'k1' }]);
+  it('nudges a member with a single unsynced passkey to add a second one', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard(), undefined, {}, [
+      { id: 'k1', backedUp: false },
+    ]);
     const nudge = wrapper.get('[data-testid="second-passkey-nudge"]');
     expect(nudge.text()).toContain('Add a second passkey.');
     const links = nudge.findAll('a');
     expect(links.map((a) => a.text())).toEqual(['Add a passkey']);
     expect(links[0].attributes('href')).toBe('/en/settings/passkeys');
+  });
+
+  it('nudges a member whose single passkey has no known sync state yet', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard(), undefined, {}, [
+      { id: 'k1', backedUp: null },
+    ]);
+    expect(wrapper.find('[data-testid="second-passkey-nudge"]').exists()).toBe(true);
+  });
+
+  it('spares a member whose single passkey is synced', async () => {
+    const wrapper = await mountWithDashboard(baseDashboard(), undefined, {}, [
+      { id: 'k1', backedUp: true },
+    ]);
+    expect(wrapper.find('[data-testid="second-passkey-nudge"]').exists()).toBe(false);
   });
 
   it('drops the passkey nudge once the member has two passkeys', async () => {
@@ -157,7 +176,7 @@ describe('DashboardPage', () => {
       baseDashboard({ onboarding: 'no-bank' }),
       undefined,
       {},
-      [{ id: 'k1' }],
+      [{ id: 'k1', backedUp: false }],
     );
     expect(wrapper.find('[data-testid="second-passkey-nudge"]').exists()).toBe(false);
   });

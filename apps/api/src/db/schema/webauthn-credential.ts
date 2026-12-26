@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   index,
   jsonb,
   pgTable,
@@ -32,6 +33,10 @@ export const webauthnCredential = pgTable(
     transports: jsonb('transports').$type<string[]>(),
     // User-supplied label (e.g. "MacBook Touch ID"), shown in the settings list.
     deviceName: varchar('device_name', { length: FIELD_LIMITS.DEVICE_NAME }),
+    // The authenticator's backup-state flag (synced to a password manager or
+    // cloud keychain), refreshed on each use: such a passkey survives the
+    // loss of a device. Null for passkeys last used before it was recorded.
+    backedUp: boolean('backed_up'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
   },

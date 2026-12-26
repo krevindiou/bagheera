@@ -16,7 +16,13 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 export type WebauthnCredentialRow = typeof webauthnCredential.$inferSelect;
 
-export type AssertionVerification = { verified: true; newCounter: number } | { verified: false };
+export interface VerifiedAssertion {
+  verified: true;
+  newCounter: number;
+  backedUp: boolean;
+}
+
+export type AssertionVerification = VerifiedAssertion | { verified: false };
 
 /**
  * The assertion check shared by sign-in and step-up. Split into steps so
@@ -72,16 +78,23 @@ export class WebauthnAssertionService {
       return { verified: false };
     }
     return verification.verified
-      ? { verified: true, newCounter: verification.authenticationInfo.newCounter }
+      ? {
+          verified: true,
+          newCounter: verification.authenticationInfo.newCounter,
+          backedUp: verification.authenticationInfo.credentialBackedUp,
+        }
       : { verified: false };
   }
 
   // False when the credential was removed since findCredential(): the
   // caller must then treat the assertion as failed.
-  async recordUse(credential: WebauthnCredentialRow, newCounter: number): Promise<boolean> {
+  async recordUse(
+    credential: WebauthnCredentialRow,
+    { newCounter, backedUp }: VerifiedAssertion,
+  ): Promise<boolean> {
     const rows = await this.db
       .update(webauthnCredential)
-      .set({ counter: newCounter, lastUsedAt: new Date() })
+      .set({ counter: newCounter, backedUp, lastUsedAt: new Date() })
       .where(eq(webauthnCredential.id, credential.id))
       .returning({ id: webauthnCredential.id });
     return rows.length > 0;

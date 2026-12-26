@@ -44,6 +44,7 @@ export class WebauthnCredentialsService {
         deviceName: webauthnCredential.deviceName,
         createdAt: webauthnCredential.createdAt,
         lastUsedAt: webauthnCredential.lastUsedAt,
+        backedUp: webauthnCredential.backedUp,
       })
       .from(webauthnCredential)
       .where(eq(webauthnCredential.memberId, memberId));
@@ -61,6 +62,7 @@ export class WebauthnCredentialsService {
         deviceName: webauthnCredential.deviceName,
         createdAt: webauthnCredential.createdAt,
         lastUsedAt: webauthnCredential.lastUsedAt,
+        backedUp: webauthnCredential.backedUp,
       });
     if (!row) throw new NotFoundException();
     return row;
