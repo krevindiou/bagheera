@@ -71,7 +71,7 @@ export default {
         title: 'Accounts',
         checking: 'Current account',
         savings: 'Savings',
-        card: 'Credit card',
+        joint: 'Joint account',
         total: 'Total',
       },
     },
