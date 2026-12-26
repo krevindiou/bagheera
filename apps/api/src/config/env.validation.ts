@@ -1,4 +1,5 @@
 import { isValidTimeZone } from '../common/local-date.js';
+import { invalidSignupAllowlistEntries } from '../members/signup-allowlist.js';
 
 const REQUIRED = [
   'DATABASE_URL',
@@ -95,6 +96,14 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
   const timeZone = env.APP_TIMEZONE;
   if (typeof timeZone === 'string' && timeZone !== '' && !isValidTimeZone(timeZone)) {
     problems.push('APP_TIMEZONE must be a valid IANA time zone');
+  }
+
+  const allowlist = env.SIGNUP_ALLOWED_EMAILS;
+  const invalidEntries = typeof allowlist === 'string' ? invalidSignupAllowlistEntries(allowlist) : [];
+  if (invalidEntries.length > 0) {
+    problems.push(
+      `SIGNUP_ALLOWED_EMAILS must list addresses or @domains, not: ${invalidEntries.join(', ')}`,
+    );
   }
 
   if (problems.length > 0) {

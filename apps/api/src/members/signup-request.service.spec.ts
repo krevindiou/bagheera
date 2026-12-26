@@ -18,7 +18,7 @@ const REQUEST: SignupRequest = {
   sourceAddress: '203.0.113.7',
 };
 
-function setup(existingRows: unknown[]) {
+function setup(existingRows: unknown[], allowedEmails?: string) {
   const db = {
     select: vi.fn().mockReturnValue({
       from: vi.fn().mockReturnValue({
@@ -30,7 +30,10 @@ function setup(existingRows: unknown[]) {
     enqueue: vi.fn<(message: EmailMessage) => Promise<void>>().mockResolvedValue(undefined),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
-  const config = { getOrThrow: () => 'https://app.example' } as unknown as ConfigService;
+  const config = {
+    getOrThrow: () => 'https://app.example',
+    get: (key: string) => (key === 'SIGNUP_ALLOWED_EMAILS' ? allowedEmails : undefined),
+  } as unknown as ConfigService;
   const crypto = testCryptoService();
   const handler = new SignupRequestService(
     db,
@@ -80,6 +83,35 @@ describe('SignupRequestService', () => {
     expect(sent()[0].html).toContain('https://app.example/fr/sign-in');
     expect(sent()[0].html).not.toContain('activate?key=');
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  describe('SIGNUP_ALLOWED_EMAILS', () => {
+    it('emails a listed address its sign-up link', async () => {
+      const { handler, sent } = setup([], `other@example.test, ${REQUEST.email}`);
+
+      await handler.handle(REQUEST);
+
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0].html).toContain('activate?key=');
+    });
+
+    it('sends nothing to a new address left out, and records nothing', async () => {
+      const { handler, audit, sent } = setup([], 'other@example.test, @family.test');
+
+      await handler.handle(REQUEST);
+
+      expect(sent()).toHaveLength(0);
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('still tells a registered address left out that it already has an account', async () => {
+      const { handler, sent } = setup(REGISTERED, '@family.test');
+
+      await handler.handle(REQUEST);
+
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0].subject).toBe(fr.accountExists.subject);
+    });
   });
 
   describe('the per-address cooldown', () => {

@@ -39,6 +39,16 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, APP_TIMEZONE: 'Europe/Paris' })).not.toThrow();
   });
 
+  it('accepts a sign-up allowlist of addresses and @domains, and names any other entry', () => {
+    expect(() =>
+      validateEnv({ ...valid, SIGNUP_ALLOWED_EMAILS: 'a@b.test, @c.test' }),
+    ).not.toThrow();
+    expect(() => validateEnv({ ...valid, SIGNUP_ALLOWED_EMAILS: '' })).not.toThrow();
+    expect(() => validateEnv({ ...valid, SIGNUP_ALLOWED_EMAILS: 'a@b.test, c.test' })).toThrow(
+      /SIGNUP_ALLOWED_EMAILS must list addresses or @domains, not: c\.test/,
+    );
+  });
+
   it('accepts a cookie name suffix of lower-case words joined by single dashes, and rejects anything else', () => {
     for (const good of ['5254', 'feat-a', '']) {
       expect(() => validateEnv({ ...valid, COOKIE_NAME_SUFFIX: good })).not.toThrow();

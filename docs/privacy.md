@@ -8,6 +8,12 @@ and set `PRIVACY_URL` and `LEGAL_URL` in `docker/prod.env`: the sign-in and
 sign-up pages then link to them. Unset, no link shows. In France, a site open
 to the public needs a legal notice (_mentions légales_) naming who runs it.
 
+By default anyone who reaches the site can sign up, and you become their
+controller too. To keep an instance to the people you host it for, list their
+addresses, or `@domains`, in `SIGNUP_ALLOWED_EMAILS` in `docker/prod.env`.
+Anyone else gets the same "check your email" answer and no email, so the
+sign-up page can't be used to find out who is on the list.
+
 This page lists what an instance stores and where, to write that policy from.
 
 ## What is stored
