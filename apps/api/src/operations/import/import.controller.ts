@@ -13,8 +13,15 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
-import { IMPORT_LIMITS } from '@bagheera/reference-data';
+import {
+  CSV_DATE_FORMATS,
+  CSV_DECIMAL_MARKS,
+  CSV_DELIMITERS,
+  CSV_MAX_COLUMNS,
+  IMPORT_LIMITS,
+} from '@bagheera/reference-data';
 import { ClientIp } from '../../common/client-ip.decorator.js';
+import type { CsvMapping } from './csv.js';
 import { MessageResponseDto } from '../../common/dto/message-response.dto.js';
 import type { MemberId } from '../../security/ids.js';
 import {
@@ -50,11 +57,11 @@ export class ImportController {
   @UseFilters(PayloadTooLargeToBusinessError)
   @UseInterceptors(
     FileInterceptor('file', {
-      // The file and the account id, nothing else.
+      // The file, the account id and a CSV file's mapping, nothing else.
       limits: {
         files: 1,
-        fields: 1,
-        parts: 2,
+        fields: 8,
+        parts: 9,
         fieldSize: 256,
         fileSize: IMPORT_LIMITS.MAX_FILE_BYTES + 1,
       },
@@ -65,9 +72,18 @@ export class ImportController {
     schema: {
       type: 'object',
       required: ['accountId', 'file'],
+      // The mapping fields come all together, for a CSV file, or not at all,
+      // for an OFX one.
       properties: {
         accountId: { type: 'string', format: 'uuid' },
         file: { type: 'string', format: 'binary' },
+        dateColumn: { type: 'integer', minimum: 0, maximum: CSV_MAX_COLUMNS - 1 },
+        labelColumn: { type: 'integer', minimum: 0, maximum: CSV_MAX_COLUMNS - 1 },
+        amountColumn: { type: 'integer', minimum: 0, maximum: CSV_MAX_COLUMNS - 1 },
+        delimiter: { type: 'string', enum: [...CSV_DELIMITERS] },
+        hasHeader: { type: 'boolean' },
+        dateFormat: { type: 'string', enum: [...CSV_DATE_FORMATS] },
+        decimalMark: { type: 'string', enum: [...CSV_DECIMAL_MARKS] },
       },
     },
   })
@@ -76,7 +92,10 @@ export class ImportController {
     @Body() dto: StartImportDto,
     @UploadedFile() file: UploadedBankFile | undefined,
   ): Promise<ImportUploadDto> {
-    return this.imports.upload(memberId, dto.accountId, file);
+    const { accountId, ...mapping } = dto;
+    // Validation lets the mapping through whole or not at all.
+    const csv = dto.delimiter === undefined ? undefined : (mapping as CsvMapping);
+    return this.imports.upload(memberId, accountId, file, csv);
   }
 
   @Post(':importId/preview')

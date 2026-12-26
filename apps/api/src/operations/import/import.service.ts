@@ -15,6 +15,7 @@ import {
   PreviewImportDto,
   StatementSummaryDto,
 } from './import.dto.js';
+import type { CsvMapping } from './csv.js';
 import { invalidFile, readStatement } from './import.file.js';
 import { ImportHistory } from './import.history.js';
 import { ImportPicks } from './import.picks.js';
@@ -140,6 +141,8 @@ export class ImportService {
     memberId: MemberId,
     accountId: string,
     file: UploadedBankFile | undefined,
+    // Given for a CSV file, read in the account's currency; an OFX file otherwise.
+    csv?: CsvMapping,
   ): Promise<ImportUploadDto> {
     const { account } = await this.ownership.requireOwnedFullyActiveAccount(
       accountId as AccountId,
@@ -155,7 +158,10 @@ export class ImportService {
       );
     }
 
-    const statement = readStatement(file.buffer);
+    const statement = readStatement(
+      file.buffer,
+      csv && { mapping: csv, currency: account.currency },
+    );
     if (statement.rows.length === 0) throw invalidFile('The file holds no row.');
     if (statement.currency.toUpperCase() !== account.currency) {
       throw new BusinessError(

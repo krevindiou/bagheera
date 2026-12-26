@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -15,6 +16,8 @@ import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
 import { accountLabel, fullyActiveAccounts, groupAccountsByBank } from '../../domain/accounts';
 import { formatMoney } from '../../domain/money';
+import { isCsvFile, type CsvMapping } from './csvMapping';
+import ImportCsvMapping from './ImportCsvMapping.vue';
 import ImportDropZone from './ImportDropZone.vue';
 import ImportPreviewRow from './ImportPreviewRow.vue';
 import ImportFigures from './ImportFigures.vue';
@@ -71,6 +74,26 @@ const { filter, page, editingLine, filterCounts, filteredRows, pageRows } = useI
   choices.rowEdits,
   viewReset,
 );
+
+// A CSV file waits for its mapping before it is uploaded; an OFX file goes
+// at once. Another account starts over.
+const csvFile = ref<File | null>(null);
+watch(accountId, () => {
+  csvFile.value = null;
+});
+function chooseFile(file: File) {
+  // One too large is refused at once, like any other.
+  csvFile.value = isCsvFile(file) && file.size <= IMPORT_LIMITS.MAX_FILE_BYTES ? file : null;
+  if (!csvFile.value) void uploadFile(file);
+}
+async function uploadCsv(mapping: CsvMapping) {
+  const file = csvFile.value;
+  if (!file) return;
+  const before = upload.value;
+  await uploadFile(file, mapping);
+  // Kept on a refusal, for the Member to change the mapping.
+  if (upload.value !== before && csvFile.value === file) csvFile.value = null;
+}
 
 // Fichier until a file is read, then Vérifier; Confirmer shows what the
 // import will do, and only its button writes. A new preview (a label change,
@@ -231,7 +254,16 @@ const otherAccountName = computed(() => {
         <ImportDropZone
           :disabled="uploading || !accountId"
           :file-name="fileName"
-          @file="uploadFile"
+          @file="chooseFile"
+        />
+        <ImportCsvMapping
+          v-if="csvFile && accountId"
+          class="mt-3"
+          :file="csvFile"
+          :account-id="accountId"
+          :disabled="uploading"
+          @submit="uploadCsv"
+          @cancel="csvFile = null"
         />
         <p v-if="uploading" role="status" class="text-muted mt-2">
           {{ $t('operations.import.uploading') }}

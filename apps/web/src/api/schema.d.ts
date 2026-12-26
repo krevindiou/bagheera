@@ -1268,7 +1268,7 @@ export interface components {
             thirdParty: string;
             reconciled: boolean;
             /** @enum {string} */
-            matchedBy: "details" | "reference" | "transfer";
+            matchedBy: "reference" | "details" | "transfer";
         };
         ImportPreviewRowDto: {
             line: number;
@@ -2280,6 +2280,16 @@ export interface operations {
                     accountId: string;
                     /** Format: binary */
                     file: string;
+                    dateColumn?: number;
+                    labelColumn?: number;
+                    amountColumn?: number;
+                    /** @enum {string} */
+                    delimiter?: "," | ";" | "\t";
+                    hasHeader?: boolean;
+                    /** @enum {string} */
+                    dateFormat?: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+                    /** @enum {string} */
+                    decimalMark?: "." | ",";
                 };
             };
         };

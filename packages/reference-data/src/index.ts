@@ -84,6 +84,17 @@ export const IMPORT_LIMITS = {
   MAX_RECORDED_OPERATIONS: 10_000,
 } as const;
 
+// How a CSV statement is read: the delimiter between cells, the order of a
+// date's parts (never guessed: 03/05 is March or May) and the decimal mark of
+// an amount. A column is a 0-based index below CSV_MAX_COLUMNS.
+export const CSV_DELIMITERS = [',', ';', '\t'] as const;
+export const CSV_DATE_FORMATS = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const;
+export const CSV_DECIMAL_MARKS = ['.', ','] as const;
+export const CSV_MAX_COLUMNS = 100;
+export type CsvDelimiter = (typeof CSV_DELIMITERS)[number];
+export type CsvDateFormat = (typeof CSV_DATE_FORMATS)[number];
+export type CsvDecimalMark = (typeof CSV_DECIMAL_MARKS)[number];
+
 // Page sizes a member can pick for the paginated lists; PAGE_SIZE is the
 // default, shared so the web's placeholder matches.
 export const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;

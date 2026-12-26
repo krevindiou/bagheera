@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { IMPORT_LIMITS } from '@bagheera/reference-data';
 import { BusinessError } from '../../common/filters/business-error.js';
+import { parseCsv, type CsvMapping } from './csv.js';
 import {
   OfxFormatError,
   OfxLimitError,
@@ -13,10 +14,16 @@ export function invalidFile(message: string): BusinessError {
   return new BusinessError(HttpStatus.BAD_REQUEST, 'import_file_invalid', message);
 }
 
-// Reads a bank file, answering what is wrong with it as a business error.
-export function readStatement(buffer: Buffer): OfxStatement {
+// Reads a bank file, answering what is wrong with it as a business error: an
+// OFX file, or a CSV one when its mapping and the account's currency are given.
+export function readStatement(
+  buffer: Buffer,
+  csv?: { mapping: CsvMapping; currency: string },
+): OfxStatement {
   try {
-    return parseOfx(buffer, { maxRows: IMPORT_LIMITS.MAX_ROWS });
+    return csv
+      ? parseCsv(buffer, csv.mapping, { maxRows: IMPORT_LIMITS.MAX_ROWS, currency: csv.currency })
+      : parseOfx(buffer, { maxRows: IMPORT_LIMITS.MAX_ROWS });
   } catch (err) {
     if (err instanceof OfxLimitError) {
       throw new BusinessError(
@@ -39,7 +46,9 @@ export function readStatement(buffer: Buffer): OfxStatement {
             'The statement is neither of a bank account nor of a credit card.',
           );
     }
-    if (err instanceof OfxFormatError) throw invalidFile('The file is not a valid OFX file.');
+    if (err instanceof OfxFormatError) {
+      throw invalidFile(`The file is not a valid ${csv ? 'CSV' : 'OFX'} file.`);
+    }
     throw err;
   }
 }

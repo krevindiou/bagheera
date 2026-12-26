@@ -66,7 +66,7 @@ function over() {
       id="import-file"
       type="file"
       class="visually-hidden"
-      accept=".ofx,.qfx"
+      accept=".ofx,.qfx,.csv,text/csv"
       :disabled="disabled"
       data-testid="import-file"
       @change="chosen"

@@ -17,6 +17,7 @@ import {
 } from './import.store.js';
 import { ofxFile } from '../../test-support/ofx-files.js';
 import {
+  CSV_MAPPING,
   FILE,
   NO_CHANGES,
   type Preview,
@@ -25,6 +26,7 @@ import {
   createAccount,
   startImport,
   upload,
+  uploadCsv,
 } from '../../test-support/import-fixtures.js';
 
 // What the store holds of an upload, once decrypted.
@@ -194,18 +196,107 @@ describe('bank file import: upload, limits and release', () => {
       });
     });
 
-    it('refuses a request carrying more than the file and the account id', async () => {
+    it('refuses a request carrying more than the file, the account id and a mapping', async () => {
       const fixture = await seedSignedInMember(app);
       const accountId = await createAccount(fixture);
       const token = await fixture.getCsrfToken();
-      const res = await fixture.agent
+      const request = fixture.agent
         .post('/operations/import')
         .set('x-csrf-token', token)
-        .field('accountId', accountId)
-        .field('extra', 'x')
-        .attach('file', bankFile(FILE), 'bank.ofx');
+        .field('accountId', accountId);
+      for (const name of [...Object.keys(CSV_MAPPING), 'extra']) void request.field(name, 'x');
+      const res = await request.attach('file', bankFile(FILE), 'bank.ofx');
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(res.status).toBeLessThan(500);
+    });
+
+    describe('a CSV file', () => {
+      const CSV = [
+        'Date;Label;Amount',
+        '05/03/2026;Bakery;-12,50',
+        '"06/03/2026";"Employer; payroll";"1 250,00"',
+        '',
+        'yesterday;Coffee;-3,00',
+      ].join('\r\n');
+
+      it('is read with its mapping, in the account currency, then previewed and imported', async () => {
+        const fixture = await seedSignedInMember(app);
+        const accountId = await createAccount(fixture);
+        const first = await uploadCsv(
+          fixture,
+          accountId,
+          'Date;Label;Amount\n05/03/2026;Bakery;-12,50',
+        );
+        expect(first.status).toBe(200);
+        const done = await confirmImport(fixture, (first.body as { importId: string }).importId);
+        expect(done.body).toMatchObject({ importedCount: 1 });
+
+        const res = await uploadCsv(fixture, accountId, CSV);
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ rowCount: 3 });
+        const preview = await fixture.mutate(
+          'post',
+          `/operations/import/${(res.body as { importId: string }).importId}/preview`,
+          NO_CHANGES,
+        );
+
+        expect(preview.status).toBe(200);
+        const body = preview.body as Preview;
+        expect(body).toMatchObject({ importCount: 1, skippedCount: 1, invalidCount: 1 });
+        expect(body.rows.map((r) => [r.status, r.amount, r.thirdParty, r.reason])).toEqual([
+          ['skipped', 125_000, 'Bakery', null],
+          ['import', 12_500_000, 'Employer; payroll', null],
+          ['invalid', null, null, 'date_invalid'],
+        ]);
+        expect(await operationsOf(accountId)).toMatchObject([
+          { debit: 125_000, credit: null, valueDate: '2026-03-05' },
+        ]);
+      });
+
+      it('refuses a file the mapping does not fit, or that cannot be read', async () => {
+        const fixture = await seedSignedInMember(app);
+        const accountId = await createAccount(fixture);
+        for (const content of ['Date,Label,Amount\n05/03/2026,Bakery,-1', 'h;h;h\n"open;1;2']) {
+          const res = await uploadCsv(fixture, accountId, content);
+          expect(res.status).toBe(400);
+          expect(res.body).toMatchObject({ code: 'import_file_invalid' });
+        }
+      });
+
+      it('refuses more rows than the limit', async () => {
+        const fixture = await seedSignedInMember(app);
+        const accountId = await createAccount(fixture);
+        const rows = Array.from({ length: IMPORT_LIMITS.MAX_ROWS + 1 }, () => '05/03/2026;a;-1');
+        const res = await uploadCsv(fixture, accountId, ['h;h;h', ...rows].join('\n'));
+        expect(res.status).toBe(400);
+        expect(res.body).toMatchObject({ code: 'import_too_many_rows' });
+      });
+
+      it.each([
+        ['a mapping given in part', { delimiter: ';' }],
+        ['a column past the last', { ...CSV_MAPPING, amountColumn: '100' }],
+        ['a negative column', { ...CSV_MAPPING, dateColumn: '-1' }],
+        ['a column that is no integer', { ...CSV_MAPPING, labelColumn: '1.5' }],
+        ['an unknown delimiter', { ...CSV_MAPPING, delimiter: '|' }],
+        ['an unknown date format', { ...CSV_MAPPING, dateFormat: 'YYYY/DD/MM' }],
+        ['an unknown decimal mark', { ...CSV_MAPPING, decimalMark: "'" }],
+        ['a header flag that is no boolean', { ...CSV_MAPPING, hasHeader: 'yes' }],
+      ])('refuses %s', async (_name, mapping) => {
+        const fixture = await seedSignedInMember(app);
+        const accountId = await createAccount(fixture);
+        const res = await uploadCsv(fixture, accountId, CSV, mapping);
+        expect(res.status).toBe(400);
+        expect(await operationsOf(accountId)).toHaveLength(0);
+      });
+
+      it('still reads a file sent without a mapping as OFX', async () => {
+        const fixture = await seedSignedInMember(app);
+        const accountId = await createAccount(fixture);
+        expect((await upload(fixture, accountId, FILE)).status).toBe(200);
+        const res = await uploadCsv(fixture, accountId, CSV, {});
+        expect(res.status).toBe(400);
+        expect(res.body).toMatchObject({ code: 'import_file_invalid' });
+      });
     });
 
     it('refuses a file over 5 MiB, just over and far over', async () => {

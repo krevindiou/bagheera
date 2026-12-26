@@ -317,7 +317,7 @@ describe('ImportPage', () => {
   it('introduces the import until a file is read, then keeps the reassurance next to the confirmation', async () => {
     const { wrapper } = await mountPage();
     expect(wrapper.find('[data-testid="import-intro"]').text()).toBe(
-      'Load the operations of an OFX file exported from your bank. Nothing is saved until you confirm.',
+      'Load the operations of an OFX or CSV file exported from your bank. Nothing is saved until you confirm.',
     );
     expect(wrapper.find('[data-testid="import-not-saved"]').exists()).toBe(false);
 
@@ -1508,6 +1508,75 @@ describe('ImportPage', () => {
         const { wrapper } = await mountPage();
         await chooseFile(wrapper, new File(['<OFX>'], 'chosen.ofx'));
         expect(wrapper.find('[data-testid="import-file-name"]').text()).toBe('File: chosen.ofx');
+      });
+
+      describe('a CSV file', () => {
+        const csv = () => new File(['Date;Label;Amount\n05/03/2026;Bakery;-12,50\n'], 'bank.csv');
+        const sentFields = () => {
+          const [, options] = apiClient.POST.mock.calls[0] as [
+            string,
+            { bodySerializer: (body: unknown) => FormData; body: unknown },
+          ];
+          return Object.fromEntries(
+            [...options.bodySerializer(options.body).entries()].filter(([name]) => name !== 'file'),
+          );
+        };
+
+        beforeEach(() => {
+          localStorage.clear();
+        });
+
+        it('asks for its columns first, then uploads it with them', async () => {
+          const { wrapper } = await mountPage();
+          await chooseFile(wrapper, csv());
+
+          expect(apiClient.POST).not.toHaveBeenCalled();
+          expect(wrapper.find('[data-testid="import-csv"]').exists()).toBe(true);
+
+          await wrapper.get('[data-testid="import-csv"]').trigger('submit');
+          await flushPromises();
+
+          expect(sentFields()).toEqual({
+            accountId: ACCOUNT_ID,
+            dateColumn: '0',
+            labelColumn: '1',
+            amountColumn: '2',
+            delimiter: ';',
+            hasHeader: 'true',
+            dateFormat: 'DD/MM/YYYY',
+            decimalMark: ',',
+          });
+          expect(wrapper.find('[data-testid="import-csv"]').exists()).toBe(false);
+          expect(wrapper.find('[data-testid="import-preview-section"]').exists()).toBe(true);
+        });
+
+        it('keeps the columns on screen when the upload is refused', async () => {
+          apiClient.POST.mockResolvedValue(failure(400, { code: 'import_file_invalid' }));
+          const { wrapper } = await mountPage();
+          await chooseFile(wrapper, csv());
+          await wrapper.get('[data-testid="import-csv"]').trigger('submit');
+          await flushPromises();
+
+          expect(wrapper.find('[data-testid="import-csv"]').exists()).toBe(true);
+          expect(queuedToastText()).toContain('This file cannot be imported');
+        });
+
+        it('lets the file go when the Member gives up on it', async () => {
+          const { wrapper } = await mountPage();
+          await chooseFile(wrapper, csv());
+          await wrapper.get('[data-testid="import-csv-cancel"]').trigger('click');
+
+          expect(wrapper.find('[data-testid="import-csv"]').exists()).toBe(false);
+          expect(apiClient.POST).not.toHaveBeenCalled();
+        });
+
+        it('refuses one too large at once, without asking for its columns', async () => {
+          const { wrapper } = await mountPage();
+          await chooseFile(wrapper, new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.csv'));
+
+          expect(wrapper.find('[data-testid="import-csv"]').exists()).toBe(false);
+          expect(apiClient.POST).not.toHaveBeenCalled();
+        });
       });
     });
 
