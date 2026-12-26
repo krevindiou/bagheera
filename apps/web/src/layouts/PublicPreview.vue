@@ -21,7 +21,7 @@ const lineColor = computed(() => palette.value.series[0]);
 const heights = [22, 34, 28, 44, 40, 54, 48, 62, 57, 72, 82, 92];
 const line = heights.map((h, i) => `${(i / (heights.length - 1)) * 100},${100 - h}`).join(' ');
 // Where the line ends, from the top: the marker sits on it, beside the total.
-const lastTop = `${100 - heights[heights.length - 1]!}%`;
+const lastTop = `${100 - heights[heights.length - 1]}%`;
 </script>
 
 <template>
