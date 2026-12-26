@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The public pages (sign-in, register, activate, confirm-email-change): what
 // Bagheera is, three benefits and a still of the app, beside the page's form.
+import AppIcon from '../components/AppIcon.vue';
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
 import { operatorPageUrl } from '../runtimeConfig';
 import { useSessionStore } from '../stores/session.store';
@@ -42,9 +43,13 @@ const legalUrl = operatorPageUrl('legalUrl');
       </ul>
       <PublicPreview class="public-preview-slot" />
       <p class="public-source">
-        <a :href="REPOSITORY_URL" target="_blank" rel="noopener noreferrer">{{
-          $t('auth.public.source')
-        }}</a>
+        <a
+          class="public-source-repo"
+          :href="REPOSITORY_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><AppIcon name="github" :size="16" />{{ $t('auth.public.source') }}</a
+        >
         <template v-if="privacyUrl">
           ·
           <a
@@ -157,6 +162,12 @@ const legalUrl = operatorPageUrl('legalUrl');
   margin: 0;
   font-size: 14px;
   color: var(--text-muted);
+}
+.public-source-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  vertical-align: bottom;
 }
 
 .auth-card :slotted(.auth-title) {
