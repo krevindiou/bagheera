@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COUNTRY_CODES } from '@bagheera/reference-data';
 import { getCurrencyOptions, getGuessedCurrency } from './useCurrencyOptions';
 
 describe('getCurrencyOptions', () => {
@@ -45,5 +46,17 @@ describe('getGuessedCurrency', () => {
   it("returns an empty string when the browser locale can't be parsed", () => {
     vi.stubGlobal('navigator', { language: '' });
     expect(getGuessedCurrency(getCurrencyOptions())).toBe('');
+  });
+});
+
+describe('getGuessedCurrency for each sign-up country', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Antarctica has no currency of its own.
+  it.each(COUNTRY_CODES.filter((code) => code !== 'AQ'))('guesses a currency for %s', (code) => {
+    vi.stubGlobal('navigator', { language: '' });
+    expect(getGuessedCurrency(getCurrencyOptions(), code)).not.toBe('');
   });
 });
