@@ -11,7 +11,7 @@ const { t } = useI18n();
 const rows = computed(() => [
   { name: t('auth.public.preview.checking'), balance: 2_431_2000 },
   { name: t('auth.public.preview.savings'), balance: 8_950_0000 },
-  { name: t('auth.public.preview.card'), balance: -312_4500 },
+  { name: t('auth.public.preview.joint'), balance: -312_4500 },
 ]);
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.balance, 0));
 const palette = useChartPalette();

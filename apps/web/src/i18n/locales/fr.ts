@@ -71,7 +71,7 @@ export default {
         title: 'Comptes',
         checking: 'Compte courant',
         savings: 'Livret',
-        card: 'Carte de crédit',
+        joint: 'Compte joint',
         total: 'Total',
       },
     },
