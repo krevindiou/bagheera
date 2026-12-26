@@ -13,7 +13,7 @@ import ConfirmEmailChangePage from './ConfirmEmailChangePage.vue';
 
 const apiClient = asMockedApiClient(realApiClient);
 
-const member = { email: 'new@example.com', locale: 'en', timeZone: 'UTC' };
+const member = { email: 'new@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' };
 
 function signedIn() {
   apiClient.GET.mockResolvedValue({

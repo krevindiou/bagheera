@@ -191,6 +191,7 @@ describe('DashboardPage', () => {
     const wrapper = await mountWithDashboard(baseDashboard());
     useSessionStore().setMember({
       email: 'member@example.com',
+      country: 'FR',
       locale: 'en',
       timeZone: 'Pacific/Auckland',
     });

@@ -971,6 +971,7 @@ export interface components {
             /** @enum {string} */
             locale: "en" | "fr";
             email: string;
+            country: string;
             timeZone: string;
         };
         SessionSummaryDto: {

@@ -14,6 +14,7 @@ import { focusFirstInvalid } from '../../composables/focusFirstInvalid';
 import { useToast } from '../../composables/useToast';
 import { getCurrencyOptions, getGuessedCurrency } from '../../composables/useCurrencyOptions';
 import { currencySymbol } from '../../domain/money';
+import { useSessionStore } from '../../stores/session.store';
 import { createAccountSchema, editAccountSchema, type CreateAccountForm } from './accounts.schemas';
 import type { Account, Bank } from './accounts.types';
 
@@ -52,7 +53,9 @@ const { defineField, handleSubmit, errors, isSubmitting, meta } = useForm<Create
   initialValues: {
     bankId: props.account?.bankId ?? props.bankId ?? '',
     name: props.account?.name ?? '',
-    currency: props.account?.currency ?? getGuessedCurrency(currencyOptions),
+    currency:
+      props.account?.currency ??
+      getGuessedCurrency(currencyOptions, useSessionStore().member?.country),
   },
 });
 const [selectedBankId, bankIdAttrs] = defineField('bankId');

@@ -42,7 +42,12 @@ describe('AccountMenu', () => {
   it('shows the email-initials avatar on the trigger, starting closed', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     // After mount(): withGlobalPlugins() activates its own Pinia.
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.vm.$nextTick();
 
     const trigger = wrapper.get('.account-trigger');
@@ -53,7 +58,12 @@ describe('AccountMenu', () => {
 
   it('shows the email at the top of the open panel', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.get('.account-trigger').trigger('click');
 
     const email = wrapper.get('.account-panel .account-email');
@@ -63,7 +73,12 @@ describe('AccountMenu', () => {
 
   it('links to Settings and closes on the way', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.get('.account-trigger').trigger('click');
 
     // Where it leads, not the navigation itself: the auth guard would need a
@@ -77,7 +92,12 @@ describe('AccountMenu', () => {
 
   it('offers "Import a statement", for phones where the top bar has no room', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.get('.account-trigger').trigger('click');
 
     const link = wrapper.get('[data-testid="menu-import"]');
@@ -89,7 +109,12 @@ describe('AccountMenu', () => {
 
   it('links to Accounts, where banks and accounts are managed', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.get('.account-trigger').trigger('click');
 
     const link = wrapper.get('[data-testid="menu-accounts"]');
@@ -101,7 +126,12 @@ describe('AccountMenu', () => {
 
   it('opens to show every supported locale and Sign out, closes on a second click', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     const trigger = wrapper.get('.account-trigger');
 
     await trigger.trigger('click');
@@ -126,7 +156,12 @@ describe('AccountMenu', () => {
 
   it('offers Light, Dark and System, the current one selected, and switches the theme', async () => {
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     useTheme().setPreference('system');
     await wrapper.get('.account-trigger').trigger('click');
 
@@ -145,7 +180,12 @@ describe('AccountMenu', () => {
   it('switches locale, persists it server-side, and closes the menu', async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     // Or the route guard's session probe, on the locale switch, signs them out.
     useSessionStore().restored = true;
     await wrapper.vm.$nextTick();
@@ -163,7 +203,12 @@ describe('AccountMenu', () => {
   it('signs out: calls the API, clears the session, and returns to sign-in', async () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(AccountMenu, withGlobalPlugins());
-    useSessionStore().setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'john@example.net',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.vm.$nextTick();
 
     await wrapper.get('.account-trigger').trigger('click');
@@ -182,7 +227,7 @@ describe('AccountMenu', () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     const session = useSessionStore();
-    session.setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    session.setMember({ email: 'john@example.net', country: 'FR', locale: 'en', timeZone: 'UTC' });
     await wrapper.vm.$nextTick();
     let flaggedDuringNavigation = false;
     const pushSpy = vi.spyOn(router, 'push').mockImplementation(async () => {
@@ -206,7 +251,7 @@ describe('AccountMenu', () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(status));
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     const session = useSessionStore();
-    session.setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    session.setMember({ email: 'john@example.net', country: 'FR', locale: 'en', timeZone: 'UTC' });
     const clearSpy = vi.spyOn(session, 'clear');
     const pushSpy = vi.spyOn(router, 'push');
     await wrapper.vm.$nextTick();
@@ -229,7 +274,7 @@ describe('AccountMenu', () => {
     apiClient.POST.mockResolvedValueOnce(jsonResult(500)).mockResolvedValueOnce(jsonResult(200));
     const wrapper = mount(AccountMenu, withGlobalPlugins());
     const session = useSessionStore();
-    session.setMember({ email: 'john@example.net', locale: 'en', timeZone: 'UTC' });
+    session.setMember({ email: 'john@example.net', country: 'FR', locale: 'en', timeZone: 'UTC' });
     await wrapper.vm.$nextTick();
 
     await wrapper.get('.account-trigger').trigger('click');

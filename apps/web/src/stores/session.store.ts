@@ -5,6 +5,8 @@ import type { Locale } from '../i18n/locales';
 
 export interface SessionMember {
   email: string;
+  // ISO 3166-1 alpha-2, picked at sign-up.
+  country: string;
   locale: Locale;
   // IANA zone the member's "today" follows (see money.ts's today()).
   timeZone: string;
@@ -55,7 +57,12 @@ export const useSessionStore = defineStore('session', {
         const { data, response } = await apiClient.GET('/auth/me');
         if (response.ok) {
           this.member = data
-            ? { email: data.email, locale: data.locale, timeZone: data.timeZone }
+            ? {
+                email: data.email,
+                country: data.country,
+                locale: data.locale,
+                timeZone: data.timeZone,
+              }
             : null;
         } else if (response.status === 401) {
           this.member = null;

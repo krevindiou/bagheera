@@ -20,8 +20,8 @@ export function getCurrencyOptions(): CurrencyOption[] {
   return CURRENCY_CODES.map(toOption).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Each country's primary currency, to prefill a new account from the
-// browser's region (no Intl API maps region → currency).
+// Each country's primary currency, to prefill a new account (no Intl API
+// maps region → currency).
 // prettier-ignore
 const COUNTRY_TO_CURRENCY: Record<string, string> = {
   AD: "EUR", AE: "AED", AF: "AFN", AG: "XCD", AI: "XCD", AL: "ALL", AM: "AMD", AO: "AOA",
@@ -57,16 +57,21 @@ const COUNTRY_TO_CURRENCY: Record<string, string> = {
   ZA: "ZAR", ZM: "ZMW", ZW: "ZWL",
 };
 
-export function getGuessedCurrency(options: CurrencyOption[]): string {
-  try {
-    const region = new Intl.Locale(navigator.language).maximize().region;
-    const guess = region ? COUNTRY_TO_CURRENCY[region] : undefined;
-    if (guess && options.some((option) => option.code === guess)) {
-      return guess;
-    }
-  } catch {
-    // Unparsable/unsupported locale — no guess, field stays blank.
+// The member's country first, then the browser's region; blank when neither
+// maps to an offered currency.
+export function getGuessedCurrency(options: CurrencyOption[], country?: string): string {
+  const offered = (code: string | undefined) =>
+    code && options.some((option) => option.code === code) ? code : undefined;
+  const fromCountry = offered(country ? COUNTRY_TO_CURRENCY[country] : undefined);
+  if (fromCountry) {
+    return fromCountry;
   }
 
-  return '';
+  try {
+    const region = new Intl.Locale(navigator.language).maximize().region;
+    return offered(region ? COUNTRY_TO_CURRENCY[region] : undefined) ?? '';
+  } catch {
+    // Unparsable/unsupported locale — no guess, field stays blank.
+    return '';
+  }
 }

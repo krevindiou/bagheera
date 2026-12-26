@@ -18,7 +18,7 @@ const signedOut = () => ({
   response: new Response(null, { status: 401 }),
 });
 const signedIn = () => ({
-  data: { email: 'member@example.com', locale: 'en', timeZone: 'UTC' },
+  data: { email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' },
   error: undefined,
   response: new Response(null, { status: 200 }),
 });
@@ -87,7 +87,7 @@ describe('router auth guard', () => {
 
   it('allows navigation once restore() resolves with an authenticated member', async () => {
     apiClient.GET.mockResolvedValueOnce({
-      data: { email: 'member@example.com', locale: 'en', timeZone: 'UTC' },
+      data: { email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' },
       error: undefined,
       response: new Response(null, { status: 200 }),
     });
@@ -113,7 +113,7 @@ describe('router auth guard', () => {
 
   it('skips the restore round trip once the session is already restored', async () => {
     const store = useSessionStore();
-    store.setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    store.setMember({ email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' });
     store.restored = true;
     await router.push({ name: 'home' });
     expect(router.currentRoute.value.name).toBe('home');
@@ -190,7 +190,7 @@ describe('router guest-only pages', () => {
 
   it('lets a signed-in member open an activation link', async () => {
     const store = useSessionStore();
-    store.setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    store.setMember({ email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' });
     store.restored = true;
     await router.push({ name: 'activate', query: { key: 'abc' } });
     expect(router.currentRoute.value.name).toBe('activate');

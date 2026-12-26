@@ -63,7 +63,12 @@ describe('BaseLayout', () => {
 
   async function mountSignedIn(): Promise<VueWrapper> {
     const mounted = mount(BaseLayout, withGlobalPlugins(router));
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await mounted.vm.$nextTick();
     return mounted;
   }
@@ -193,7 +198,12 @@ describe('BaseLayout', () => {
 
   it('exposes a main landmark led by a skip link targeting it', async () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find('main#main-content').exists()).toBe(true);
@@ -209,7 +219,12 @@ describe('BaseLayout', () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));
     expect(wrapper.findAll('.toast-text').map((el) => el.text())).toEqual(['Saved']);
 
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.vm.$nextTick();
 
     expect(wrapper.findAll('.toast-container')).toHaveLength(1);
@@ -218,7 +233,12 @@ describe('BaseLayout', () => {
 
   it('signs out: calls the API, clears the session, and returns to sign-in', async () => {
     wrapper = mount(BaseLayout, withGlobalPlugins(router));
-    useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone: 'UTC' });
+    useSessionStore().setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
     await wrapper.vm.$nextTick();
 
     // Through the account menu (tested in AccountMenu.spec.ts).

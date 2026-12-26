@@ -26,7 +26,12 @@ function errorResult(status: number, code: string, message: string) {
 // session is populated on the same pinia instance before mount().
 function mountWithTimeZone(timeZone: string) {
   const plugins = withGlobalPlugins();
-  useSessionStore().setMember({ email: 'member@example.com', locale: 'en', timeZone });
+  useSessionStore().setMember({
+    email: 'member@example.com',
+    country: 'FR',
+    locale: 'en',
+    timeZone,
+  });
   return mount(TimeZoneForm, plugins);
 }
 
