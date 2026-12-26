@@ -728,6 +728,10 @@ export default {
     onboardingNoAccountTitle: 'Ajoutez votre premier compte',
     onboardingNoAccount: 'Votre banque est prête. Ajoutez un compte pour suivre son solde.',
     onboardingNoAccountCta: 'Ajouter un compte',
+    secondPasskeyTitle: 'Ajoutez une deuxième clé d’accès.',
+    secondPasskey:
+      'Votre clé d’accès est le seul moyen d’entrer dans votre compte : si vous perdez l’appareil qui la contient, vous perdez l’accès à vos données. Ajoutez-en une autre sur un deuxième appareil ou dans un gestionnaire de mots de passe.',
+    secondPasskeyCta: 'Ajouter une clé d’accès',
     totalBalances: 'Solde total',
     totalReconciled: 'Rapproché',
     totalBalancesIn: 'Solde total ({currency})',

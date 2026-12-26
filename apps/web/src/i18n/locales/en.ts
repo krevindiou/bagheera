@@ -712,6 +712,10 @@ export default {
     onboardingNoAccountTitle: 'Add your first account',
     onboardingNoAccount: 'Your bank is ready. Add an account to follow its balance.',
     onboardingNoAccountCta: 'Add an account',
+    secondPasskeyTitle: 'Add a second passkey.',
+    secondPasskey:
+      'Your passkey is the only way into your account: if you lose the device that holds it, you lose access to your data. Add another one on a second device or in a password manager.',
+    secondPasskeyCta: 'Add a passkey',
     totalBalances: 'Total balance',
     totalReconciled: 'Reconciled',
     totalBalancesIn: 'Total balance ({currency})',

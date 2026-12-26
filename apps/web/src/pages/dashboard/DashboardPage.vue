@@ -53,6 +53,15 @@ const chartRange = ref<SynthesisChartRange>(DEFAULT_SYNTHESIS_CHART_RANGE);
 const { upcoming } = useUpcomingSchedulers();
 const nextUpcoming = computed(() => upcoming.value.slice(0, 3));
 
+// Passkeys are the only way in: with a single one, losing its device locks the
+// member out for good, so nudge until there is a second. Shares the settings
+// page's cache, so adding one there hides this.
+const passkeys = useQuery({
+  queryKey: queryKeys.webauthnCredentials,
+  queryFn: async () => unwrap(await apiClient.GET('/webauthn/credentials')),
+});
+const onlyOnePasskey = computed(() => passkeys.data.value?.length === 1);
+
 // Includes the selected range, so the label stays accurate when it changes.
 const synthesisChartAriaLabel = computed(
   () =>
@@ -175,6 +184,20 @@ const accountCards = computed(() =>
       </EmptyState>
 
       <template v-if="!dashboard.onboarding">
+        <div
+          v-if="onlyOnePasskey"
+          class="alert alert-warning d-flex flex-wrap align-items-center gap-3 mb-4"
+          data-testid="second-passkey-nudge"
+        >
+          <span class="flex-grow-1">
+            <strong>{{ $t('dashboard.secondPasskeyTitle') }}</strong>
+            {{ $t('dashboard.secondPasskey') }}
+          </span>
+          <router-link :to="{ name: 'settings-passkeys' }" class="btn btn-sm btn-primary">{{
+            $t('dashboard.secondPasskeyCta')
+          }}</router-link>
+        </div>
+
         <div
           v-if="heroCurrency || !dashboard.synthesisChart.hidden"
           class="hero-row mb-4"
