@@ -37,6 +37,7 @@ describe('AuthLayout', () => {
   it('links to the source repository, opened in a new tab', () => {
     const link = mountLayout().get('.public-source a');
     expect(link.text()).toBe('Open source on GitHub');
+    expect(link.find('svg').exists()).toBe(true);
     expect(link.attributes('href')).toBe('https://github.com/krevindiou/bagheera');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toBe('noopener noreferrer');
