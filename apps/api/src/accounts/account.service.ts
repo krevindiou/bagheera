@@ -195,7 +195,7 @@ export class AccountService {
       await tx.update(account).set({ deleted: true }).where(eq(account.id, id));
       // Other accounts' transfer references pointing at this one convert
       // to the External placeholder, irreversibly, at deletion time.
-      await this.transfers.convertAccountReferencesToExternal(tx, id);
+      await this.transfers.convertAccountReferencesToExternal(tx, [id]);
     });
     await this.audit.record('account_deleted', memberId, ip);
   }
