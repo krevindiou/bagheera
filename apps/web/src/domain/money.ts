@@ -4,7 +4,12 @@ import {
   toMajorUnits,
   type MinorUnits,
 } from '@bagheera/money';
-import { isoDateIn, MAX_VALUE_DATE, MIN_VALUE_DATE } from '@bagheera/reference-data';
+import {
+  isoDateIn,
+  MAX_VALUE_DATE,
+  MIN_VALUE_DATE,
+  type EntryType,
+} from '@bagheera/reference-data';
 import { i18n } from '../i18n';
 
 // API minor units (a plain `number`: brands don't survive JSON) to a
@@ -143,6 +148,13 @@ export function formatSignedMoney(minorUnits: number, currency: string): string 
     const sign = value > 0 ? '+' : value < 0 ? '\u2212' : '';
     return `${sign}${Math.abs(value).toFixed(2)} ${currency}`;
   }
+}
+
+// An entry's amount (unsigned minor units) with its sign: "+" for a credit, a
+// true minus (U+2212) for a debit. A zero debit is still a debit, hence the
+// sign from the type, not the value.
+export function formatEntryAmount(type: EntryType, minorUnits: number, currency: string): string {
+  return `${type === 'debit' ? '\u2212' : '+'}${formatMoney(minorUnits, currency)}`;
 }
 
 // The decimal separator of a locale ("." for en, "," for fr).

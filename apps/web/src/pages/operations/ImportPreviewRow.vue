@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import AccountOptions from '../../components/AccountOptions.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
-import { formatDate, formatMoney } from '../../domain/money';
+import { formatDate, formatEntryAmount } from '../../domain/money';
 import type { PreviewRow } from './import.types';
 import { canEditLabel, canReconcileRecorded } from './importDraft';
 import ImportLabelEditor from './ImportLabelEditor.vue';
@@ -43,8 +43,8 @@ const emit = defineEmits<{
 
 const amountLabel = computed(() => {
   const { amount, type } = props.row;
-  if (amount === null) return '';
-  return `${type === 'debit' ? '−' : '+'}${formatMoney(amount, props.currency)}`;
+  if (type === null || amount === null) return '';
+  return formatEntryAmount(type, amount, props.currency);
 });
 </script>
 

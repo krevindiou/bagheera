@@ -8,6 +8,7 @@ import {
   formatMoney,
   formatAmountInput,
   formatBalance,
+  formatEntryAmount,
   formatSignedMoney,
   formatTimestampDate,
   formatTimestampDateTime,
@@ -278,6 +279,15 @@ describe('formatSignedMoney', () => {
     expect(formatSignedMoney(50_000, 'ZZZZ')).toBe('+5.00 ZZZZ');
     expect(formatSignedMoney(-50_000, 'ZZZZ')).toBe('\u22125.00 ZZZZ');
     expect(formatSignedMoney(0, 'ZZZZ')).toBe('0.00 ZZZZ');
+  });
+});
+
+describe('formatEntryAmount', () => {
+  it('signs an amount from its type, zero included', async () => {
+    await setLocale('en');
+    expect(formatEntryAmount('debit', 1_200_000, 'EUR')).toBe('\u2212€120.00');
+    expect(formatEntryAmount('credit', 1_200_000, 'EUR')).toBe('+€120.00');
+    expect(formatEntryAmount('debit', 0, 'EUR')).toBe('\u2212€0.00');
   });
 });
 

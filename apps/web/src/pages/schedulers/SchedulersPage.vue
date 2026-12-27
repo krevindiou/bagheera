@@ -19,7 +19,7 @@ import {
   usePaymentMethodsQuery,
 } from '../../composables/useReferenceQueries';
 import { useSelection } from '../../composables/useSelection';
-import { formatDate, formatMoney } from '../../domain/money';
+import { formatDate, formatEntryAmount } from '../../domain/money';
 import { categoryNamesById } from '../../domain/referenceData';
 import SchedulerForm from './SchedulerForm.vue';
 import SchedulerFrequency from './SchedulerFrequency.vue';
@@ -108,8 +108,8 @@ async function reloadSchedulers() {
 }
 
 function amountLabel(scheduler: Scheduler): string {
-  const minorUnits = scheduler.debit ?? scheduler.credit ?? 0;
-  return formatMoney(minorUnits, currency.value);
+  const type = scheduler.debit === null ? 'credit' : 'debit';
+  return formatEntryAmount(type, scheduler.debit ?? scheduler.credit ?? 0, currency.value);
 }
 
 // No next date means paused, or the limit date has passed.
@@ -249,7 +249,7 @@ async function onSaved() {
                 class="text-end amount text-nowrap"
                 :class="{ 'text-success': scheduler.debit === null }"
               >
-                {{ scheduler.debit !== null ? '−' : '+' }}{{ amountLabel(scheduler) }}
+                {{ amountLabel(scheduler) }}
               </td>
               <td class="d-none d-md-table-cell text-nowrap">
                 <PaymentMethodIcon

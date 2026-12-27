@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import PaymentMethodIcon from '../../components/PaymentMethodIcon.vue';
-import { formatDate, formatMoney } from '../../domain/money';
+import { formatDate, formatEntryAmount } from '../../domain/money';
 import { paymentMethodName, thirdPartyLabel } from '../../domain/referenceData';
 import type { Operation, PaymentMethod } from '../../domain/referenceData';
 
@@ -35,13 +35,12 @@ const initial = computed(() =>
   Array.from((props.categoryName || title.value).trim())[0]?.toUpperCase(),
 );
 const isCredit = computed(() => props.operation.debit === null);
-// A zero debit is still a debit, hence the sign from the column, not the value.
-const amount = computed(
-  () =>
-    `${isCredit.value ? '+' : '−'}${formatMoney(
-      props.operation.debit ?? props.operation.credit ?? 0,
-      props.currency,
-    )}`,
+const amount = computed(() =>
+  formatEntryAmount(
+    isCredit.value ? 'credit' : 'debit',
+    props.operation.debit ?? props.operation.credit ?? 0,
+    props.currency,
+  ),
 );
 const meta = computed(() =>
   [
