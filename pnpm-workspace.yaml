@@ -16,10 +16,8 @@ overrides:
   'minimatch@<11.0.1': '^11.0.1' # GHSA-g3hv-75wg-m249 (moderate), SNYK-JS-MINIMATCH-22111072 (medium)
   # Remove when @nestjs/cli depends on minimatch >=11.0.10 (it pins 11.0.9 exactly).
   'minimatch@>=11.0.6 <11.0.10': '^11.0.10' # GHSA-3924-r96c-gp9w (low)
-peerDependencyRules:
-  allowedVersions:
-    # Remove when openapi-typescript supports TypeScript 6.
-    'openapi-typescript>typescript': '6'
+  # Remove when openapi-typescript supports TypeScript 6.
+  'openapi-typescript>typescript:peer': '^5.x || ^6'
 allowBuilds:
   '@scarf/scarf': false # telemetry postinstall, not needed
   '@swc/core': true # native compiler binary, needed by unplugin-swc (apps/api's Vitest decorator-metadata plugin)
