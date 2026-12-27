@@ -34,7 +34,7 @@ import {
   toDisplayPoints,
 } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
-import { categoryLabel, PAYMENT_METHOD_ID } from '../../domain/referenceData';
+import { categoryNamesById, PAYMENT_METHOD_ID } from '../../domain/referenceData';
 import type { Operation } from '../../domain/referenceData';
 import OperationForm from './OperationForm.vue';
 import BatchActions from './batch.vue';
@@ -141,13 +141,7 @@ const formatChartValue = (value: number, currency: string) => formatDisplayMoney
 
 const chartAriaLabel = computed(() => `${t('operations.balance')}, ${account.value?.name ?? ''}`);
 
-// "Leisure › Games": a chevron, not the " · " that sets the payment method apart.
-const categoryNames = computed(
-  () =>
-    new Map(
-      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' › ')]),
-    ),
-);
+const categoryNames = computed(() => categoryNamesById(categories.value));
 
 // Every page of this account's operations, its chart and balance, and the
 // dashboard and accounts list balances — shared by both the form save and

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   thirdPartyLabel,
   categoryLabel,
+  categoryNamesById,
   groupCategories,
   PAYMENT_METHOD_ID,
   paymentMethodIcon,
@@ -26,6 +27,19 @@ describe('categoryLabel', () => {
     const parent = category('1', 'Food');
     const child = category('2', 'Groceries', '1');
     expect(categoryLabel(child, [parent, child])).toBe('Food > Groceries');
+  });
+});
+
+describe('categoryNamesById', () => {
+  it('maps each id to its name, a nested one with a chevron', () => {
+    const parent = category('1', 'Food');
+    const child = category('2', 'Groceries', '1');
+    expect(categoryNamesById([parent, child])).toEqual(
+      new Map([
+        ['1', 'Food'],
+        ['2', 'Food › Groceries'],
+      ]),
+    );
   });
 });
 

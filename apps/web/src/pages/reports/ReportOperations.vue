@@ -16,7 +16,7 @@ import {
   usePaymentMethodsQuery,
 } from '../../composables/useReferenceQueries';
 import { formatDayLabel } from '../../domain/money';
-import { categoryLabel } from '../../domain/referenceData';
+import { categoryNamesById } from '../../domain/referenceData';
 import OperationRow from '../operations/OperationRow.vue';
 import { groupByDay } from '../operations/groupByDay';
 import type { ReportOperationsFilter } from './reports.types';
@@ -74,12 +74,7 @@ const { categories } = useCategoriesQuery();
 const { paymentMethods } = usePaymentMethodsQuery();
 
 const currencies = computed(() => new Map(accounts.value.map((a) => [a.id, a.currency])));
-const categoryNames = computed(
-  () =>
-    new Map(
-      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' › ')]),
-    ),
-);
+const categoryNames = computed(() => categoryNamesById(categories.value));
 </script>
 
 <template>
