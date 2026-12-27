@@ -62,6 +62,12 @@ describe('SearchPanel', () => {
     expect(apiClient.GET).not.toHaveBeenCalledWith('/operations/autocomplete', expect.anything());
   });
 
+  it('says that a parent category includes its subcategories', () => {
+    expect(mountPanel().find('#search-categories-hint').text()).toBe(
+      'A parent category includes its subcategories.',
+    );
+  });
+
   it('defaults to "Any" type (no filter) with every other field empty', () => {
     const wrapper = mountPanel();
     expect((wrapper.find('#search-type-any').element as HTMLInputElement).checked).toBe(true);

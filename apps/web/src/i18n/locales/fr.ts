@@ -500,6 +500,7 @@ export default {
       both: 'Rapprochées ou non',
       type: 'Type',
       anyType: 'Indifférent',
+      categoriesHint: 'Une catégorie parente inclut ses sous-catégories.',
       amount: 'Montant',
       amountValue: 'Valeur du montant',
       amountCondition2: 'Et montant',

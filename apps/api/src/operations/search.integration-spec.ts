@@ -1,8 +1,9 @@
 import type { EntryType } from '@bagheera/reference-data';
 import { INestApplication } from '@nestjs/common';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Server } from 'http';
 import { toMinorUnits } from '../common/money.js';
-import { operation } from '../db/schema/index.js';
+import { category, operation } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -281,6 +282,53 @@ describe('operations search', () => {
       });
       expect(res.status).toBe(200);
       expect((res.body as SearchResult).items.map((item) => item.thirdParty)).toEqual(['Employer']);
+    });
+  });
+
+  describe('by a category that has a parent or children', () => {
+    // Well-formed, but no category has it.
+    const UNKNOWN_CATEGORY_ID = '01900000-0000-7000-8000-000000000000';
+    let agent: SignedInFixture['agent'];
+    let mutate: SignedInFixture['mutate'];
+    let accountId: string;
+    let parentId: string;
+    let childId: string;
+
+    beforeAll(async () => {
+      const db = getDb(app);
+      const [child] = await db
+        .select({ id: category.id, parentId: category.parentId })
+        .from(category)
+        .where(and(eq(category.type, 'debit'), isNotNull(category.parentId)))
+        .limit(1);
+      childId = child.id;
+      parentId = child.parentId!;
+      ({ agent, mutate } = await seedSignedInMember(app));
+      ({ accountId } = await createAccount(mutate));
+      await createOperation(mutate, accountId, { thirdParty: 'Parent', categoryId: parentId });
+      await createOperation(mutate, accountId, { thirdParty: 'Child', categoryId: childId });
+      await createOperation(mutate, accountId, { thirdParty: 'Uncategorised' });
+    });
+
+    async function search(categoryIds: string[]) {
+      const res = await mutate('post', '/operations/search?page=1', { accountId, categoryIds });
+      expect(res.status).toBe(200);
+      return (res.body as SearchResult).items.map((item) => item.thirdParty).sort();
+    }
+
+    it('includes the children of a parent, and remembers the parent alone', async () => {
+      expect(await search([parentId])).toEqual(['Child', 'Parent']);
+
+      const recalled = await agent.get(`/operations?accountId=${accountId}&page=1`).expect(200);
+      expect(recalled.body).toMatchObject({ total: 2, criteria: { categoryIds: [parentId] } });
+    });
+
+    it('leaves the parent out when a child is picked', async () => {
+      expect(await search([childId])).toEqual(['Child']);
+    });
+
+    it('matches nothing when no picked category exists', async () => {
+      expect(await search([UNKNOWN_CATEGORY_ID])).toEqual([]);
     });
   });
 

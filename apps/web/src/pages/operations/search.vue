@@ -230,7 +230,11 @@ function onClear() {
       </datalist>
     </FormField>
 
-    <FormField :label="$t('operations.category')" for="search-categories">
+    <FormField
+      :label="$t('operations.category')"
+      for="search-categories"
+      :hint="$t('operations.search.categoriesHint')"
+    >
       <CategorySelect
         id="search-categories"
         v-model="categoryIds"

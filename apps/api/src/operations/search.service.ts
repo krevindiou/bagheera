@@ -7,6 +7,7 @@ import { toMinorUnits } from '../common/money.js';
 import type { PageSize } from '../common/pagination.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { operation } from '../db/schema/index.js';
+import { expandCategoryIds } from '../reference-data/expand-category-ids.js';
 import { MemberId, AccountId } from '../security/ids.js';
 import { OwnershipService } from '../security/ownership.service.js';
 import { SESSION_IDLE_TTL_SECONDS, VALKEY_CLIENT } from '../session/session.constants.js';
@@ -98,7 +99,9 @@ export class OperationSearchService {
       conditions.push(ilikeContains(operation.thirdParty, criteria.thirdParty));
     }
     if (criteria.categoryIds?.length) {
-      conditions.push(inArray(operation.categoryId, criteria.categoryIds));
+      // Never skipped when empty: unknown categories match nothing, not everything.
+      const categoryIds = await expandCategoryIds(this.db, criteria.categoryIds);
+      conditions.push(inArray(operation.categoryId, categoryIds));
     }
     if (criteria.paymentMethodIds?.length) {
       conditions.push(inArray(operation.paymentMethodId, criteria.paymentMethodIds));
