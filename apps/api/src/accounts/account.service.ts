@@ -77,6 +77,7 @@ export class AccountService {
     }
 
     const minorUnits = toMinorUnits(dto.initialBalance ?? 0);
+    const today = await memberToday(this.db, memberId);
     return this.db.transaction(async (tx) => {
       await this.ownership.requireBelowQuotaLocked(tx, 'accounts', memberId);
 
@@ -112,6 +113,7 @@ export class AccountService {
           thirdParty: 'Initial balance',
           credit: minorUnits > 0 ? minorUnits : null,
           debit: minorUnits < 0 ? (-(minorUnits as number) as MinorUnits) : null,
+          valueDate: today,
           reconciled: true,
         });
       }

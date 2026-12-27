@@ -1,8 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import { and, desc, eq } from 'drizzle-orm';
+import { localIsoDate } from '../common/local-date.js';
 import { AMOUNT_CEILING, toMinorUnits } from '../common/money.js';
-import { account, operation, securityEvent } from '../db/schema/index.js';
+import { account, member, operation, securityEvent } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -157,6 +158,26 @@ describe('accounts', () => {
       expect(op.debit).toBeNull();
       expect(op.paymentMethodId).toBe(PAYMENT_METHOD_ID.INITIAL_BALANCE);
       expect(op.reconciled).toBe(true);
+    });
+
+    it("dates the opening operation on the member's day", async () => {
+      const { mutate, memberId } = await seedSignedInMember(app);
+      const bankId = await createBank(mutate);
+
+      // 26 hours apart: at any moment, at least one is on another day than the database.
+      for (const timeZone of ['Etc/GMT+12', 'Pacific/Kiritimati']) {
+        await getDb(app).update(member).set({ timeZone }).where(eq(member.id, memberId));
+        const accountId = await createAccount(mutate, bankId, {
+          name: timeZone,
+          initialBalance: 100,
+        });
+
+        const [op] = await getDb(app)
+          .select()
+          .from(operation)
+          .where(eq(operation.accountId, accountId));
+        expect(op.valueDate).toBe(localIsoDate(new Date(), timeZone));
+      }
     });
 
     it('creates a debit opening operation for a negative initial balance', async () => {
