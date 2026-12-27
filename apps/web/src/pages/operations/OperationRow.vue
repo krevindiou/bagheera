@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AppIcon from '../../components/AppIcon.vue';
 import PaymentMethodIcon from '../../components/PaymentMethodIcon.vue';
 import { formatDate, formatMoney } from '../../domain/money';
 import { paymentMethodName, thirdPartyLabel } from '../../domain/referenceData';
@@ -93,6 +94,7 @@ const date = computed(() => formatDate(props.operation.valueDate));
           class="op-badge is-reconciled"
           data-testid="badge-reconciled"
         >
+          <AppIcon name="check" :size="14" />
           {{ t('operations.badge.reconciled') }}
         </span>
         <span v-if="operation.schedulerId" class="op-badge" data-testid="badge-scheduled">
@@ -229,6 +231,9 @@ button.op-main:hover .op-title {
   border-radius: var(--radius-pill);
 }
 .op-badge.is-reconciled {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--success);
 }
 .op-amount {
