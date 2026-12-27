@@ -313,6 +313,21 @@ describe('ReportEditorPage', () => {
     expect(router.currentRoute.value.name).toBe('sign-in');
   });
 
+  it.each([
+    { name: 'reports-new', query: { question: 'income' } },
+    { name: 'reports-edit', params: { id: 'r1' } },
+  ])('keeps a changed $name form without asking when only the address changes', async (to) => {
+    const page = await mountAt(to);
+    await page.get('#report-title').setValue('Salary');
+
+    // As a language switch does: the same form under another address.
+    await router.replace({ ...to, hash: '#same' });
+    await flushPromises();
+    expect(useConfirm().state.visible).toBe(false);
+    expect(router.currentRoute.value.hash).toBe('#same');
+    expect((page.get('#report-title').element as HTMLInputElement).value).toBe('Salary');
+  });
+
   it('asks once on the way back to the picker, then not again', async () => {
     const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
     await page.get('#report-title').setValue('Salary');

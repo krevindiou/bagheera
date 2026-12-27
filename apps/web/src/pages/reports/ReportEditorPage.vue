@@ -206,8 +206,12 @@ async function mayLeave(to: RouteLocationNormalized) {
   });
 }
 onBeforeRouteLeave(mayLeave);
-// Back from the form to the question picker stays on this route.
-onBeforeRouteUpdate(mayLeave);
+// Back from the form to the question picker stays on this route. Another
+// update of the same form (a language switch) discards nothing.
+onBeforeRouteUpdate(
+  (to, from) =>
+    (to.params.id === from.params.id && to.query.question === from.query.question) || mayLeave(to),
+);
 
 const byTitleThenId = (a: Report, b: Report) =>
   a.title.localeCompare(b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
