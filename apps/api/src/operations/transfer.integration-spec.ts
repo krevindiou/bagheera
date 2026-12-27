@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { Server } from 'http';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
-import { account, bank, operation, scheduler } from '../db/schema/index.js';
+import { account, bank, category, operation, scheduler } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -288,6 +288,44 @@ describe('operation transfer pairing', () => {
     const mirror = await opRow(app, mirrorId);
     expect(mirror.accountId).toBe(accountC);
   });
+
+  it.each([
+    { edit: 'flips the side', type: 'credit', retarget: false, kept: false },
+    { edit: 'keeps the side', type: 'debit', retarget: false, kept: true },
+    { edit: 'flips the side and the target', type: 'credit', retarget: true, kept: false },
+    { edit: 'keeps the side but not the target', type: 'debit', retarget: true, kept: true },
+  ])(
+    "keeps the mirror's category only while its side is unchanged: edit that $edit",
+    async ({ type, retarget, kept }) => {
+      const { mutate } = await seedSignedInMember(app);
+      const db = getDb(app);
+      const bankId = await createBank(mutate);
+      const accountA = await createAccount(mutate, bankId);
+      const accountB = await createAccount(mutate, bankId);
+      const target = retarget ? await createAccount(mutate, bankId) : accountB;
+      const sourceId = await createOperation(mutate, accountA, { transferAccountId: accountB });
+      const mirrorId = (await opRow(app, sourceId)).transferOperationId!;
+      const [income] = await db.select().from(category).where(eq(category.type, 'credit')).limit(1);
+      await db.update(operation).set({ categoryId: income.id }).where(eq(operation.id, mirrorId));
+
+      const res = await mutate('patch', `/operations/${sourceId}`, {
+        accountId: accountA,
+        type,
+        thirdParty: 'Transfer',
+        amount: 100,
+        paymentMethodId:
+          type === 'debit' ? PAYMENT_METHOD_ID.TRANSFER_DEBIT : PAYMENT_METHOD_ID.TRANSFER_CREDIT,
+        transferAccountId: target,
+        valueDate: '2026-01-01',
+      });
+      expect(res.status).toBe(200);
+
+      const mirror = await opRow(app, mirrorId);
+      expect(mirror.accountId).toBe(target);
+      expect(mirror[type === 'debit' ? 'credit' : 'debit']).toBe(toMinorUnits(100));
+      expect(mirror.categoryId).toBe(kept ? income.id : null);
+    },
+  );
 
   it('detaches: switching to a non-transfer payment method deletes the mirror and clears pairing', async () => {
     const { mutate } = await seedSignedInMember(app);

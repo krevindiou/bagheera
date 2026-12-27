@@ -271,6 +271,16 @@ export class TransferService {
     };
   }
 
+  // A category is pinned to one entry type, so it can't survive a change of side.
+  private mirrorUpdateFrom(content: MirrorContent) {
+    const fields = this.mirrorFieldsFrom(content);
+    const newSide = fields.debit !== null ? operation.debit : operation.credit;
+    return {
+      ...fields,
+      categoryId: sql`case when ${newSide} is not null then ${operation.categoryId} end`,
+    };
+  }
+
   // Validates the target and inserts a new mirror pointing back at the
   // source. Never writes the source row: the caller persists the returned
   // id. Only for a source with no mirror yet; otherwise use sync().
@@ -324,7 +334,7 @@ export class TransferService {
         // Same target: sync content only, with no eligibility re-check.
         await db
           .update(operation)
-          .set(this.mirrorFieldsFrom(content))
+          .set(this.mirrorUpdateFrom(content))
           .where(eq(operation.id, edit.mirrorOperationId));
         return edit.mirrorOperationId;
 
@@ -333,7 +343,7 @@ export class TransferService {
         await db
           .update(operation)
           .set({
-            ...this.mirrorFieldsFrom(content),
+            ...this.mirrorUpdateFrom(content),
             accountId: edit.targetAccountId,
           })
           .where(eq(operation.id, edit.mirrorOperationId));
