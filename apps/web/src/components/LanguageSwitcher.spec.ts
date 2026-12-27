@@ -86,6 +86,29 @@ describe('LanguageSwitcher', () => {
     expect(session.member?.locale).toBe('fr');
   });
 
+  it.each([
+    ['/en', '/fr'],
+    ['/en/accounts?x=1', '/fr/accounts?x=1'],
+    ['/en?x=1', '/fr?x=1'],
+    ['/en#top', '/fr#top'],
+    ['/english', '/english'],
+    ['https://evil.example/en/', 'https://evil.example/en/'],
+  ])('keeps the query and hash, moving redirect %s to %s', async (redirect, expected) => {
+    await router.push({
+      name: 'sign-in',
+      params: { locale: 'en' },
+      query: { redirect, other: '1' },
+      hash: '#form',
+    });
+    const wrapper = mount(LanguageSwitcher, withGlobalPlugins());
+    await wrapper.get('.lang-trigger').trigger('click');
+    await wrapper.findAll('.menu-option')[1]?.trigger('click');
+    await waitForLocale('fr');
+
+    expect(router.currentRoute.value.query).toEqual({ redirect: expected, other: '1' });
+    expect(router.currentRoute.value.hash).toBe('#form');
+  });
+
   it('does nothing when re-selecting the already-active locale', async () => {
     const wrapper = mount(LanguageSwitcher, withGlobalPlugins());
     await wrapper.get('.lang-trigger').trigger('click');

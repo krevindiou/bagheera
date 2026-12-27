@@ -22,10 +22,21 @@ export function useLocaleSwitch() {
   async function choose(locale: Locale): Promise<void> {
     if (locale === current.value) return;
 
-    // The one navigation passing `locale` explicitly (see withLocale).
+    const oldPrefix = new RegExp(`^/${current.value}(?=[/?#]|$)`);
     await setLocale(locale);
     setStoredLocale(locale);
-    await router.replace({ name: route.name ?? undefined, params: { ...route.params, locale } });
+    const query = { ...route.query };
+    // Or signing in would switch back to the old language.
+    if (typeof query.redirect === 'string') {
+      query.redirect = query.redirect.replace(oldPrefix, `/${locale}`);
+    }
+    // The one navigation passing `locale` explicitly (see withLocale).
+    await router.replace({
+      name: route.name ?? undefined,
+      params: { ...route.params, locale },
+      query,
+      hash: route.hash,
+    });
 
     if (session.isAuthenticated) {
       const { response } = await apiClient.POST('/members/locale', { body: { locale } });
