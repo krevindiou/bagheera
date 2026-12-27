@@ -63,7 +63,7 @@ describe('POST /operations/export', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
     const text = res.text;
-    expect(text.startsWith('﻿')).toBe(true);
+    expect(text.startsWith('\uFEFF')).toBe(true);
     // The fixtures hold no line break inside a field.
     const [header, ...rows] = text.slice(1).split('\r\n');
     expect(rows.pop()).toBe('');
