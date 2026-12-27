@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Request } from 'express';
 import { BusinessError } from '../common/filters/business-error.js';
@@ -47,7 +47,8 @@ export class WebauthnCredentialsService {
         backedUp: webauthnCredential.backedUp,
       })
       .from(webauthnCredential)
-      .where(eq(webauthnCredential.memberId, memberId));
+      .where(eq(webauthnCredential.memberId, memberId))
+      .orderBy(asc(webauthnCredential.createdAt), asc(webauthnCredential.id));
     return rows;
   }
 

@@ -31,6 +31,7 @@ async function insertCredential(
   app: INestApplication<Server>,
   memberId: string,
   deviceName: string,
+  createdAt?: Date,
 ) {
   const [row] = await getDb(app)
     .insert(webauthnCredential)
@@ -39,6 +40,7 @@ async function insertCredential(
       credentialId: `cred-${randomUUID()}`,
       publicKey: Buffer.from([1, 2, 3]).toString('base64'),
       deviceName,
+      createdAt,
     })
     .returning();
   return row;
@@ -134,6 +136,20 @@ describe('webauthn credentials', () => {
       expect(body.every((row) => !('publicKey' in row))).toBe(true);
       expect(body.every((row) => !('counter' in row))).toBe(true);
       expect(body.every((row) => !('credentialId' in row))).toBe(true);
+    });
+
+    it('lists passkeys oldest first, whatever the order they were inserted or updated in', async () => {
+      const { agent, memberId, mutate } = await seedSignedInMember(app);
+      const newest = await insertCredential(app, memberId, 'Newest', new Date('2024-03-01'));
+      const oldest = await insertCredential(app, memberId, 'Oldest', new Date('2024-01-01'));
+      const middle = await insertCredential(app, memberId, 'Middle', new Date('2024-02-01'));
+      // An update rewrites the row, which Postgres may then return last.
+      await mutate('patch', `/webauthn/credentials/${oldest.id}`, { deviceName: 'Renamed' });
+
+      const res = await agent.get('/webauthn/credentials').expect(200);
+      const ids = (res.body as { id: string }[]).map((row) => row.id);
+      // The fixture's own passkey is the most recent one.
+      expect(ids.slice(0, 3)).toEqual([oldest.id, middle.id, newest.id]);
     });
 
     it('requires authentication', async () => {
