@@ -20,7 +20,7 @@ import {
 } from '../../composables/useReferenceQueries';
 import { useSelection } from '../../composables/useSelection';
 import { formatDate, formatMoney } from '../../domain/money';
-import { categoryLabel } from '../../domain/referenceData';
+import { categoryNamesById } from '../../domain/referenceData';
 import SchedulerForm from './SchedulerForm.vue';
 import SchedulerFrequency from './SchedulerFrequency.vue';
 import BatchActions from './batch.vue';
@@ -92,12 +92,7 @@ watch(
   },
 );
 
-const categoryNames = computed(
-  () =>
-    new Map(
-      categories.value.map((c) => [c.id, categoryLabel(c, categories.value).replace(' > ', ' › ')]),
-    ),
-);
+const categoryNames = computed(() => categoryNamesById(categories.value));
 
 // Every row on this page has a checkbox, so the header one covers all of them.
 const selectableIds = computed(() => list.value.items.map((s) => s.id));

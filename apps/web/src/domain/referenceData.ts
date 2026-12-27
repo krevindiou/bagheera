@@ -21,6 +21,11 @@ export function categoryLabel(category: Category, allCategories: Category[]): st
     : referenceName('categories', category.name);
 }
 
+// "Leisure › Games": a chevron, not the " · " that sets the payment method apart.
+export function categoryNamesById(categories: Category[]): Map<string, string> {
+  return new Map(categories.map((c) => [c.id, categoryLabel(c, categories).replace(' > ', ' › ')]));
+}
+
 export interface CategoryGroup {
   // null label = top-level categories with no children of their own —
   // rendered as plain options outside any <optgroup>.
