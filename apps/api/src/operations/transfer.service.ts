@@ -1,5 +1,13 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  or,
+  sql,
+  type InferInsertModel,
+  type InferSelectModel,
+} from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BusinessError } from '../common/filters/business-error.js';
 import { MinorUnits } from '../common/money.js';
@@ -373,12 +381,14 @@ export class TransferService {
   }
 
   // Soft-deleting an account turns every operation/scheduler transfer
-  // reference to it into External, irreversibly.
+  // reference to it into External, irreversibly. Its own operations are kept,
+  // so their links are cleared too: one still pointing at a surviving
+  // counterpart would block that one's deletion and re-pairing.
   async convertAccountReferencesToExternal(db: Db, accountId: string): Promise<void> {
     await db
       .update(operation)
       .set({ transferAccountId: null, transferOperationId: null })
-      .where(eq(operation.transferAccountId, accountId));
+      .where(or(eq(operation.transferAccountId, accountId), eq(operation.accountId, accountId)));
     await db
       .update(scheduler)
       .set({ transferAccountId: null })
@@ -398,7 +408,12 @@ export class TransferService {
     await db
       .update(operation)
       .set({ transferAccountId: null, transferOperationId: null })
-      .where(inArray(operation.transferAccountId, accountIds));
+      .where(
+        or(
+          inArray(operation.transferAccountId, accountIds),
+          inArray(operation.accountId, accountIds),
+        ),
+      );
     await db
       .update(scheduler)
       .set({ transferAccountId: null })
