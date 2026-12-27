@@ -2,8 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
 overrides:
-  # Remove when @nestjs/platform-express pins multer >=2.5.0 and passes the release-age gate.
-  multer: '>=2.5.0' # GHSA-q7qp-rjg7-q26m (high)
   # Remove when express depends on qs >=6.16.2.
   qs: '>=6.16.2' # CVE-2026-110910 (moderate)
   # Remove when drizzle-kit depends on esbuild >=0.28.1.
@@ -14,8 +12,6 @@ overrides:
   'glob@>=9.0.0 <14.0.2': '^14.0.2' # GHSA-3g3m-2fjr-6pw4 (moderate)
   # Remove when eslint, @nestjs/cli, typescript-estree and readdir-glob depend on minimatch >=11.0.1.
   'minimatch@<11.0.1': '^11.0.1' # GHSA-g3hv-75wg-m249 (moderate), SNYK-JS-MINIMATCH-22111072 (medium)
-  # Remove when @nestjs/cli depends on minimatch >=11.0.10 (it pins 11.0.9 exactly).
-  'minimatch@>=11.0.6 <11.0.10': '^11.0.10' # GHSA-3924-r96c-gp9w (low)
   # Remove when openapi-typescript supports TypeScript 6.
   'openapi-typescript>typescript:peer': '^5.x || ^6'
 allowBuilds:
