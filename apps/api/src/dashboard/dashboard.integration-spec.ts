@@ -354,6 +354,26 @@ describe('GET /dashboard', () => {
     ]);
   });
 
+  it("leaves an account's opening balance out of this month's income and expenses, as reports do", async () => {
+    const { agent, mutate } = await seedSignedInMember(app);
+    const bankId = await createBank(mutate);
+    const positive = await createAccount(mutate, bankId, 5000);
+    await createAccount(mutate, bankId, -200);
+    await mutate('post', '/operations', {
+      accountId: positive,
+      type: 'credit',
+      thirdParty: 'Employer',
+      amount: 40,
+      paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
+      valueDate: dayFromToday(0),
+    });
+
+    const res = await agent.get('/dashboard').expect(200);
+    expect((res.body as DashboardBody).monthFlows).toEqual([
+      { currency: 'EUR', income: toMinorUnits(40), expense: 0 },
+    ]);
+  });
+
   const homepageBody = (title: string, overrides: object = {}) => ({
     title,
     measure: 'expense',

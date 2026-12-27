@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { errorMessage } from '../common/error-message.js';
 import { mapWithConcurrency } from '../common/map-with-concurrency.js';
@@ -26,6 +26,7 @@ import { OwnershipService } from '../security/ownership.service.js';
 import { DRIZZLE } from '../db/db.constants.js';
 import { account, operation } from '../db/schema/index.js';
 import { MinorUnits } from '../common/money.js';
+import { OPENING_BALANCE_PAYMENT_METHOD_ID } from '../operations/entry-rules.js';
 import { definitionOf } from '../reports/report-definition.js';
 import { ReportResultService } from '../reports/report-result.service.js';
 import { ReportService } from '../reports/report.service.js';
@@ -274,7 +275,8 @@ export class DashboardService {
   // currency, never converted; currencies with no operation are left out.
   // Operations entered ahead of time are plans, so they wait for their day.
   // Transfers between the member's own accounts (both legs carry
-  // transferAccountId) move money without earning or spending it.
+  // transferAccountId) move money without earning or spending it, and an
+  // opening balance is money the account already held.
   private async getMonthFlows(accountIds: string[], today: string): Promise<MonthFlow[]> {
     if (accountIds.length === 0) {
       return [];
@@ -291,6 +293,7 @@ export class DashboardService {
         and(
           inArray(operation.accountId, accountIds),
           isNull(operation.transferAccountId),
+          ne(operation.paymentMethodId, OPENING_BALANCE_PAYMENT_METHOD_ID),
           sql`${operation.valueDate} >= ${firstOfMonthBefore(today, 0)}`,
           sql`${operation.valueDate} <= ${today}`,
         ),
