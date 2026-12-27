@@ -239,7 +239,7 @@ describe('SchedulersPage', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].find('.dot').classes()).toContain('dot-active');
     expect(rows[0].find('.dot').attributes('aria-label')).toBe('Active');
-    expect(rows[0].text()).toContain('-$50.00');
+    expect(rows[0].text()).toContain('−$50.00');
     expect(rows[0].text()).toContain('Check');
     expect(rows[0].text()).toContain(formatDate('2026-11-15'));
     expect(rows[1].find('.dot').classes()).not.toContain('dot-active');
@@ -265,7 +265,7 @@ describe('SchedulersPage', () => {
     await flushPromises();
 
     const amount = wrapper.get('[data-testid="scheduler-row"] td.amount');
-    expect(amount.text()).toBe('-$0.00');
+    expect(amount.text()).toBe('−$0.00');
     expect(amount.classes()).not.toContain('text-success');
   });
 

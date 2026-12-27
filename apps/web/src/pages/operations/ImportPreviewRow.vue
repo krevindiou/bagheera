@@ -44,7 +44,7 @@ const emit = defineEmits<{
 const amountLabel = computed(() => {
   const { amount, type } = props.row;
   if (amount === null) return '';
-  return `${type === 'debit' ? '-' : '+'}${formatMoney(amount, props.currency)}`;
+  return `${type === 'debit' ? '−' : '+'}${formatMoney(amount, props.currency)}`;
 });
 </script>
 
