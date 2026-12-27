@@ -227,7 +227,8 @@ router.beforeEach(async (to) => {
   } catch {
     return requiresAuth ? toSignIn : true;
   }
-  // After a reload, wait to learn whether the session cookie is still valid.
+  // After a reload, or a member read that got no answer, wait to learn
+  // whether the session cookie is still valid.
   // If the API doesn't answer, the member stays unknown (signed out) and
   // `restored` stays false: a guarded page still falls back to sign-in, but
   // that hop probes again, so a passing hiccup sends a signed-in member

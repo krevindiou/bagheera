@@ -111,6 +111,18 @@ describe('router auth guard', () => {
     expect(useSessionStore().restored).toBe(false);
   });
 
+  it('asks again after a sign-in whose member read got no answer', async () => {
+    apiClient.GET.mockResolvedValueOnce(signedOut())
+      .mockResolvedValueOnce(unavailable())
+      .mockResolvedValueOnce(signedIn());
+    await router.push({ name: 'register' });
+    await useSessionStore().fetchMember();
+
+    await router.push({ name: 'home' });
+    expect(router.currentRoute.value.name).toBe('home');
+    expect(apiClient.GET).toHaveBeenCalledTimes(3);
+  });
+
   it('skips the restore round trip once the session is already restored', async () => {
     const store = useSessionStore();
     store.setMember({ email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' });
