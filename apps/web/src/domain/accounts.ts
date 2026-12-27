@@ -58,6 +58,14 @@ export function groupAccountsByBank(
     .map(({ bank, accounts }) => ({ bank, accounts }));
 }
 
+// The groups an AccountOptions <select> renders.
+export function accountOptionGroups(accounts: Account[], banks: Bank[]) {
+  return groupAccountsByBank(accounts, banks).map(({ bank, accounts: list }) => ({
+    label: bank,
+    options: list.map((a) => ({ value: a.id, label: accountLabel(a, banks) })),
+  }));
+}
+
 // The accounts an operation can be recorded on: open, in a known open bank
 // (none while the banks load), in the order every account list uses.
 export function fullyActiveAccounts(accounts: Account[], banks: Bank[]): Account[] {
