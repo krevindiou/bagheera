@@ -34,8 +34,13 @@ export default defineConfig({
       // a directory would let the second overwrite the first.
       reportsDirectory: '../coverage-integration',
       reporter: ['text', 'lcov', 'json-summary'],
-      // The services/controllers unit coverage leaves out.
-      include: ['**/*.service.ts', '**/*.controller.ts'],
+      // The services, controllers and import query files unit coverage leaves out.
+      include: [
+        '**/*.service.ts',
+        '**/*.controller.ts',
+        'operations/import/import.history.ts',
+        'operations/import/import.writer.ts',
+      ],
       exclude: ['**/coverage/**', '**/test-support/**', ...UNIT_COVERED_SERVICES_AND_CONTROLLERS],
       // Just under the 83.7% measured when added. Raise it to track real
       // gains; never lower it to silence a dip.
