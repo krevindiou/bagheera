@@ -58,7 +58,9 @@ describe('OperationRow', () => {
     expect(wrapper.get('.op-meta').text()).toBe('Home > Rent · Check');
     expect(wrapper.get('[data-testid="operation-tags"]').text()).toBe('flat');
     expect(wrapper.get('[data-testid="badge-reconciled"]').text()).toBe('Reconciled');
+    expect(wrapper.find('[data-testid="badge-reconciled"] svg').exists()).toBe(true);
     expect(wrapper.get('[data-testid="badge-scheduled"]').text()).toBe('Scheduled');
+    expect(wrapper.find('[data-testid="badge-scheduled"] svg').exists()).toBe(false);
     expect(wrapper.get('.op-amount').text()).toBe('−$50.00');
     expect(wrapper.get('.op-amount').classes()).not.toContain('is-credit');
   });
