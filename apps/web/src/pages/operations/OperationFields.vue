@@ -145,8 +145,14 @@ function setValueDate(daysAgo: number) {
 
 // Open from the start when one of the fields behind it is already set.
 const moreOpen = ref(!!notes.value || !!reconciled.value);
+// Only the category the autocomplete itself filled is replaced by a later match:
+// one the member picked, or that came with the entry being edited, is theirs.
+let autofilledCategoryId: string | undefined;
 const { suggestions } = useThirdPartyAutocomplete(thirdParty, type, (matchedCategoryId) => {
-  categoryId.value = matchedCategoryId;
+  if (!categoryId.value || categoryId.value === autofilledCategoryId) {
+    categoryId.value = matchedCategoryId;
+    autofilledCategoryId = matchedCategoryId;
+  }
 });
 
 // "change" fires on picking a datalist suggestion (unlike "input"): move

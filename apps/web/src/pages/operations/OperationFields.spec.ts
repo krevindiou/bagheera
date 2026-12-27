@@ -11,6 +11,7 @@ vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 
 import { apiClient as realApiClient } from '../../api/client';
 import type { Account, Bank } from '../accounts/accounts.types';
+import { pickCategory } from '../../test-support/categoryCombobox';
 import { entryFormValues } from './entryForm';
 import { useSessionStore } from '../../stores/session.store';
 import OperationFields from './OperationFields.vue';
@@ -21,12 +22,14 @@ const apiClient = asMockedApiClient(realApiClient);
 
 const CATEGORY_FOOD = '00000000-0000-7000-8000-000000000101';
 const CATEGORY_SALARY = '00000000-0000-7000-8000-000000000102';
+const CATEGORY_RENT = '00000000-0000-7000-8000-000000000103';
 const ACCOUNT_CHECKING = '00000000-0000-7000-8000-000000000201';
 const ACCOUNT_SAVINGS = '00000000-0000-7000-8000-000000000202';
 
 const categories: Category[] = [
   { id: CATEGORY_FOOD, parentId: null, type: 'debit', name: 'Food' },
   { id: CATEGORY_SALARY, parentId: null, type: 'credit', name: 'Salary' },
+  { id: CATEGORY_RENT, parentId: null, type: 'debit', name: 'Rent' },
 ];
 const paymentMethods: PaymentMethod[] = [
   { id: PAYMENT_METHOD_ID.CHECK_DEBIT, name: 'Check', type: 'debit' },
@@ -447,5 +450,91 @@ describe('OperationFields', () => {
     );
     expect(input.classes()).toContain('is-invalid');
     wrapper.unmount();
+  });
+
+  describe("a third party's remembered category", () => {
+    const autocompleteReturns = (thirdParty: string, categoryId: string) =>
+      apiClient.GET.mockResolvedValue({
+        data: [{ thirdParty, categoryId }],
+        error: undefined,
+        response: new Response(),
+      });
+    async function typeThirdParty(wrapper: ReturnType<typeof mountFields>['wrapper'], v: string) {
+      await wrapper.get('#x-third-party').setValue(v);
+      await vi.advanceTimersByTimeAsync(300);
+      await flushPromises();
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    it('fills an empty category', async () => {
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      const { wrapper, form } = mountFields();
+
+      await typeThirdParty(wrapper, 'Landlord');
+
+      expect(form().values.categoryId).toBe(CATEGORY_FOOD);
+      wrapper.unmount();
+    });
+
+    it('replaces the category it filled itself with the next match', async () => {
+      const { wrapper, form } = mountFields();
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      await typeThirdParty(wrapper, 'Landlord');
+      autocompleteReturns('Agency', CATEGORY_RENT);
+      await typeThirdParty(wrapper, 'Agency');
+
+      expect(form().values.categoryId).toBe(CATEGORY_RENT);
+      wrapper.unmount();
+    });
+
+    it('keeps a category picked before the match', async () => {
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      const { wrapper, form } = mountFields();
+      await pickCategory(wrapper, '#x-category', CATEGORY_RENT);
+
+      await typeThirdParty(wrapper, 'Landlord');
+
+      expect(form().values.categoryId).toBe(CATEGORY_RENT);
+      wrapper.unmount();
+    });
+
+    it('keeps a category picked after an autofill', async () => {
+      const { wrapper, form } = mountFields();
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      await typeThirdParty(wrapper, 'Landlord');
+      await pickCategory(wrapper, '#x-category', CATEGORY_RENT);
+      autocompleteReturns('Agency', CATEGORY_FOOD);
+      await typeThirdParty(wrapper, 'Agency');
+
+      expect(form().values.categoryId).toBe(CATEGORY_RENT);
+      wrapper.unmount();
+    });
+
+    it('keeps the saved category of an entry being edited', async () => {
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      const { wrapper, form } = mountFields({ categoryId: CATEGORY_RENT });
+
+      await typeThirdParty(wrapper, 'Landlord');
+
+      expect(form().values.categoryId).toBe(CATEGORY_RENT);
+      wrapper.unmount();
+    });
+
+    it('fills again once a type switch has cleared the category', async () => {
+      const { wrapper, form } = mountFields();
+      autocompleteReturns('Landlord', CATEGORY_FOOD);
+      await typeThirdParty(wrapper, 'Landlord');
+      await wrapper.get('#x-type-credit').setValue(true);
+      await flushPromises();
+      expect(form().values.categoryId).toBeUndefined();
+      autocompleteReturns('Employer', CATEGORY_SALARY);
+      await typeThirdParty(wrapper, 'Employer');
+
+      expect(form().values.categoryId).toBe(CATEGORY_SALARY);
+      wrapper.unmount();
+    });
   });
 });
