@@ -390,28 +390,11 @@ export class TransferService {
     }
   }
 
-  // Soft-deleting an account turns every operation/scheduler transfer
-  // reference to it into External, irreversibly. Its own operations are kept,
-  // so their links are cleared too: one still pointing at a surviving
+  // Soft-deleting accounts turns every operation/scheduler transfer
+  // reference to them into External, irreversibly. Their own operations are
+  // kept, so their links are cleared too: one still pointing at a surviving
   // counterpart would block that one's deletion and re-pairing.
-  async convertAccountReferencesToExternal(db: Db, accountId: string): Promise<void> {
-    await db
-      .update(operation)
-      .set({ transferAccountId: null, transferOperationId: null })
-      .where(or(eq(operation.transferAccountId, accountId), eq(operation.accountId, accountId)));
-    await db
-      .update(scheduler)
-      .set({ transferAccountId: null })
-      .where(eq(scheduler.transferAccountId, accountId));
-  }
-
-  // Same conversion, applied to every account of a bank being deleted.
-  async convertBankReferencesToExternal(db: Db, bankId: string): Promise<void> {
-    const accounts = await db
-      .select({ id: account.id })
-      .from(account)
-      .where(eq(account.bankId, bankId));
-    const accountIds = accounts.map((a) => a.id);
+  async convertAccountReferencesToExternal(db: Db, accountIds: string[]): Promise<void> {
     if (accountIds.length === 0) {
       return;
     }
@@ -428,5 +411,17 @@ export class TransferService {
       .update(scheduler)
       .set({ transferAccountId: null })
       .where(inArray(scheduler.transferAccountId, accountIds));
+  }
+
+  // Same conversion, applied to every account of a bank being deleted.
+  async convertBankReferencesToExternal(db: Db, bankId: string): Promise<void> {
+    const accounts = await db
+      .select({ id: account.id })
+      .from(account)
+      .where(eq(account.bankId, bankId));
+    await this.convertAccountReferencesToExternal(
+      db,
+      accounts.map((a) => a.id),
+    );
   }
 }
