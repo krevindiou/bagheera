@@ -4,7 +4,8 @@
 # major's binaries, so that a volume holding the previous major is upgraded
 # with pg_upgrade before the server starts (docker/postgres/upgrade.sh).
 # Renovate keeps the base digest current. A major bump of the base also moves
-# PG_PREVIOUS_MAJOR, and the tests in docker/postgres/test/ with it.
+# PG_PREVIOUS_MAJOR, the tests in docker/postgres/test/, and the POSTGRES_IMAGE
+# constant in apps/api/test/integration-infra.ts.
 FROM postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
 
 ENV PG_PREVIOUS_MAJOR=18
