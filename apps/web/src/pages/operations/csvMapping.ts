@@ -51,7 +51,7 @@ export function sampleRecords(text: string, delimiter: string, max: number): str
     record = [];
     cell = '';
   };
-  const body = text.startsWith('﻿') ? text.slice(1) : text;
+  const body = text.startsWith('\uFEFF') ? text.slice(1) : text;
   for (let i = 0; i < body.length && records.length < max; i++) {
     const char = body[i];
     if (quoted) {

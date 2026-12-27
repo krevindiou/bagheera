@@ -32,7 +32,7 @@ describe('isCsvFile', () => {
 
 describe('sampleRecords', () => {
   it('reads quoted cells, skips blank lines and stops at the most asked', () => {
-    const text = '﻿a;"b;""c""\r\nd"\r\n\r\n1;2\n3;4\n';
+    const text = '\uFEFFa;"b;""c""\r\nd"\r\n\r\n1;2\n3;4\n';
     expect(sampleRecords(text, ';', 2)).toEqual([
       ['a', 'b;"c"\r\nd'],
       ['1', '2'],
