@@ -29,6 +29,7 @@ import { accountLabel } from '../../domain/accounts';
 import {
   formatDayLabel,
   formatDisplayMoney,
+  formatEntryAmount,
   formatMoney,
   today,
   toDisplayPoints,
@@ -164,7 +165,7 @@ function hasWholeDay(index: number): boolean {
 
 // A day's total: "+" or the true minus, never a bare zero sign.
 function signedMinor(minor: number): string {
-  return `${minor < 0 ? '\u2212' : '+'}${formatMoney(Math.abs(minor), currency.value)}`;
+  return formatEntryAmount(minor < 0 ? 'debit' : 'credit', Math.abs(minor), currency.value);
 }
 
 // null both for a non-transfer and for a transfer whose counterpart account

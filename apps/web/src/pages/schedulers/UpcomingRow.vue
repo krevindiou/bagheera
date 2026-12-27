@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { UpcomingItem } from '../../composables/useUpcomingSchedulers';
-import { formatMoney, today } from '../../domain/money';
+import { formatEntryAmount, today } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import SchedulerFrequency from './SchedulerFrequency.vue';
 
@@ -37,12 +37,12 @@ const where = computed(() => {
   return t('upcoming.transfer', { from: from.name, to: to.name });
 });
 
-const amount = computed(
-  () =>
-    `${isCredit.value ? '+' : '−'}${formatMoney(
-      scheduler.value.debit ?? scheduler.value.credit ?? 0,
-      props.item.currency,
-    )}`,
+const amount = computed(() =>
+  formatEntryAmount(
+    isCredit.value ? 'credit' : 'debit',
+    scheduler.value.debit ?? scheduler.value.credit ?? 0,
+    props.item.currency,
+  ),
 );
 </script>
 
