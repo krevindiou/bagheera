@@ -1,8 +1,9 @@
 import { INestApplication } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
 import type { Server } from 'http';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { toMinorUnits } from '../common/money.js';
-import { operation, scheduler } from '../db/schema/index.js';
+import { account, bank, operation, scheduler } from '../db/schema/index.js';
 import { PAYMENT_METHOD_ID } from '../db/seed-data.js';
 import { seedSignedInMember, SignedInFixture } from '../test-support/auth-fixture.js';
 import { createTestApp, getDb } from '../test-support/create-test-app.js';
@@ -53,6 +54,34 @@ async function createOperation(
 async function opRow(app: INestApplication<Server>, id: string) {
   const [row] = await getDb(app).select().from(operation).where(eq(operation.id, id));
   return row;
+}
+
+// An operation left External by the deletion of its target can be deleted,
+// and made a transfer again.
+async function expectUsable(
+  app: INestApplication<Server>,
+  mutate: SignedInFixture['mutate'],
+  accountId: string,
+  { toDelete, toRelink }: { toDelete: string; toRelink: string },
+): Promise<void> {
+  const deleted = await mutate('post', '/operations/batch/delete', { ids: [toDelete] });
+  expect(deleted.status).toBe(200);
+  expect(await opRow(app, toDelete)).toBeUndefined();
+
+  const newTarget = await createAccount(mutate, await createBank(mutate));
+  const relinked = await mutate('patch', `/operations/${toRelink}`, {
+    accountId,
+    type: 'debit',
+    thirdParty: 'Transfer',
+    amount: 100,
+    paymentMethodId: PAYMENT_METHOD_ID.TRANSFER_DEBIT,
+    transferAccountId: newTarget,
+    valueDate: '2026-01-01',
+  });
+  expect(relinked.status).toBe(200);
+  const after = await opRow(app, toRelink);
+  expect(after.transferAccountId).toBe(newTarget);
+  expect((await opRow(app, after.transferOperationId!)).transferOperationId).toBe(toRelink);
 }
 
 describe('operation transfer pairing', () => {
@@ -297,6 +326,9 @@ describe('operation transfer pairing', () => {
     const sourceId = await createOperation(mutate, accountA, {
       transferAccountId: accountB,
     });
+    const otherSourceId = await createOperation(mutate, accountA, {
+      transferAccountId: accountB,
+    });
 
     const del = await mutate('delete', `/accounts/${accountB}`);
     expect(del.status).toBe(200);
@@ -304,6 +336,7 @@ describe('operation transfer pairing', () => {
     const after = await opRow(app, sourceId);
     expect(after.transferAccountId).toBeNull();
     expect(after.transferOperationId).toBeNull();
+    await expectUsable(app, mutate, accountA, { toDelete: sourceId, toRelink: otherSourceId });
   });
 
   it('deleting a bank converts operations and schedulers transferring into its accounts to External references', async () => {
@@ -312,6 +345,9 @@ describe('operation transfer pairing', () => {
     const deletedBankId = await createBank(mutate);
     const accountB = await createAccount(mutate, deletedBankId);
     const sourceId = await createOperation(mutate, accountA, {
+      transferAccountId: accountB,
+    });
+    const otherSourceId = await createOperation(mutate, accountA, {
       transferAccountId: accountB,
     });
     const created = await mutate('post', '/schedulers', {
@@ -339,5 +375,48 @@ describe('operation transfer pairing', () => {
       .from(scheduler)
       .where(eq(scheduler.id, schedulerId));
     expect(schedulerRow.transferAccountId).toBeNull();
+    await expectUsable(app, mutate, accountA, { toDelete: sourceId, toRelink: otherSourceId });
+  });
+
+  it('the migration clears the links left on the operations of deleted accounts and banks only', async () => {
+    const { mutate } = await seedSignedInMember(app);
+    const db = getDb(app);
+    const accountA = await createAccount(mutate, await createBank(mutate));
+    const deletedAccount = await createAccount(mutate, await createBank(mutate));
+    const deletedBankId = await createBank(mutate);
+    const deletedBankAccount = await createAccount(mutate, deletedBankId);
+    const liveAccount = await createAccount(mutate, await createBank(mutate));
+    const [toDelete, toRelink, liveId] = [
+      await createOperation(mutate, accountA, { transferAccountId: deletedAccount }),
+      await createOperation(mutate, accountA, { transferAccountId: deletedBankAccount }),
+      await createOperation(mutate, accountA, { transferAccountId: liveAccount }),
+    ];
+    const live = await opRow(app, liveId);
+    const mirrorIds = [
+      (await opRow(app, toDelete)).transferOperationId!,
+      (await opRow(app, toRelink)).transferOperationId!,
+    ];
+    // What deletions used to leave: only the surviving side cleared.
+    await db.update(account).set({ deleted: true }).where(eq(account.id, deletedAccount));
+    await db.update(bank).set({ deleted: true }).where(eq(bank.id, deletedBankId));
+    await db
+      .update(operation)
+      .set({ transferAccountId: null, transferOperationId: null })
+      .where(inArray(operation.id, [toDelete, toRelink]));
+
+    const migration = await readFile(
+      `${import.meta.dirname}/../../drizzle/0030_clear_deleted_accounts_transfer_links.sql`,
+      'utf8',
+    );
+    await db.execute(sql.raw(migration));
+
+    for (const id of mirrorIds) {
+      const mirror = await opRow(app, id);
+      expect(mirror.transferAccountId).toBeNull();
+      expect(mirror.transferOperationId).toBeNull();
+    }
+    expect(await opRow(app, liveId)).toEqual(live);
+    expect((await opRow(app, live.transferOperationId!)).transferOperationId).toBe(liveId);
+    await expectUsable(app, mutate, accountA, { toDelete, toRelink });
   });
 });
