@@ -15,10 +15,10 @@ export interface SessionMember {
 export const useSessionStore = defineStore('session', {
   state: () => ({
     member: null as SessionMember | null,
-    // Whether the API has answered if the session cookie, which survives a
-    // reload unlike this store, is still valid.
+    // Whether the API answered, the last time it was asked, if the session
+    // cookie, which survives a reload unlike this store, is still valid.
     restored: false,
-    restorePromise: null as Promise<void> | null,
+    restorePromise: null as Promise<boolean> | null,
     // Set while an explicit sign-out navigates to sign-in, so a page's
     // refetch failing with 401 meanwhile doesn't add a redirect back to it.
     signingOut: false,
@@ -51,37 +51,36 @@ export const useSessionStore = defineStore('session', {
     // Always hits the network, unlike restore(): used right after sign-in,
     // when an earlier restore() result is stale. Resolves to whether the API
     // answered: only a 401 means signed out, so an outage or a 5xx leaves
-    // the member as they were rather than signing them out.
+    // the member as they were rather than signing them out, and the next
+    // guarded navigation asks again.
     async fetchMember(): Promise<boolean> {
       try {
         const { data, response } = await apiClient.GET('/auth/me');
-        if (response.ok) {
-          this.member = data
-            ? {
-                email: data.email,
-                country: data.country,
-                locale: data.locale,
-                timeZone: data.timeZone,
-              }
-            : null;
-        } else if (response.status === 401) {
-          this.member = null;
-        } else {
-          return false;
+        if (response.ok || response.status === 401) {
+          if (data) {
+            this.member = {
+              email: data.email,
+              country: data.country,
+              locale: data.locale,
+              timeZone: data.timeZone,
+            };
+          } else {
+            this.clear();
+          }
+          this.restored = true;
+          return true;
         }
       } catch {
-        return false;
+        // No answer either, same as a 5xx.
       }
-      this.restored = true;
-      return true;
+      this.restored = false;
+      this.restorePromise = null;
+      return false;
     },
     // One round trip per app load, however many callers. A probe that got
     // no answer isn't kept, so the next caller asks again.
-    restore(): Promise<void> {
-      if (this.restorePromise) return this.restorePromise;
-      this.restorePromise = this.fetchMember().then((answered) => {
-        if (!answered) this.restorePromise = null;
-      });
+    restore(): Promise<boolean> {
+      this.restorePromise ??= this.fetchMember();
       return this.restorePromise;
     },
   },

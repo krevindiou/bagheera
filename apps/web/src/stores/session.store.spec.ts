@@ -290,20 +290,24 @@ describe('useSessionStore', () => {
       expect(apiClient.GET).toHaveBeenCalledTimes(2);
     });
 
-    it('keeps the member and the restored flag when a refresh gets no answer', async () => {
+    it('keeps the member but asks again when a refresh gets no answer', async () => {
       apiClient.GET.mockResolvedValueOnce({
-        data: undefined,
-        error: {},
-        response: new Response(null, { status: 500 }),
-      });
+        data: { email: 'member@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' },
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      })
+        .mockResolvedValueOnce({
+          data: undefined,
+          error: {},
+          response: new Response(null, { status: 500 }),
+        })
+        .mockResolvedValueOnce({
+          data: { email: 'fresh@example.com', country: 'FR', locale: 'en', timeZone: 'UTC' },
+          error: undefined,
+          response: new Response(null, { status: 200 }),
+        });
       const store = useSessionStore();
-      store.setMember({
-        email: 'member@example.com',
-        country: 'FR',
-        locale: 'en',
-        timeZone: 'UTC',
-      });
-      store.restored = true;
+      await store.restore();
       await expect(store.fetchMember()).resolves.toBe(false);
       expect(store.member).toEqual({
         email: 'member@example.com',
@@ -311,10 +315,14 @@ describe('useSessionStore', () => {
         locale: 'en',
         timeZone: 'UTC',
       });
+      expect(store.restored).toBe(false);
+
+      await store.restore();
+      expect(store.member?.email).toBe('fresh@example.com');
       expect(store.restored).toBe(true);
     });
 
-    it('signs the member out when a refresh answers 401', async () => {
+    it('signs the member out, dropping cached queries, when a refresh answers 401', async () => {
       apiClient.GET.mockResolvedValueOnce({
         data: undefined,
         error: undefined,
@@ -327,8 +335,10 @@ describe('useSessionStore', () => {
         locale: 'en',
         timeZone: 'UTC',
       });
+      queryClient.setQueryData(['accounts'], [{ id: 'a1' }]);
       await expect(store.fetchMember()).resolves.toBe(true);
       expect(store.member).toBeNull();
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
       expect(store.restored).toBe(true);
     });
   });
