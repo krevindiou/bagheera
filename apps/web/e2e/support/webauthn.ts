@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 // takes it back.
 export interface VirtualCredential {
   credentialId: string;
-  isResidentKey: boolean;
+  isResidentCredential: boolean;
   rpId?: string;
   privateKey: string;
   userHandle?: string;
