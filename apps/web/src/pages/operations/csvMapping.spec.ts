@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  decodeSample,
   defaultMapping,
   guessDelimiter,
   isCsvFile,
@@ -123,5 +124,24 @@ describe('the mapping remembered per account', () => {
     });
     expect(() => storeMapping('a1', MAPPING)).not.toThrow();
     expect(storedMapping('a1')).toBeNull();
+  });
+});
+
+describe('decodeSample', () => {
+  const utf8 = (text: string) => new TextEncoder().encode(text);
+
+  it('reads UTF-8, dropping a byte order mark', () => {
+    expect(decodeSample(utf8('\uFEFFDate;Libellé;Montant'))).toBe('Date;Libellé;Montant');
+  });
+
+  it('falls back to Windows-1252 when the bytes are no UTF-8', () => {
+    // 0xE9 is é, 0x80 the euro sign in Windows-1252.
+    const bytes = Uint8Array.of(0x4c, 0x69, 0x62, 0x65, 0x6c, 0x6c, 0xe9, 0x20, 0x80);
+    expect(decodeSample(bytes)).toBe('Libellé €');
+  });
+
+  it('stays UTF-8 when the sample cuts a character in two', () => {
+    const bytes = utf8('Libellé é');
+    expect(decodeSample(bytes.slice(0, -1))).toBe('Libellé ');
   });
 });

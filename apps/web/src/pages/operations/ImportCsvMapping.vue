@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   SAMPLE_BYTES,
+  decodeSample,
   defaultMapping,
   sampleRecords,
   storedMapping,
@@ -38,7 +39,7 @@ watch(
     mapping.value = null;
     let read = '';
     try {
-      read = await file.slice(0, SAMPLE_BYTES).text();
+      read = decodeSample(new Uint8Array(await file.slice(0, SAMPLE_BYTES).arrayBuffer()));
     } catch {
       // Unreadable here: the Member still maps it by hand, the API judges it.
     }
