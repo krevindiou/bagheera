@@ -23,6 +23,7 @@ export const queryKeys = {
       ['operations', accountId, page, pageSize] as const,
   },
   schedulers: {
+    everyAccount: ['schedulers'] as const,
     all: (accountId: string) => ['schedulers', accountId] as const,
     page: (accountId: string, page: number, pageSize: number) =>
       ['schedulers', accountId, page, pageSize] as const,

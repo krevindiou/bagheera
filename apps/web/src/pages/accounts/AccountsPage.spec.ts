@@ -782,6 +782,34 @@ describe('AccountsPage', () => {
     });
   });
 
+  // The API turns other accounts' scheduled transfers to a deleted account
+  // into external ones, so their cached schedulers are out of date.
+  it.each(['Old Bank', 'Old savings'])(
+    "invalidates every account's cached schedulers after deleting %s",
+    async (name) => {
+      mockData(
+        [bank('b1', 'Chase'), bank('b2', 'Old Bank', true)],
+        [account('a1', 'b1', 'Checking'), account('a2', 'b1', 'Old savings', 'USD', true)],
+      );
+      apiClient.DELETE.mockResolvedValue({
+        data: undefined,
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      });
+      const plugins = withGlobalPlugins(router);
+      const invalidateSpy = vi.spyOn(plugins.queryClient, 'invalidateQueries');
+      await router.push({ name: 'accounts' });
+      const wrapper = mount(AccountsPage, plugins);
+      await flushPromises();
+
+      await act(wrapper, name, 'Delete');
+      useConfirm().settle(true);
+      await flushPromises();
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.schedulers.everyAccount });
+    },
+  );
+
   it('reads a missing balance as zero, with nothing not reconciled', async () => {
     const withoutBalances = (a: Account): Account => ({
       ...a,

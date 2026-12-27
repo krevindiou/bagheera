@@ -43,6 +43,8 @@ async function reload() {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.banks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.accounts }),
+    // Deleting an account changes other accounts' scheduled transfers to it.
+    queryClient.invalidateQueries({ queryKey: queryKeys.schedulers.everyAccount }),
   ]);
 }
 

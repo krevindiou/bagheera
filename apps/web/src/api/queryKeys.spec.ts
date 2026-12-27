@@ -30,6 +30,7 @@ describe('queryKeys', () => {
     expect(queryKeys.schedulers.page('a1', 2, 20).slice(0, 2)).toEqual(
       queryKeys.schedulers.all('a1'),
     );
+    expect(queryKeys.schedulers.all('a1').slice(0, 1)).toEqual(queryKeys.schedulers.everyAccount);
     expect(queryKeys.chart.range('a1', '24').slice(0, 2)).toEqual(queryKeys.chart.all('a1'));
     expect(queryKeys.dashboard.range('24').slice(0, 1)).toEqual(queryKeys.dashboard.all);
     expect(queryKeys.reportResult('r1').slice(0, 1)).toEqual(queryKeys.reportResultAll);
