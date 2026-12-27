@@ -48,7 +48,7 @@ export default tseslint.config(
     },
   },
   {
-    // Not part of the app's tsconfig projects.
+    // *.mjs is in no tsconfig project; vue-tsc alone type-checks e2e/.
     files: ['e2e/**/*.ts', '*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
   },
