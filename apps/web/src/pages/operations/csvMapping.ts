@@ -28,6 +28,16 @@ export function isCsvFile(file: File): boolean {
 // the last line, never shown.
 export const SAMPLE_BYTES = 64 * 1024;
 
+// UTF-8, else Windows-1252, as the API decodes; `stream` tolerates a character
+// cut at the end of the sample, which must not look like another encoding.
+export function decodeSample(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true });
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
 // The first records of the text, read as the API reads them (RFC 4180 quotes,
 // blank lines skipped); a quote left open ends the sample.
 export function sampleRecords(text: string, delimiter: string, max: number): string[][] {

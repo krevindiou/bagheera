@@ -54,6 +54,25 @@ describe('ImportCsvMapping', () => {
     ]);
   });
 
+  it('reads a Windows-1252 file as the API does', async () => {
+    // "Libellé" with é as the single byte 0xE9.
+    const header = Uint8Array.of(
+      ...[...'Date;Libell'].map((c) => c.charCodeAt(0)),
+      0xe9,
+      0x3b,
+      0x41,
+    );
+    const wrapper = mount(ImportCsvMapping, {
+      ...withGlobalPlugins(),
+      props: { file: new File([header], 'bank.csv'), accountId: 'a1', disabled: false },
+    });
+    await flushPromises();
+
+    expect(
+      wrapper.findAll('[data-testid="import-csv-labelColumn"] option').map((o) => o.text()),
+    ).toEqual(['Date', 'Libellé', 'A']);
+  });
+
   it('numbers the columns when the first row is no header, and shows it as a row', async () => {
     const wrapper = await mountMapping('05/03/2026;Bakery;-12,50\n');
 
