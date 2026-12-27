@@ -1762,6 +1762,19 @@ describe('ImportPage', () => {
         ).toBe(PAYMENT_METHOD_ID.DEPOSIT);
       });
 
+      it('counts a row applied when either choice reached it', async () => {
+        const wrapper = await startWith(mixed);
+        await wrapper.get('[data-testid="import-select-all"]').setValue(true);
+
+        await pickCategory(wrapper, '#import-batch-category', 'cat-gift');
+        await wrapper.get('#import-batch-method').setValue(PAYMENT_METHOD_ID.DEPOSIT);
+        await wrapper.get('[data-testid="import-batch-apply"]').trigger('click');
+
+        expect(wrapper.get('[data-testid="import-batch-status"]').text()).toBe(
+          'Applied to 2 rows.',
+        );
+      });
+
       it('counts only the selected rows still shown and still to import', async () => {
         const wrapper = await startWith(mixed);
         await wrapper.get('[data-testid="import-filter-uncategorized"]').trigger('click');

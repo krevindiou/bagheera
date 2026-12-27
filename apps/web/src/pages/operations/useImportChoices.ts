@@ -259,17 +259,18 @@ export function useImportChoices(accountId: Readonly<Ref<string>>) {
 
   // One choice for several rows: only rows of the choice's own entry type
   // take it (a debit category never goes on a credit), the others are left.
+  // Both return the lines that took it.
   function applyCategory(rows: PreviewRow[], categoryId: string) {
     const type = categories.value.find((c) => c.id === categoryId)?.type;
     const fits = rows.filter((row) => row.type === type);
     for (const row of fits) pickCategory(row, categoryId);
-    return { applied: fits.length, skipped: rows.length - fits.length };
+    return fits.map((row) => row.line);
   }
 
   function applyMethod(rows: PreviewRow[], methodId: string) {
     const fits = rows.filter((row) => plainMethodsFor(row).some((m) => m.id === methodId));
     for (const row of fits) pickChoice(row, methodId);
-    return { applied: fits.length, skipped: rows.length - fits.length };
+    return fits.map((row) => row.line);
   }
 
   return {

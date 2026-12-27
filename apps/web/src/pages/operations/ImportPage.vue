@@ -145,13 +145,13 @@ const batchMethod = ref('');
 // Applied by its button only: a closed select changes on each arrow key.
 function applyBatch() {
   const rows = selectedRows.value;
-  const results = [
+  const picked = [
     batchCategory.value ? choices.applyCategory(rows, batchCategory.value) : null,
     batchMethod.value ? choices.applyMethod(rows, batchMethod.value) : null,
-  ].filter((result) => result !== null);
-  if (results.length === 0) return;
-  const applied = Math.max(...results.map((result) => result.applied));
-  const skipped = Math.max(...results.map((result) => result.skipped));
+  ].filter((lines) => lines !== null);
+  if (picked.length === 0) return;
+  const applied = new Set(picked.flat()).size;
+  const skipped = rows.length - applied;
   batchStatus.value =
     skipped > 0
       ? t('operations.import.batch.status', { applied, skipped }, applied)
