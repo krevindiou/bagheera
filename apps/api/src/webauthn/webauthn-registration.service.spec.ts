@@ -104,6 +104,14 @@ describe('WebauthnRegistrationService.verify', () => {
     );
   });
 
+  it('does not wait for the alert to be queued', async () => {
+    const { service, req, emailQueue } = await setup(undefined);
+    emailQueue.enqueue.mockReturnValueOnce(new Promise<void>(() => undefined));
+
+    await expect(service.verify(req, DTO)).resolves.toEqual({ id: 'credential-row-1' });
+    expect(emailQueue.enqueue).toHaveBeenCalledTimes(1);
+  });
+
   // A passkey removal committed since the request started.
   it('refuses with a 401 and stores nothing once the session is behind the member epoch', async () => {
     const { service, req, insert, emailQueue, audit } = await setup(undefined, 1);
