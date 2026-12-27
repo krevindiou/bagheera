@@ -13,10 +13,11 @@ import EntryTypeRadio from '../../components/EntryTypeRadio.vue';
 import FormField from '../../components/FormField.vue';
 import CategorySelect from '../../components/CategorySelect.vue';
 import CheckboxList from '../../components/CheckboxList.vue';
+import MoneyInput from '../../components/MoneyInput.vue';
 import AppDialog from '../../components/AppDialog.vue';
 import { useThirdPartyAutocomplete } from '../../composables/useThirdPartyAutocomplete';
 import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
-import { onAmountPaste } from '../../domain/money';
+import { currencySymbol } from '../../domain/money';
 import { paymentMethodName } from '../../domain/referenceData';
 import type {
   AmountComparatorOperator,
@@ -29,6 +30,8 @@ const props = withDefaults(
   defineProps<{
     categories: Category[];
     paymentMethods: PaymentMethod[];
+    // The account's, shown beside the amounts.
+    currency: string;
     // The member's known tags, offered as a filter when there are any.
     tags?: string[];
     initialCriteria?: SearchCriteria;
@@ -45,10 +48,10 @@ const thirdParty = ref('');
 const categoryIds = ref<string[]>([]);
 const paymentMethodIds = ref<string[]>([]);
 const amountOperator1 = ref<'' | AmountComparatorOperator>('');
-// v-model.number leaves '' as-is (not undefined) when the input is cleared.
-const amountValue1 = ref<number | '' | undefined>(undefined);
+// MoneyInput's model: the raw text while it doesn't read as an amount.
+const amountValue1 = ref<number | string | undefined>(undefined);
 const amountOperator2 = ref<'' | AmountComparatorOperator>('');
-const amountValue2 = ref<number | '' | undefined>(undefined);
+const amountValue2 = ref<number | string | undefined>(undefined);
 const dateFrom = ref('');
 const dateTo = ref('');
 const notes = ref('');
@@ -123,9 +126,21 @@ const paymentMethodItems = computed(() => {
   );
 });
 
-function isAmount(value: number | '' | undefined): value is number {
-  return typeof value === 'number' && !isNaN(value);
+function isAmount(value: number | string | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
 }
+
+// buildCriteria would silently drop an unreadable amount. No lower bound: the
+// API takes a zero or negative threshold.
+function amountErrorKey(value: number | string | undefined): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (typeof value === 'number' && value > AMOUNT_CEILING) {
+    return 'operations.validation.amountTooHigh';
+  }
+  return isAmount(value) ? undefined : 'operations.import.reasons.amount_invalid';
+}
+const amountError1 = computed(() => amountErrorKey(amountValue1.value));
+const amountError2 = computed(() => amountErrorKey(amountValue2.value));
 
 // Mirrors the report form's superRefine/API's IsOnOrAfter — an inverted
 // range would otherwise silently match nothing.
@@ -175,7 +190,7 @@ watch(type, () => {
 });
 
 function onSubmit() {
-  if (dateRangeInvalid.value) return;
+  if (dateRangeInvalid.value || amountError1.value || amountError2.value) return;
   emit('submit', buildCriteria());
 }
 
@@ -265,16 +280,17 @@ function onClear() {
         </select>
       </div>
       <div class="col">
-        <input
-          v-model.number="amountValue1"
-          type="number"
-          inputmode="decimal"
-          step="0.01"
-          :max="AMOUNT_CEILING"
-          class="form-control"
+        <MoneyInput
+          v-model="amountValue1"
+          :symbol="currencySymbol(currency)"
+          :invalid="!!amountError1"
           :aria-label="$t('operations.search.amountValue')"
-          @paste="onAmountPaste"
+          :aria-invalid="amountError1 ? 'true' : undefined"
+          :aria-describedby="amountError1 ? 'search-amount-1-error' : undefined"
         />
+      </div>
+      <div v-if="amountError1" id="search-amount-1-error" class="invalid-feedback d-block">
+        {{ $t(amountError1) }}
       </div>
     </div>
 
@@ -291,16 +307,17 @@ function onClear() {
         </select>
       </div>
       <div class="col">
-        <input
-          v-model.number="amountValue2"
-          type="number"
-          inputmode="decimal"
-          step="0.01"
-          :max="AMOUNT_CEILING"
-          class="form-control"
+        <MoneyInput
+          v-model="amountValue2"
+          :symbol="currencySymbol(currency)"
+          :invalid="!!amountError2"
           :aria-label="$t('operations.search.amountValue2')"
-          @paste="onAmountPaste"
+          :aria-invalid="amountError2 ? 'true' : undefined"
+          :aria-describedby="amountError2 ? 'search-amount-2-error' : undefined"
         />
+      </div>
+      <div v-if="amountError2" id="search-amount-2-error" class="invalid-feedback d-block">
+        {{ $t(amountError2) }}
       </div>
     </div>
 

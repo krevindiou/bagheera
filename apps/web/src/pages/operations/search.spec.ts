@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AMOUNT_CEILING } from '@bagheera/money';
 import { mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../../test-support/mockApiClient';
+import { setLocale } from '../../i18n';
 import { withGlobalPlugins } from '../../test-support/withGlobalPlugins';
 
 vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
@@ -23,12 +25,15 @@ const paymentMethods: PaymentMethod[] = [
 function mountPanel(initialCriteria?: SearchCriteria, tags: string[] = []) {
   return mount(SearchPanel, {
     ...withGlobalPlugins(),
-    props: { categories, paymentMethods, tags, initialCriteria },
+    props: { categories, paymentMethods, currency: 'EUR', tags, initialCriteria },
   });
 }
 
 describe('SearchPanel', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(async () => {
+    vi.useRealTimers();
+    await setLocale('en');
+  });
 
   it('opens as a centred dialog', () => {
     expect(mountPanel().find('.dialog-panel[role="dialog"]').exists()).toBe(true);
@@ -160,7 +165,7 @@ describe('SearchPanel', () => {
     await wrapper.find('#search-categories-c1').setValue(true);
     await wrapper.find('#search-payment-methods-p1').setValue(true);
     await wrapper.find('#search-amount-operator-1').setValue('gt');
-    await wrapper.findAll('input[type="number"]')[0].setValue(100);
+    await wrapper.findAll('input[inputmode="decimal"]')[0].setValue(100);
     await wrapper.find('#search-date-from').setValue('2026-01-01');
     await wrapper.find('#search-date-to').setValue('2026-01-31');
     await wrapper.find('#search-notes').setValue('  rent  ');
@@ -222,6 +227,7 @@ describe('SearchPanel', () => {
       props: {
         categories: [...categories, { id: 'c3', parentId: 'c1', type: 'debit', name: 'Groceries' }],
         paymentMethods,
+        currency: 'EUR',
       },
     });
     expect(wrapper.find('.checkbox-list-group-label').text()).toBe('Food');
@@ -240,7 +246,7 @@ describe('SearchPanel', () => {
   it('drops the amount comparator when a typed value is cleared back out', async () => {
     const wrapper = mountPanel();
     await wrapper.find('#search-amount-operator-1').setValue('gt');
-    const amountInput = wrapper.findAll('input[type="number"]')[0];
+    const amountInput = wrapper.findAll('input[inputmode="decimal"]')[0];
     await amountInput.setValue(100);
     await amountInput.setValue('');
     await wrapper.find('form').trigger('submit');
@@ -251,18 +257,72 @@ describe('SearchPanel', () => {
 
   it.each([0, 1])('cleans a pasted amount in amount filter %i', async (index) => {
     const wrapper = mountPanel();
-    const amountInput = wrapper.findAll('input[type="number"]')[index];
+    const amountInput = wrapper.findAll('input[inputmode="decimal"]')[index];
     const event = new Event('paste', { cancelable: true, bubbles: true });
     Object.defineProperty(event, 'clipboardData', { value: { getData: () => '1 234,56 €' } });
     amountInput.element.dispatchEvent(event);
+    await wrapper.vm.$nextTick();
 
     expect(event.defaultPrevented).toBe(true);
     expect((amountInput.element as HTMLInputElement).value).toBe('1234.56');
   });
 
+  it('reads and shows amounts with the French decimal comma', async () => {
+    await setLocale('fr');
+    const wrapper = mountPanel({ amountComparators: [{ operator: 'gte', value: 7.5 }] });
+    const [first, second] = wrapper.findAll('input[inputmode="decimal"]');
+    expect((first.element as HTMLInputElement).value).toBe('7,5');
+
+    await first.setValue('12,50');
+    await second.setValue('20,125');
+    await wrapper.find('form').trigger('submit');
+
+    const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
+    expect(criteria.amountComparators).toEqual([
+      { operator: 'gte', value: 12.5 },
+      { operator: 'eq', value: 20.125 },
+    ]);
+  });
+
+  it("shows the account's currency symbol beside both amounts", () => {
+    const symbols = mountPanel().findAll('.input-group-text');
+    expect(symbols.map((s) => s.text())).toEqual(['€', '€']);
+  });
+
+  it.each([
+    [0, '12,3,4x', 'The amount is not a valid number.'],
+    [1, 'abc', 'The amount is not a valid number.'],
+    [0, String(AMOUNT_CEILING + 1), 'Enter a smaller amount.'],
+    [1, String(AMOUNT_CEILING + 1), 'Enter a smaller amount.'],
+  ])('blocks submit while amount %i is "%s", until it is fixed', async (index, text, message) => {
+    const wrapper = mountPanel();
+    const input = wrapper.findAll('input[inputmode="decimal"]')[index];
+    await input.setValue(text);
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    expect(input.classes()).toContain('is-invalid');
+    expect(input.attributes('aria-invalid')).toBe('true');
+    expect(wrapper.get(`#${input.attributes('aria-describedby')}`).text()).toBe(message);
+
+    await input.setValue('12');
+    expect(input.attributes('aria-invalid')).toBeUndefined();
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toHaveLength(1);
+  });
+
+  it.each([0, -5, AMOUNT_CEILING])('accepts %s as a threshold, as the API does', async (value) => {
+    const wrapper = mountPanel();
+    await wrapper.findAll('input[inputmode="decimal"]')[0].setValue(String(value));
+    await wrapper.find('form').trigger('submit');
+
+    const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
+    expect(criteria.amountComparators).toEqual([{ operator: 'eq', value }]);
+  });
+
   it('defaults the operator to "=" when a value is typed while it is still "Any"', async () => {
     const wrapper = mountPanel();
-    await wrapper.findAll('input[type="number"]')[0].setValue(1000);
+    await wrapper.findAll('input[inputmode="decimal"]')[0].setValue(1000);
     await wrapper.find('form').trigger('submit');
 
     const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
@@ -272,7 +332,7 @@ describe('SearchPanel', () => {
   it('does not override an operator the member already chose', async () => {
     const wrapper = mountPanel();
     await wrapper.find('#search-amount-operator-1').setValue('lt');
-    await wrapper.findAll('input[type="number"]')[0].setValue(1000);
+    await wrapper.findAll('input[inputmode="decimal"]')[0].setValue(1000);
     await wrapper.find('form').trigger('submit');
 
     const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
@@ -281,7 +341,7 @@ describe('SearchPanel', () => {
 
   it('still ignores the second row when only its value is typed and the first stays empty', async () => {
     const wrapper = mountPanel();
-    await wrapper.findAll('input[type="number"]')[1].setValue(20);
+    await wrapper.findAll('input[inputmode="decimal"]')[1].setValue(20);
     await wrapper.find('form').trigger('submit');
 
     const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
@@ -291,9 +351,9 @@ describe('SearchPanel', () => {
   it('includes the second amount row once the first is set too', async () => {
     const wrapper = mountPanel();
     await wrapper.find('#search-amount-operator-1').setValue('gte');
-    await wrapper.findAll('input[type="number"]')[0].setValue(10);
+    await wrapper.findAll('input[inputmode="decimal"]')[0].setValue(10);
     await wrapper.find('#search-amount-operator-2').setValue('lte');
-    await wrapper.findAll('input[type="number"]')[1].setValue(20);
+    await wrapper.findAll('input[inputmode="decimal"]')[1].setValue(20);
     await wrapper.find('form').trigger('submit');
 
     const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
@@ -324,10 +384,14 @@ describe('SearchPanel', () => {
 
   it('resets every field and emits clear when Clear is clicked', async () => {
     const wrapper = mountPanel({ type: 'credit', thirdParty: 'Foo', notes: 'bar' });
+    const amountInput = wrapper.findAll('input[inputmode="decimal"]')[0];
+    await amountInput.setValue('abc');
     await wrapper.find('[data-testid="search-clear"]').trigger('click');
 
     expect((wrapper.find('#search-type-any').element as HTMLInputElement).checked).toBe(true);
     expect((wrapper.find('#search-third-party').element as HTMLInputElement).value).toBe('');
+    expect((amountInput.element as HTMLInputElement).value).toBe('');
+    expect(amountInput.classes()).not.toContain('is-invalid');
     expect(wrapper.emitted('clear')).toHaveLength(1);
   });
 
@@ -369,12 +433,13 @@ describe('SearchPanel', () => {
   it('gives the four amount controls distinct accessible names', () => {
     const wrapper = mountPanel();
     // First input has aria-label "Amount value"
-    const firstInput = wrapper.findAll('input[type="number"]')[0].element as HTMLInputElement;
+    const firstInput = wrapper.findAll('input[inputmode="decimal"]')[0].element as HTMLInputElement;
     expect(firstInput.getAttribute('aria-label')).toBe('Amount value');
     // Second select has a visible label, "And amount"
     expect(wrapper.get('label[for="search-amount-operator-2"]').text()).toBe('And amount');
     // Second input has aria-label "Second amount value"
-    const secondInput = wrapper.findAll('input[type="number"]')[1].element as HTMLInputElement;
+    const secondInput = wrapper.findAll('input[inputmode="decimal"]')[1]
+      .element as HTMLInputElement;
     expect(secondInput.getAttribute('aria-label')).toBe('Second amount value');
   });
 });

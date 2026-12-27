@@ -11,7 +11,6 @@ import {
   formatSignedMoney,
   formatTimestampDate,
   formatTimestampDateTime,
-  onAmountPaste,
   parseAmountInput,
   sanitizeAmount,
   toDisplayAmount,
@@ -263,46 +262,6 @@ describe('sanitizeAmount', () => {
     expect(sanitizeAmount('1e5', 'en')).toBeUndefined();
     expect(sanitizeAmount('1,234,5', 'en')).toBeUndefined();
     expect(sanitizeAmount('12.01.2024', 'en')).toBeUndefined();
-  });
-});
-
-describe('onAmountPaste', () => {
-  function paste(text: string) {
-    const input = document.createElement('input');
-    const onInput = vi.fn();
-    input.addEventListener('input', onInput);
-    const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
-    Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
-    Object.defineProperty(event, 'target', { value: input });
-    onAmountPaste(event);
-    return { input, onInput, event };
-  }
-
-  it('writes the cleaned amount and notifies the input listeners', () => {
-    const { input, onInput, event } = paste('1 234,56 €');
-
-    expect(event.defaultPrevented).toBe(true);
-    expect(input.value).toBe('1234.56');
-    expect(onInput).toHaveBeenCalledOnce();
-  });
-
-  it('leaves a read-only field alone', () => {
-    const input = document.createElement('input');
-    input.readOnly = true;
-    const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
-    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '12' } });
-    Object.defineProperty(event, 'target', { value: input });
-    onAmountPaste(event);
-
-    expect(input.value).toBe('');
-  });
-
-  it('leaves the field alone when the paste holds no digit', () => {
-    const { input, onInput, event } = paste('abc');
-
-    expect(event.defaultPrevented).toBe(true);
-    expect(input.value).toBe('');
-    expect(onInput).not.toHaveBeenCalled();
   });
 });
 

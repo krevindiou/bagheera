@@ -204,15 +204,3 @@ export function sanitizeAmount(raw: string, locale: string): string | undefined 
   const fraction = isDecimal ? body.slice(last + 1) : '';
   return `${negative ? '-' : ''}${int}${fraction ? `.${fraction}` : ''}`;
 }
-
-// `paste` handler for amount inputs. A `type=number` input would drop a
-// string such as "1 234,56 €", so the cleaned value is written instead.
-export function onAmountPaste(event: ClipboardEvent): void {
-  event.preventDefault();
-  const cleaned = sanitizeAmount(event.clipboardData?.getData('text') ?? '', currentLocale());
-  if (cleaned === undefined) return;
-  const input = event.target as HTMLInputElement;
-  if (input.readOnly) return;
-  input.value = cleaned;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
