@@ -24,7 +24,6 @@ import { recordedWindows } from './rows/recorded-match.js';
 import type { CategoryUse, MethodUse, TransferUse } from './rows/suggestions.js';
 import type { ReadyRow, RowOutcome } from './rows/types.js';
 
-// A SQL array of dates; a JS array would be spread into a list of parameters.
 // Operations are looked up by third party with the database's twin of
 // normalizeLabel, which operation_account_id_third_party_key_idx serves.
 function thirdPartyKey() {
@@ -39,6 +38,7 @@ function thirdPartyKeys(rows: RowOutcome[]): string[] {
   ];
 }
 
+// A SQL array of dates; a JS array would be spread into a list of parameters.
 function dateArray(dates: string[]) {
   return sql`array[${sql.join(
     dates.map((date) => sql`${date}::date`),
