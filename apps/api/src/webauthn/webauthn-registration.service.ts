@@ -130,7 +130,8 @@ export class WebauthnRegistrationService {
     }
 
     await this.audit.record('webauthn_credential_registered', memberId, clientIp(req));
-    await enqueueAlert(this.emailQueue, this.logger, passkeyRegisteredEmail(row.email, row.locale));
+    // Committed: a queue outage may neither fail the request nor hold it up.
+    void enqueueAlert(this.emailQueue, this.logger, passkeyRegisteredEmail(row.email, row.locale));
     return { id: credentialRowId };
   }
 }
