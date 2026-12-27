@@ -8,6 +8,8 @@
 
 Bagheera is a self-hosted personal finance manager: you enter or import your operations (transactions) yourself, and it runs on your own server.
 
+![Bagheera's dashboard: total balance, income and spending this month, balance trend over 12 months and the list of accounts](docs/dashboard.png)
+
 ## Features
 
 - **Banks and accounts**: track several banks and accounts, with their balances.
@@ -25,9 +27,10 @@ Bagheera is a self-hosted personal finance manager: you enter or import your ope
 Production runs on [Uncloud](https://uncloud.run), on one Linux host. The images are pre-built and public on GitHub Container Registry (`ghcr.io/krevindiou/bagheera-api`, `ghcr.io/krevindiou/bagheera-web`, `ghcr.io/krevindiou/bagheera-backup` and `ghcr.io/krevindiou/bagheera-postgres`), so you only deploy them: nothing to build or publish.
 
 1. **Host.** A Linux server reachable over SSH, with a DNS A record for `<your-domain>` pointing at it. Open ports 80 and 443 for Uncloud's Caddy; 51820/udp only matters once there are several machines (it carries the WireGuard mesh between them).
-2. **`uc`.** Install the CLI on your machine ([install guide](https://uncloud.run/docs/getting-started/install-cli)), then run `uc machine init <user>@<host>`. It installs Docker and the Uncloud daemon on the host and starts Caddy.
-3. **Settings.** Copy `docker/prod.env.example` and fill it in, with `APP_DOMAIN=<your-domain>`. `make deploy` reads `docker/prod.env` (git-ignored), or the file `BAGHEERA_PROD_ENV` names: keep it outside the checkout (e.g. `export BAGHEERA_PROD_ENV=~/.config/bagheera/prod.env`), where the dev containers, which mount the checkout and run every dependency, can't read the production secrets.
-4. **Deploy.** Run `make deploy` to deploy the latest release, or `make deploy TAG=<version>` for another one from the [releases page](https://github.com/krevindiou/bagheera/releases). If the migration step fails on an empty host because Postgres isn't up yet, deploy the stores first with `scripts/deploy.sh postgres valkey`, then deploy again.
+2. **Repository.** On your machine, run `git clone https://github.com/krevindiou/bagheera.git && cd bagheera`: the deployment files and `make deploy` are in it, and the next steps run from there.
+3. **`uc`.** Install the CLI on your machine ([install guide](https://uncloud.run/docs/getting-started/install-cli)), then run `uc machine init <user>@<host>`. It installs Docker and the Uncloud daemon on the host and starts Caddy.
+4. **Settings.** Copy `docker/prod.env.example` and fill it in, with `APP_DOMAIN=<your-domain>`. `make deploy` reads `docker/prod.env` (git-ignored), or the file `BAGHEERA_PROD_ENV` names: keep it outside the checkout (e.g. `export BAGHEERA_PROD_ENV=~/.config/bagheera/prod.env`), where the dev containers, which mount the checkout and run every dependency, can't read the production secrets.
+5. **Deploy.** Run `make deploy` to deploy the latest release, or `make deploy TAG=<version>` for another one from the [releases page](https://github.com/krevindiou/bagheera/releases). If the migration step fails on an empty host because Postgres isn't up yet, deploy the stores first with `scripts/deploy.sh postgres valkey`, then deploy again.
 
 Then check that the pages, `/api/…` and `/health` all resolve over HTTPS on `<your-domain>`, and that passkey sign-up works (a passkey is bound to the domain).
 
