@@ -485,6 +485,7 @@ export default {
       both: 'Reconciled or not',
       type: 'Type',
       anyType: 'Any',
+      categoriesHint: 'A parent category includes its subcategories.',
       amount: 'Amount',
       amountValue: 'Amount value',
       amountCondition2: 'And amount',
