@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   accountLabel,
+  accountOptionGroups,
   fullyActiveAccounts,
   groupAccountsByBank,
   sortAccountsByUsage,
@@ -130,5 +131,15 @@ describe('fullyActiveAccounts', () => {
       acc('6', 'b9', 'Bank not loaded'),
     ];
     expect(fullyActiveAccounts(accounts, banks).map((a) => a.id)).toEqual(['3', '2', '1']);
+  });
+});
+
+describe('accountOptionGroups', () => {
+  it('lists each bank with its accounts as labelled options, an unknown bank last and unnamed', () => {
+    const orphan: Account = { ...account, id: 'a2', bankId: 'b9', name: 'Loose' };
+    expect(accountOptionGroups([orphan, account], [bank])).toEqual([
+      { label: 'Chase', options: [{ value: 'a1', label: 'Chase — Checking' }] },
+      { label: '', options: [{ value: 'a2', label: 'Loose' }] },
+    ]);
   });
 });

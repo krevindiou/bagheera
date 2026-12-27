@@ -14,7 +14,7 @@ import { groupCategories } from '../../domain/referenceData';
 import { useAccountContext } from '../../composables/useAccountContext';
 import { usePageTitle } from '../../composables/useDocumentTitle';
 import { useAccountsQuery, useBanksQuery } from '../../composables/useReferenceQueries';
-import { accountLabel, fullyActiveAccounts, groupAccountsByBank } from '../../domain/accounts';
+import { accountLabel, accountOptionGroups, fullyActiveAccounts } from '../../domain/accounts';
 import { formatMoney } from '../../domain/money';
 import { isCsvFile, type CsvMapping } from './csvMapping';
 import ImportCsvMapping from './ImportCsvMapping.vue';
@@ -178,12 +178,7 @@ function keepEdit(row: PreviewRow, change: { thirdParty: string; remember: boole
 // The accounts an import can go to; once a file is in, it stays on its
 // account until cancelled.
 const importableAccounts = computed(() => fullyActiveAccounts(accounts.value, banks.value));
-const accountGroups = computed(() =>
-  groupAccountsByBank(importableAccounts.value, banks.value).map(({ bank, accounts }) => ({
-    label: bank,
-    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, banks.value) })),
-  })),
-);
+const accountGroups = computed(() => accountOptionGroups(importableAccounts.value, banks.value));
 function chooseAccount(id: string) {
   // The empty option is a disabled placeholder: an id always comes.
   void router.replace({ name: 'import', params: { accountId: id } });

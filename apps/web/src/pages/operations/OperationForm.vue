@@ -15,7 +15,7 @@ import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
 import { useSessionStore } from '../../stores/session.store';
 import type { Account, Bank } from '../accounts/accounts.types';
-import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
+import { accountOptionGroups } from '../../domain/accounts';
 import { deleteConfirmKey } from './deleteConfirm';
 import { entryFormValues, entryRequestFields } from './entryForm';
 import OperationFields from './OperationFields.vue';
@@ -68,12 +68,7 @@ const chosenAccountId = ref(
 const formAccountId = computed(() =>
   accountChoices.value ? chosenAccountId.value : (props.accountId ?? ''),
 );
-const accountGroups = computed(() =>
-  groupAccountsByBank(accountChoices.value ?? [], props.banks).map(({ bank, accounts }) => ({
-    label: bank,
-    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, props.banks) })),
-  })),
-);
+const accountGroups = computed(() => accountOptionGroups(accountChoices.value ?? [], props.banks));
 
 const { push: toast } = useToast();
 const { confirm } = useConfirm();

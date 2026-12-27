@@ -19,7 +19,7 @@ import { useTypedReferenceData } from '../../composables/useTypedReferenceData';
 import type { Account, Bank } from '../accounts/accounts.types';
 import { referenceName } from '../../i18n/referenceNames';
 import AccountOptions from '../../components/AccountOptions.vue';
-import { accountLabel, groupAccountsByBank } from '../../domain/accounts';
+import { accountOptionGroups } from '../../domain/accounts';
 import { today, valueDateRange } from '../../domain/money';
 import { useSessionStore } from '../../stores/session.store';
 import {
@@ -110,12 +110,7 @@ watch(transferTargets, (targets) => {
     setTransferAccountId(undefined, false);
   }
 });
-const transferGroups = computed(() =>
-  groupAccountsByBank(transferTargets.value, props.banks).map(({ bank, accounts }) => ({
-    label: bank,
-    options: accounts.map((a) => ({ value: a.id, label: accountLabel(a, props.banks) })),
-  })),
-);
+const transferGroups = computed(() => accountOptionGroups(transferTargets.value, props.banks));
 const showTransferAccount = computed(
   () =>
     paymentMethodId.value !== undefined &&
