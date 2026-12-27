@@ -249,7 +249,7 @@ async function onSaved() {
                 class="text-end amount text-nowrap"
                 :class="{ 'text-success': scheduler.debit === null }"
               >
-                {{ scheduler.debit !== null ? '-' : '+' }}{{ amountLabel(scheduler) }}
+                {{ scheduler.debit !== null ? '−' : '+' }}{{ amountLabel(scheduler) }}
               </td>
               <td class="d-none d-md-table-cell text-nowrap">
                 <PaymentMethodIcon

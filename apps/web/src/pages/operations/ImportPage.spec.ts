@@ -403,7 +403,7 @@ describe('ImportPage', () => {
       expect(counts('import')).toBe('To import 1');
       expect(counts('skipped')).toBe('Already recorded 1');
       expect(counts('invalid')).toBe('Invalid 1');
-      expect(wrapper.find('[data-testid="import-row-import"]').text()).toContain('-€12.50');
+      expect(wrapper.find('[data-testid="import-row-import"]').text()).toContain('−€12.50');
       expect(wrapper.find('[data-testid="import-row-skipped"]').text()).toContain('+€1,250.00');
       expect(wrapper.find('[data-testid="import-row-invalid"]').text()).toContain(
         'The date is not a valid day.',
