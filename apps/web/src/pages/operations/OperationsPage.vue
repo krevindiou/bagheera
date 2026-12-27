@@ -383,6 +383,7 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
         v-if="showSearch"
         :categories="categories"
         :payment-methods="paymentMethods"
+        :currency="currency"
         :tags="operationTags"
         :initial-criteria="recalledCriteria"
         @submit="runSearch"
