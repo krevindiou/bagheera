@@ -159,12 +159,11 @@ watch(amountValue2, (value) => {
 
 function buildCriteria(): SearchCriteria {
   const amountComparators: SearchCriteria['amountComparators'] = [];
-  // The second row is ignored unless the first has a value.
   if (amountOperator1.value && isAmount(amountValue1.value)) {
     amountComparators.push({ operator: amountOperator1.value, value: amountValue1.value });
-    if (amountOperator2.value && isAmount(amountValue2.value)) {
-      amountComparators.push({ operator: amountOperator2.value, value: amountValue2.value });
-    }
+  }
+  if (amountOperator2.value && isAmount(amountValue2.value)) {
+    amountComparators.push({ operator: amountOperator2.value, value: amountValue2.value });
   }
   return {
     type: type.value,
