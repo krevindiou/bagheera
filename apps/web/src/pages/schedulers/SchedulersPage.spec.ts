@@ -522,7 +522,7 @@ describe('SchedulersPage', () => {
     expect(router.currentRoute.value.query.page).toBeUndefined();
   });
 
-  it('resets to page 1 when navigating to a different account', async () => {
+  it('opens a different account on page 1, and Back on the page it was left on', async () => {
     const ACCOUNT_ID_2 = '00000000-0000-7000-8000-000000000402';
     mockGet({ schedulers: { items: [scheduler()], total: 45, page: 1, pageSize: 20 } });
     wrapper = mount(SchedulersPage, withGlobalPlugins(router));
@@ -541,6 +541,17 @@ describe('SchedulersPage', () => {
     expect(apiClient.GET).toHaveBeenCalledWith('/schedulers', {
       params: { query: { accountId: ACCOUNT_ID_2, page: 1, pageSize: 20 } },
     });
+    expect(apiClient.GET).not.toHaveBeenCalledWith('/schedulers', {
+      params: { query: { accountId: ACCOUNT_ID_2, page: 2, pageSize: 20 } },
+    });
+
+    apiClient.GET.mockClear();
+    router.back();
+    await flushPromises();
+
+    expect(apiClient.GET.mock.calls.filter(([path]) => path === '/schedulers')).toEqual([
+      ['/schedulers', { params: { query: { accountId: ACCOUNT_ID, page: 2, pageSize: 20 } } }],
+    ]);
   });
 
   it('shows batch actions once rows are selected, and reloads after a batch delete', async () => {

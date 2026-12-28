@@ -48,7 +48,6 @@ export function useOperationSearch(accountId: Ref<string>) {
   let sent = 0;
 
   watch(accountId, () => {
-    page.value = 1;
     panelOpen.value = false;
     criteria.value = undefined;
     applied.value = null;
