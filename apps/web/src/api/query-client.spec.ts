@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useToast } from '../composables/useToast';
 import { DEFAULT_STALE_TIME_MS, queryClient } from './query-client';
 
-const NOTICE = "Couldn't refresh this page. What it shows may be out of date.";
+const NOTICE = "Some data couldn't be refreshed and may be out of date.";
 
 describe('queryClient', () => {
   it('keeps fetched data fresh for the default stale time', () => {
@@ -61,6 +61,15 @@ describe('stale data notice', () => {
     b.mockResolvedValue(2);
     await refetch();
     expect(texts()).toEqual([]);
+  });
+
+  it('outlives the success of an unrelated action', async () => {
+    await show('a', loadedThenDown());
+    await refetch();
+    const { push, dismiss } = useToast();
+    const success = push('Saved', 'success');
+    expect(texts()).toEqual([NOTICE, 'Saved']);
+    dismiss(success);
   });
 
   it('goes once the page is left', async () => {
