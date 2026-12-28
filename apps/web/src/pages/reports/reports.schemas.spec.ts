@@ -74,6 +74,15 @@ describe('reportSchema', () => {
     expect(reportSchema.safeParse({ ...base, breakdownLimit: 0 }).success).toBe(true);
   });
 
+  it('reads an emptied breakdown limit as omitted', () => {
+    expect(reportSchema.safeParse({ ...base, display: 'total', breakdownLimit: '' }).success).toBe(
+      true,
+    );
+    const result = reportSchema.safeParse({ ...breakdown, breakdownLimit: '' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.path).toEqual(['breakdownLimit']);
+  });
+
   it('uses i18n keys for its custom messages', () => {
     const messages = (input: object) => {
       const result = reportSchema.safeParse(input);

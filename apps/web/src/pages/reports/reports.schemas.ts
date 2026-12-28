@@ -27,7 +27,10 @@ export const reportSchema = z
     display: z.enum(REPORT_DISPLAYS),
     period: z.enum(REPORT_PERIODS).optional(),
     breakdownBy: z.enum(REPORT_BREAKDOWNS).optional(),
-    breakdownLimit: z.number().optional(),
+    breakdownLimit: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.number().optional(),
+    ),
     range: z.enum(REPORT_RANGES),
     dateFrom: optionalDate,
     dateTo: optionalDate,
