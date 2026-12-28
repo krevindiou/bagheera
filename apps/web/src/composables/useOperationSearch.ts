@@ -92,9 +92,13 @@ export function useOperationSearch(accountId: Ref<string>) {
   const list = computed(
     () => query.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
   );
-  const isError = computed(() => query.isLoadingError.value);
   const isPending = computed(() => query.isPending.value);
   const isActive = computed(() => query.data.value?.active ?? false);
+  // Rows still filtered by a search since cleared must not pass for the whole
+  // account when their reload fails.
+  const isError = computed(
+    () => query.isLoadingError.value || (query.isError.value && isActive.value && !criteria.value),
+  );
   // The search the list stands for, or is about to: what quick filters
   // build on.
   const appliedCriteria = computed<SearchCriteria | undefined>(() => {
@@ -171,9 +175,7 @@ export function useOperationSearch(accountId: Ref<string>) {
         page.value = 1;
         panelOpen.value = false;
       }
-      // Reset, not invalidated: if the reload fails, the filtered rows must not
-      // stay on screen as the whole account.
-      await queryClient.resetQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
     },
     onError() {
       toast(t('common.loadError'), 'error');
