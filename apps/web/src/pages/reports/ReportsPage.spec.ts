@@ -11,6 +11,7 @@ vi.mock('../../api/client', () => ({ apiClient: mockApiClient() }));
 import { apiClient as realApiClient } from '../../api/client';
 import { useConfirm } from '../../composables/useConfirm';
 import { useToast } from '../../composables/useToast';
+import PagerNav from '../../components/PagerNav.vue';
 import type { Account, Bank } from '../accounts/accounts.types';
 import ReportOperations from './ReportOperations.vue';
 import ReportResultView from './ReportResultView.vue';
@@ -280,6 +281,45 @@ describe('ReportsPage', () => {
     await flushPromises();
     expect(page.getComponent(ReportOperations).props()).toEqual({ reportId: 'r2', filter: null });
     expect(page.getComponent(ReportResultView).props('breakdownBy')).toBe('category');
+  });
+
+  it("opens another report's operations on page 1", async () => {
+    mockGet([report(), report({ id: 'r2', title: 'Salary' })]);
+    const served = apiClient.GET.getMockImplementation()!;
+    const operation = {
+      id: 'o1',
+      accountId: 'a1',
+      valueDate: '2025-07-02',
+      debit: m(1),
+      thirdParty: 'Ikea',
+      notes: '',
+      tags: [],
+    };
+    apiClient.GET.mockImplementation(async (path: string, ...rest: unknown[]) =>
+      path === '/reports/{id}/operations'
+        ? ok({ items: [operation], total: 45, page: 1, pageSize: 20 })
+        : served(path, ...rest),
+    );
+    const page = await mountPage();
+    page.getComponent(ReportOperations).getComponent(PagerNav).vm.$emit('update:page', 3);
+    await flushPromises();
+
+    await page.findAll('[data-testid="report-item"]')[1].trigger('click');
+    await flushPromises();
+
+    const reads = apiClient.GET.mock.calls
+      .filter(([path]) => path === '/reports/{id}/operations')
+      .map(([, init]) => {
+        const { path, query } = (
+          init as { params: { path: { id: string }; query: { page: number } } }
+        ).params;
+        return [path.id, query.page];
+      });
+    expect(reads).toEqual([
+      ['r1', 1],
+      ['r1', 3],
+      ['r2', 1],
+    ]);
   });
 
   it("says when the report's result could not be read", async () => {
