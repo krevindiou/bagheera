@@ -82,12 +82,21 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
       .catch(() => undefined);
   }
 
-  onBeforeUnmount(release);
+  // Moves on when the import starts over or the page is left: an answer asked
+  // for before then no longer has this view to act on. A count, as the address
+  // alone would not tell a left page, or an account left and come back to.
+  let visit = 0;
+
+  onBeforeUnmount(() => {
+    visit++;
+    release();
+  });
 
   // The page stays mounted when the address moves to another account (the
   // top bar, the menu, Back): a file read for one account never goes on to
   // another, so the import starts over.
   function startOver() {
+    visit++;
     release();
     previewRun++;
     upload.value = null;
@@ -242,10 +251,12 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
     const importId = upload.value?.importId;
     if (!importId || !canConfirm.value) return;
     confirming.value = true;
+    const forAccount = accountId.value;
+    const forVisit = visit;
     // The other account of each transfer imported gets its mirror, whether the
     // Member picked it or it was suggested. Taken now: a pick made while the
     // request runs changes the draft, not what was sent.
-    const touched = importDraft.touchedAccounts(draft.value, accountId.value, choices.rowEdits);
+    const touched = importDraft.touchedAccounts(draft.value, forAccount, choices.rowEdits);
     try {
       const { data, error, response } = await apiClient.POST(
         '/operations/import/{importId}/confirm',
@@ -255,11 +266,13 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
         },
       );
       if (!response.ok || !data) {
-        handleFailure(error, response);
+        // Once moved on, the preview and the held file are another import's.
+        if (visit === forVisit) handleFailure(error, response);
+        else fail(error);
         return;
       }
       // The confirmation released it on the server.
-      heldImportId = null;
+      if (visit === forVisit) heldImportId = null;
       toast.push(importDoneMessage(t, data), 'success');
       await Promise.all([
         ...touched.map((id) => invalidateAccountData(queryClient, id)),
@@ -267,7 +280,9 @@ export function useImportSession(accountId: Readonly<Ref<string>>, choices: Impo
           ? queryClient.invalidateQueries({ queryKey: queryKeys.labelCorrections })
           : undefined,
       ]);
-      await router.push({ name: 'operations', params: { accountId: accountId.value } });
+      // Never pull the Member back from where they have gone since.
+      if (visit !== forVisit) return;
+      await router.push({ name: 'operations', params: { accountId: forAccount } });
     } finally {
       confirming.value = false;
     }

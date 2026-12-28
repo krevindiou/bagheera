@@ -314,6 +314,77 @@ describe('ImportPage', () => {
     });
   });
 
+  describe('a confirmation answered after the page has moved on', () => {
+    const savings: Account = { ...account, id: 'a-savings', name: 'Savings' };
+    const NEW_IMPORT_ID = '3f2b8d52-6a1e-4c47-9a53-0c1f6a1d9e22';
+    const released = (importId: string) =>
+      expect(apiClient.DELETE).toHaveBeenCalledWith('/operations/import/{importId}', {
+        params: { path: { importId } },
+      });
+    let answer: (value: unknown) => void;
+
+    // Asks for the confirmation and leaves it unanswered.
+    async function confirmUnanswered() {
+      mockApi([account, savings]);
+      let uploads = 0;
+      apiClient.POST.mockImplementation(async (path: string) => {
+        if (path === '/operations/import') {
+          return ok(uploads++ === 0 ? upload : { ...upload, importId: NEW_IMPORT_ID });
+        }
+        if (path.endsWith('/confirm')) return new Promise((resolve) => (answer = resolve));
+        return ok(preview);
+      });
+      await mountPage();
+      await chooseFile(wrapper!);
+      await confirmImport(wrapper!);
+    }
+
+    async function uploadForSavings() {
+      await router.push({ name: 'import', params: { accountId: 'a-savings' } });
+      await flushPromises();
+      await chooseFile(wrapper!);
+    }
+
+    it('says it is done, stays, and keeps hold of the new file', async () => {
+      await confirmUnanswered();
+      await uploadForSavings();
+
+      answer(ok({ importedCount: 1, skippedCount: 1, invalidCount: 1, rememberedCount: 0 }));
+      await flushPromises();
+
+      expect(useToast().toasts).toHaveLength(1);
+      expect(router.currentRoute.value.fullPath).toBe('/import/a-savings');
+      wrapper!.unmount();
+      released(NEW_IMPORT_ID);
+    });
+
+    it('only says it failed, keeping the new file and its preview', async () => {
+      await confirmUnanswered();
+      await uploadForSavings();
+
+      answer(failure(404, { code: 'import_not_found' }));
+      await flushPromises();
+
+      expect(useToast().toasts).toHaveLength(1);
+      expect(wrapper!.find('[data-testid="import-preview-section"]').exists()).toBe(true);
+      wrapper!.unmount();
+      released(NEW_IMPORT_ID);
+    });
+
+    it('does not bring the Member back to a page they have left', async () => {
+      await confirmUnanswered();
+      await router.push({ name: 'settings-label-corrections' });
+      wrapper!.unmount();
+      const push = vi.spyOn(router, 'push');
+
+      answer(ok({ importedCount: 1, skippedCount: 1, invalidCount: 1, rememberedCount: 0 }));
+      await flushPromises();
+
+      expect(useToast().toasts).toHaveLength(1);
+      expect(push).not.toHaveBeenCalled();
+    });
+  });
+
   it('introduces the import until a file is read, then keeps the reassurance next to the confirmation', async () => {
     const { wrapper } = await mountPage();
     expect(wrapper.find('[data-testid="import-intro"]').text()).toBe(
