@@ -3,8 +3,8 @@ import { useRoute, type Router } from 'vue-router';
 import { i18n } from '../i18n';
 
 // Set by the current page when it knows something more specific than its
-// route's title (e.g. an account name); cleared on every navigation so a
-// stale override never leaks into the next page.
+// route's title (e.g. an account name); cleared when that page unmounts, not on
+// navigation: a page can stay mounted across one (paging, language switch).
 const override: Ref<string | null> = ref(null);
 // Identifies which usePageTitle call last set `override`. A page navigated
 // away from unmounts after the next page's setup runs, so without this its
@@ -28,11 +28,7 @@ export function setupDocumentTitle(router: Router): void {
     document.title = render(titleKey ? i18n.global.t(titleKey) : null);
   }
 
-  router.afterEach(() => {
-    override.value = null;
-    owner = null;
-    apply();
-  });
+  router.afterEach(apply);
   watch(i18n.global.locale, apply);
   watch(override, apply);
 }

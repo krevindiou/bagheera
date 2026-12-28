@@ -1,18 +1,28 @@
 import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { createMemoryHistory, createRouter } from 'vue-router';
-import { setLocale } from '../i18n';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter, RouterView, useRoute } from 'vue-router';
+import { i18n, setLocale } from '../i18n';
 import { setupDocumentTitle, useCurrentPageTitle, usePageTitle } from './useDocumentTitle';
 
 // One router, set up once: `setupDocumentTitle` registers watchers that
 // would otherwise pile up across tests if created per test.
 const stub = { template: '<div />' };
+// Titled after its account, as the operations page is. Accounts 1 and 2 share a name.
+const accountPage = {
+  setup() {
+    const route = useRoute();
+    const name = computed(() => (route.params.id === '3' ? 'Savings' : 'Checking'));
+    usePageTitle(computed(() => `${name.value} · ${i18n.global.t('operations.title')}`));
+    return () => h('div');
+  },
+};
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/reports', name: 'reports', component: stub, meta: { titleKey: 'reports.title' } },
     { path: '/operations', name: 'operations', component: stub },
+    { path: '/:lang(en|fr)/accounts/:id', component: accountPage },
   ],
 });
 setupDocumentTitle(router);
@@ -53,17 +63,59 @@ describe('setupDocumentTitle', () => {
 
     expect(document.title).toBe('Rapports · Bagheera');
   });
+});
 
-  it('clears a stale override on the next navigation', async () => {
-    await router.push({ name: 'operations' });
-    const wrapper = mountOverride(() => 'Checking · Operations');
-    await nextTick();
+describe('usePageTitle across navigations', () => {
+  async function openAccount() {
+    await router.push('/en/accounts/1');
+    const view = mount(RouterView, { global: { plugins: [router] } });
+    await flushPromises();
     expect(document.title).toBe('Checking · Operations · Bagheera');
+    return view;
+  }
+
+  it.each([
+    ['the query changes', '/en/accounts/1?page=2'],
+    ['the path changes to an identically titled account', '/en/accounts/2'],
+  ])('keeps the title when %s', async (_, to) => {
+    const view = await openAccount();
+
+    await router.replace(to);
+    await flushPromises();
+
+    expect(document.title).toBe('Checking · Operations · Bagheera');
+    view.unmount();
+  });
+
+  it('keeps the translated title after a language switch', async () => {
+    const view = await openAccount();
+
+    await setLocale('fr');
+    await router.replace('/fr/accounts/1');
+    await flushPromises();
+
+    expect(document.title).toBe('Checking · Opérations · Bagheera');
+    view.unmount();
+  });
+
+  it('retitles when the mounted page moves to another account', async () => {
+    const view = await openAccount();
+
+    await router.push('/en/accounts/3');
+    await flushPromises();
+
+    expect(document.title).toBe('Savings · Operations · Bagheera');
+    view.unmount();
+  });
+
+  it('does not leak the title to the next page', async () => {
+    const view = await openAccount();
 
     await router.push({ name: 'reports' });
+    await flushPromises();
 
     expect(document.title).toBe('Reports · Bagheera');
-    wrapper.unmount();
+    view.unmount();
   });
 });
 
