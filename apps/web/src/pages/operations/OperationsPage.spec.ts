@@ -1203,6 +1203,27 @@ describe('OperationsPage', () => {
     expect(invalidatedKeys).toContainEqual(queryKeys.accounts);
   });
 
+  it("saves an edit on the operation's own account after the route moved to another", async () => {
+    mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
+    apiClient.PATCH.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+    wrapper = mount(OperationsPage, withGlobalPlugins(router));
+    await flushPromises();
+
+    await wrapper.get('[data-testid="operation-row"] button.op-main').trigger('click');
+    await router.push({ name: 'operations', params: { accountId: ACCOUNT_SAVINGS } });
+    await flushPromises();
+    await submitAndSettle(wrapper);
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith(
+      '/operations/{id}',
+      expect.objectContaining({ body: expect.objectContaining({ accountId: ACCOUNT_ID }) }),
+    );
+  });
+
   it('cancels the edit form without saving', async () => {
     mockGet({ operations: { items: [operation()], total: 1, page: 1, pageSize: 20 } });
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
