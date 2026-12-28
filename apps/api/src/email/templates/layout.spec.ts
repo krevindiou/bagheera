@@ -16,6 +16,15 @@ describe('email/templates/layout', () => {
       expect(html).toContain('<p>Some body</p>');
     });
 
+    it.each([
+      ['en', 'Bagheera — personal finance manager'],
+      ['fr', 'Bagheera — gestionnaire de finances personnelles'],
+    ] as const)('ends with the %s footer', (locale, footer) => {
+      expect(renderEmailLayout({ locale, preheader: '', heading: '', bodyHtml: '' })).toContain(
+        footer,
+      );
+    });
+
     it('loads no remote resources — no <link>, <img>, or url() pointing off-host', () => {
       expect(html).not.toMatch(/<link/i);
       expect(html).not.toMatch(/<img/i);

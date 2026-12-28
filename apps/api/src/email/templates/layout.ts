@@ -22,6 +22,11 @@ const COLOR = {
 // The web fonts are remote, and most mail clients strip @font-face anyway.
 const FONT = 'Helvetica, Arial, sans-serif';
 
+const FOOTER: Record<Locale, string> = {
+  en: 'Bagheera — personal finance manager',
+  fr: 'Bagheera — gestionnaire de finances personnelles',
+};
+
 export interface EmailLayoutOptions {
   locale: Locale;
   /** Hidden preview text shown next to the subject in most inboxes. */
@@ -70,7 +75,7 @@ ${bodyHtml}
 </tr>
 <tr>
 <td style="padding:20px 36px; border-top:1px solid ${COLOR.border}; font-family:${FONT}; font-size:12px; color:${COLOR.textFaint};">
-Bagheera — personal finance manager
+${FOOTER[locale]}
 </td>
 </tr>
 </table>
