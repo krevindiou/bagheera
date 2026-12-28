@@ -240,6 +240,7 @@ async function deleteReport(report: Report) {
           />
 
           <ReportOperations
+            :key="viewing.id"
             class="mt-4"
             :report-id="viewing.id"
             :filter="filter"
