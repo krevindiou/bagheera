@@ -48,9 +48,19 @@ export default tseslint.config(
     },
   },
   {
-    // *.mjs is in no tsconfig project; vue-tsc alone type-checks e2e/.
+    // No type-aware rules here (*.mjs is in no tsconfig project).
     files: ['e2e/**/*.ts', '*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
+    // Except this one in e2e/: a forgotten await lets a test pass unchecked.
+    files: ['e2e/**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './tsconfig.e2e.json' },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+    },
   },
   {
     // ESLint can't resolve .vue imports (vue-tsc does, and `pnpm build` runs
