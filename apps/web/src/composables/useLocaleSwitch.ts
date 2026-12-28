@@ -2,7 +2,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { apiClient } from '../api/client';
-import { setLocale } from '../i18n';
 import { DEFAULT_LOCALE, isSupportedLocale, setStoredLocale, type Locale } from '../i18n/locales';
 import { useSessionStore } from '../stores/session.store';
 import { useToast } from './useToast';
@@ -23,7 +22,6 @@ export function useLocaleSwitch() {
     if (locale === current.value) return;
 
     const oldPrefix = new RegExp(`^/${current.value}(?=[/?#]|$)`);
-    await setLocale(locale);
     setStoredLocale(locale);
     const query = { ...route.query };
     // Or signing in would switch back to the old language.
