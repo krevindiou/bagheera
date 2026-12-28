@@ -76,7 +76,7 @@ useStepBackToLastPage(page, () => schedulersQuery.data.value);
 const list = computed(
   () => schedulersQuery.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
 );
-const isError = computed(() => schedulersQuery.isError.value);
+const isError = computed(() => schedulersQuery.isLoadingError.value);
 const isPending = computed(() => schedulersQuery.isPending.value);
 // The empty card carries its own add button: the header one steps aside.
 const showsEmptyState = computed(

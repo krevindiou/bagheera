@@ -428,6 +428,26 @@ describe('useOperationSearch', () => {
     expect(search.list.value.items).toEqual([{ id: 'op-2' }]);
   });
 
+  it('keeps the rows when a refetch fails, but says when a page with none could not be read', async () => {
+    apiClient.GET.mockResolvedValueOnce(ok(page({ items: [{ id: 'op-1' }], total: 40 })));
+    const { search, queryClient } = await run();
+    await flushPromises();
+    apiClient.GET.mockResolvedValue({
+      data: undefined,
+      error: { message: 'boom' },
+      response: new Response(null, { status: 500 }),
+    });
+
+    await queryClient.invalidateQueries({ queryKey: queryKeys.operations.all('acc-1') });
+    await flushPromises();
+    expect(search.isError.value).toBe(false);
+    expect(search.list.value.items).toEqual([{ id: 'op-1' }]);
+
+    search.page.value = 2;
+    await flushPromises();
+    expect(search.isError.value).toBe(true);
+  });
+
   it("never shows the previous account's rows while another account loads", async () => {
     apiClient.GET.mockResolvedValueOnce(ok(page({ items: [{ id: 'op-1' }], total: 1 })));
     const { search, accountId } = await run();

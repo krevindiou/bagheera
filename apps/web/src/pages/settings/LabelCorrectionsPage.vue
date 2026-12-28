@@ -19,7 +19,7 @@ const correctionsQuery = useQuery({
 });
 const items = computed(() => correctionsQuery.data.value?.items ?? []);
 const limit = computed(() => correctionsQuery.data.value?.limit ?? 0);
-const isError = computed(() => correctionsQuery.isError.value);
+const isError = computed(() => correctionsQuery.isLoadingError.value);
 const isPending = computed(() => correctionsQuery.isPending.value);
 watch(
   () => correctionsQuery.data.value,

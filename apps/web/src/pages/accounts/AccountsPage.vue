@@ -33,7 +33,9 @@ const { accounts, accountsQuery } = useAccountsQuery();
 // Rows pair a bank with its accounts, so the list waits for both queries and
 // either one failing leaves it unusable.
 const listPending = computed(() => banksQuery.isPending.value || accountsQuery.isPending.value);
-const listError = computed(() => banksQuery.isError.value || accountsQuery.isError.value);
+const listError = computed(
+  () => banksQuery.isLoadingError.value || accountsQuery.isLoadingError.value,
+);
 // The empty card carries its own New account button: the header one steps aside.
 const showsEmptyState = computed(
   () => !listPending.value && !listError.value && banks.value.length === 0,

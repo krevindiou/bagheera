@@ -262,7 +262,7 @@ const onSubmit = handleSubmit(async (form) => {
       <QuestionPicker />
     </template>
 
-    <LoadError v-else-if="reportsQuery.isError.value" />
+    <LoadError v-else-if="reportsQuery.isLoadingError.value" />
     <p v-else-if="!formKey" role="status" class="text-muted">{{ $t('common.loading') }}</p>
 
     <div v-else class="report-editor">

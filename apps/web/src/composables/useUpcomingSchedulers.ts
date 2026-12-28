@@ -137,9 +137,9 @@ export function useUpcomingSchedulers() {
   );
   const isError = computed(
     () =>
-      accountsQuery.isError.value ||
-      banksQuery.isError.value ||
-      queries.value.some((query) => query.isError),
+      accountsQuery.isLoadingError.value ||
+      banksQuery.isLoadingError.value ||
+      queries.value.some((query) => query.isLoadingError),
   );
 
   return { groups, upcoming, isPending, isError };

@@ -26,7 +26,7 @@ const sessionsQuery = useQuery({
 });
 const sessions = computed(() => sessionsQuery.data.value ?? []);
 type Session = (typeof sessions.value)[number];
-const sessionsError = computed(() => sessionsQuery.isError.value);
+const sessionsError = computed(() => sessionsQuery.isLoadingError.value);
 const sessionsPending = computed(() => sessionsQuery.isPending.value);
 const hasOtherSessions = computed(() => sessions.value.some((session) => !session.current));
 
