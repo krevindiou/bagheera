@@ -441,6 +441,33 @@ describe('ReportEditorPage', () => {
     expect(page.find('#report-date-to').exists()).toBe(true);
   });
 
+  it('forgets invalid dates once the range is no longer custom', async () => {
+    const page = await mountAt({ name: 'reports-new', query: { question: 'income' } });
+    await page.get('#report-range').setValue('custom');
+    await page.get('#report-date-from').setValue('2026-06-30');
+    await page.get('#report-date-to').setValue('2026-01-01');
+    await submitAndSettle(page);
+    await page.get('#report-range').setValue('last_12_months');
+    await submitAndSettle(page);
+
+    expect(apiClient.POST).toHaveBeenCalledWith('/reports', {
+      body: {
+        title: 'Income',
+        homepage: false,
+        measure: 'income',
+        display: 'periodic',
+        period: 'month',
+        range: 'last_12_months',
+        tags: [],
+        accountIds: [],
+        categoryIds: [],
+      },
+    });
+    await page.get('#report-range').setValue('custom');
+    expect((page.get('#report-date-to').element as HTMLInputElement).value).toBe('');
+    expect(page.get('#report-date-to').classes()).not.toContain('is-invalid');
+  });
+
   it('saves every setting edited', async () => {
     const byPayment: Report = {
       ...holidays,
