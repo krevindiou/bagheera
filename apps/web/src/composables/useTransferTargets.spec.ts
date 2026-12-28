@@ -63,6 +63,28 @@ describe('useTransferTargets', () => {
     expect(transferTargets.value).toEqual([]);
   });
 
+  it('excludes an account whose bank is not known', () => {
+    const accounts = [account('a1', 'b1', 'USD'), account('a2', 'b1', 'USD')];
+    const { transferTargets } = useTransferTargets(
+      () => 'a1',
+      () => accounts,
+      () => [],
+      () => undefined,
+    );
+    expect(transferTargets.value).toEqual([]);
+  });
+
+  it('keeps a stored transfer target selectable while the banks load', () => {
+    const accounts = [account('a1', 'b1', 'USD'), account('a2', 'b1', 'USD')];
+    const { transferTargets } = useTransferTargets(
+      () => 'a1',
+      () => accounts,
+      () => [],
+      () => 'a2',
+    );
+    expect(transferTargets.value.map((a) => a.id)).toEqual(['a2']);
+  });
+
   it("keeps a stored transfer target selectable even once it's gone inactive", () => {
     const banks = [bank('b1')];
     const accounts = [account('a1', 'b1', 'USD'), account('a2', 'b1', 'USD', true)];

@@ -1,10 +1,11 @@
 import { computed } from 'vue';
+import { fullyActiveAccounts } from '../domain/accounts';
 import { currencySymbol } from '../domain/money';
 import type { Account, Bank } from '../pages/accounts/accounts.types';
 
 /**
  * Transfer-target choices for an operation-like form: the member's other
- * fully active accounts (account and bank neither closed nor deleted)
+ * fully active accounts (open, in a known open bank: none while the banks load)
  * sharing the source account's currency, plus — when editing a row whose
  * stored transfer account has since gone inactive — that stored account
  * kept selectable so the pair can be preserved, retargeted, or unlinked.
@@ -18,13 +19,9 @@ export function useTransferTargets(
   currentTransferAccountId: () => string | null | undefined,
 ) {
   const sourceCurrency = computed(() => accounts().find((a) => a.id === accountId())?.currency);
-  const bankById = computed(() => new Map(banks().map((b) => [b.id, b])));
-  function isFullyActiveAccount(a: Account): boolean {
-    return !a.closed && !(bankById.value.get(a.bankId)?.closed ?? false);
-  }
   const transferTargets = computed(() => {
-    const eligible = accounts().filter(
-      (a) => a.id !== accountId() && a.currency === sourceCurrency.value && isFullyActiveAccount(a),
+    const eligible = fullyActiveAccounts(accounts(), banks()).filter(
+      (a) => a.id !== accountId() && a.currency === sourceCurrency.value,
     );
     const storedTargetId = currentTransferAccountId();
     if (storedTargetId && !eligible.some((a) => a.id === storedTargetId)) {
