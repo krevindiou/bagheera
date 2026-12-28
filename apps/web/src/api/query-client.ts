@@ -22,6 +22,8 @@ export const queryClient = new QueryClient({
 // page shows its own error.
 const { toasts, push, dismiss } = useToast();
 let noticeId: number | undefined;
+// The longest timer there is: the notice goes when the data is fresh, not by itself.
+const NOTICE_DURATION_MS = 2 ** 31 - 1;
 const queryCache = queryClient.getQueryCache();
 queryCache.subscribe((event) => {
   const showsStaleData = queryCache
@@ -35,6 +37,7 @@ queryCache.subscribe((event) => {
     event.action.type === 'error' &&
     !toasts.some((toast) => toast.id === noticeId)
   ) {
-    noticeId = push(i18n.global.t('common.refreshError'), 'error');
+    // Not an error toast: those go with the next success, whatever it is about.
+    noticeId = push(i18n.global.t('common.refreshError'), 'info', NOTICE_DURATION_MS);
   }
 });

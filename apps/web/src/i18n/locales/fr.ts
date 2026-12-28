@@ -21,7 +21,7 @@ export default {
     or: 'ou',
     loadError: 'Impossible de charger ces données. Veuillez réessayer.',
     refreshError:
-      "Impossible d'actualiser cette page. Les données affichées ne sont peut-être plus à jour.",
+      "Certaines données n'ont pas pu être actualisées et ne sont peut-être plus à jour.",
     loading: 'Chargement…',
     selectRow: 'Sélectionner {name}',
     selectAllOnPage: 'Sélectionner tout sur cette page',

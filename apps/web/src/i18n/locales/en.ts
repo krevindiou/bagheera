@@ -21,7 +21,7 @@ export default {
     close: 'Close',
     or: 'or',
     loadError: "Couldn't load this. Please try again.",
-    refreshError: "Couldn't refresh this page. What it shows may be out of date.",
+    refreshError: "Some data couldn't be refreshed and may be out of date.",
     loading: 'Loading…',
     selectRow: 'Select {name}',
     selectAllOnPage: 'Select all on this page',
