@@ -415,6 +415,14 @@ describe('ReportEditorPage', () => {
     expect(router.currentRoute.value.query).toEqual({ report: 'r1' });
   });
 
+  it("drops the report's cached figures once it is saved", async () => {
+    const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });
+    queryClient.setQueryDefaults(queryKeys.reportResultAll, { gcTime: Infinity });
+    queryClient.setQueryData(queryKeys.reportResult('r1'), { currencies: [] });
+    await submitAndSettle(page);
+    expect(queryClient.getQueryData(queryKeys.reportResult('r1'))).toBeUndefined();
+  });
+
   it('drops the categories a new measure does not take, and says how many', async () => {
     const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });
     await page.get('#report-measure-income').setValue(true);

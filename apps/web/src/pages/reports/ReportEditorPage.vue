@@ -242,6 +242,9 @@ const onSubmit = handleSubmit(async (form) => {
     (list) =>
       list && [...list.filter((r) => r.id !== savedReport.id), savedReport].sort(byTitleThenId),
   );
+  // Dropped, not only invalidated: if the reload fails, the old settings'
+  // figures must not show under the new ones.
+  queryClient.removeQueries({ queryKey: queryKeys.reportResult(savedReport.id) });
   await invalidateReportData(queryClient);
   saved.value = true;
   await router.push({ name: 'reports', query: { report: savedReport.id } });
