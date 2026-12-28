@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue';
+import { computed, defineComponent, h, ref, type Ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -18,7 +18,7 @@ function createTestRouter(): Router {
   const stub = { template: '<div />' };
   return createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/operations', name: 'operations', component: stub }],
+    routes: [{ path: '/operations/:accountId?', name: 'operations', component: stub }],
   });
 }
 
@@ -37,7 +37,7 @@ const ACTIVE = page({ active: true, criteria: { thirdParty: 'Foo' } });
 // Runs the composable inside a mounted component, since useQuery needs the
 // app's QueryClient (returned too, for cache-level assertions) and the
 // page/query sync needs a real route.
-async function run(accountId = ref('acc-1'), router: Router = createTestRouter()) {
+async function run(accountId: Ref<string> = ref('acc-1'), router: Router = createTestRouter()) {
   if (router.currentRoute.value.name === undefined) {
     await router.push({ name: 'operations' });
   }
@@ -53,6 +53,16 @@ async function run(accountId = ref('acc-1'), router: Router = createTestRouter()
     { global },
   );
   return { search: result, accountId, queryClient, router };
+}
+
+// The account comes from the address, as on the page.
+async function runOnRoute() {
+  const router = createTestRouter();
+  await router.push({ name: 'operations', params: { accountId: 'acc-1' } });
+  return run(
+    computed(() => router.currentRoute.value.params.accountId as string),
+    router,
+  );
 }
 
 describe('useOperationSearch', () => {
@@ -362,22 +372,42 @@ describe('useOperationSearch', () => {
 
   it("switching account resets the page and panel, then restores the new account's own search", async () => {
     apiClient.GET.mockResolvedValue(ok(page()));
-    const { search, accountId } = await run();
+    const { search, router } = await runOnRoute();
     await flushPromises();
     search.page.value = 3;
     search.openPanel();
     await flushPromises();
 
     apiClient.GET.mockResolvedValue(ok(page({ active: true, criteria: { thirdParty: 'Bar' } })));
-    accountId.value = 'acc-2';
+    apiClient.GET.mockClear();
+    await router.push({ params: { accountId: 'acc-2' } });
     await flushPromises();
 
     expect(search.page.value).toBe(1);
-    expect(apiClient.GET).toHaveBeenLastCalledWith('/operations', {
-      params: { query: { accountId: 'acc-2', page: 1, pageSize: 20 } },
-    });
+    expect(apiClient.GET.mock.calls).toEqual([
+      ['/operations', { params: { query: { accountId: 'acc-2', page: 1, pageSize: 20 } } }],
+    ]);
     expect(search.panelOpen.value).toBe(false);
     expect(search.criteria.value).toEqual({ thirdParty: 'Bar' });
+  });
+
+  it('going Back to an account requests only the page in its address', async () => {
+    apiClient.GET.mockResolvedValue(ok(page()));
+    const { search, router } = await runOnRoute();
+    search.page.value = 3;
+    await flushPromises();
+    await router.push({ params: { accountId: 'acc-2' } });
+    await flushPromises();
+    apiClient.GET.mockClear();
+
+    router.back();
+    await flushPromises();
+
+    expect(search.page.value).toBe(3);
+    expect(apiClient.GET.mock.calls).toEqual([
+      ['/operations', { params: { query: { accountId: 'acc-1', page: 3, pageSize: 20 } } }],
+    ]);
+    expect(router.currentRoute.value.fullPath).toBe('/operations/acc-1?page=3');
   });
 
   it('keeps the current rows, not pending, while the next page loads', async () => {

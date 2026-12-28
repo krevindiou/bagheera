@@ -38,9 +38,6 @@ const queryClient = useQueryClient();
 
 const page = usePageQuery();
 const { pageSize, setPageSize } = usePageSize(page);
-watch(accountId, () => {
-  page.value = 1;
-});
 
 const showForm = ref(false);
 const editingScheduler = ref<Scheduler | null>(null);

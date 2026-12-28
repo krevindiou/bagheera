@@ -18,6 +18,14 @@ export function usePageQuery() {
   const router = useRouter();
   const page = ref(pageFromQuery(route.query.page));
 
+  // Set up before the caller's query, so it never asks for the new account at the old page.
+  watch(
+    () => route.params.accountId,
+    () => {
+      page.value = pageFromQuery(route.query.page);
+    },
+  );
+
   watch(page, (value) => {
     if (pageFromQuery(route.query.page) === value) return;
     const query = { ...route.query };
