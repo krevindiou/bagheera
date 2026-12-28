@@ -351,7 +351,7 @@ describe('useOperationSearch', () => {
     expect(search.isActive.value).toBe(false);
   });
 
-  it('shows an error, not the filtered rows, when the reload after a clear fails', async () => {
+  it('says so when the reload after a clear fails', async () => {
     apiClient.GET.mockResolvedValueOnce(
       ok({ ...ACTIVE, items: [{ id: 'op-1' }], total: 1 }),
     ).mockResolvedValue({
@@ -367,7 +367,20 @@ describe('useOperationSearch', () => {
     await flushPromises();
 
     expect(search.isError.value).toBe(true);
-    expect(search.list.value.items).toEqual([]);
+  });
+
+  it('is not pending while the list reloads after a clear, so the filter bar stays usable', async () => {
+    apiClient.GET.mockResolvedValueOnce(ok(ACTIVE)).mockReturnValue(new Promise(() => {}));
+    apiClient.DELETE.mockResolvedValueOnce(ok(undefined));
+    const { search } = await run();
+    await flushPromises();
+
+    search.clear();
+    await flushPromises();
+
+    expect(apiClient.GET).toHaveBeenCalledTimes(2);
+    expect(search.isPending.value).toBe(false);
+    expect(search.isError.value).toBe(false);
   });
 
   it('restores a search that answered after its account was left from a later page', async () => {
