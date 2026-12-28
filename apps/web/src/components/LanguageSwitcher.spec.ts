@@ -4,9 +4,13 @@ import { mount } from '@vue/test-utils';
 import { asMockedApiClient, mockApiClient } from '../test-support/mockApiClient';
 
 vi.mock('../api/client', () => ({ apiClient: mockApiClient() }));
+vi.mock('../i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../i18n')>();
+  return { ...actual, setLocale: vi.fn(actual.setLocale) };
+});
 
 import { apiClient as realApiClient } from '../api/client';
-import { i18n } from '../i18n';
+import { i18n, setLocale } from '../i18n';
 import { router } from '../router';
 import { useSessionStore } from '../stores/session.store';
 import { withGlobalPlugins } from '../test-support/withGlobalPlugins';
@@ -107,6 +111,35 @@ describe('LanguageSwitcher', () => {
 
     expect(router.currentRoute.value.query).toEqual({ redirect: expected, other: '1' });
     expect(router.currentRoute.value.hash).toBe('#form');
+  });
+
+  it('reloads at the new address when the catalog fails to load', async () => {
+    const error = new TypeError('Failed to fetch dynamically imported module');
+    const assign = vi.fn();
+    // What Vite's import wrapper does in a build: dispatch the error, then throw it.
+    const failImport = async (): Promise<never> => {
+      window.dispatchEvent(
+        Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: error }),
+      );
+      throw error;
+    };
+    const options = withGlobalPlugins();
+    const wrapper = mount(LanguageSwitcher, {
+      ...options,
+      // The navigation still rejects in the click handler.
+      global: { ...options.global, config: { errorHandler: () => {} } },
+    });
+    // jsdom's own location.assign can't be spied on.
+    vi.stubGlobal('location', { assign });
+    vi.mocked(setLocale).mockImplementationOnce(failImport);
+
+    await wrapper.get('.lang-trigger').trigger('click');
+    await wrapper.findAll('.menu-option')[1]?.trigger('click');
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith('/fr/sign-in'));
+    // The reloaded page is in the language picked.
+    expect(localStorage.getItem('bagheera.locale')).toBe('fr');
+    vi.unstubAllGlobals();
   });
 
   it('does nothing when re-selecting the already-active locale', async () => {
