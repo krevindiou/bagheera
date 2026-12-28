@@ -92,7 +92,7 @@ export function useOperationSearch(accountId: Ref<string>) {
   const list = computed(
     () => query.data.value ?? { items: [], total: 0, page: 1, pageSize: pageSize.value },
   );
-  const isError = computed(() => query.isError.value);
+  const isError = computed(() => query.isLoadingError.value);
   const isPending = computed(() => query.isPending.value);
   const isActive = computed(() => query.data.value?.active ?? false);
   // The search the list stands for, or is about to: what quick filters

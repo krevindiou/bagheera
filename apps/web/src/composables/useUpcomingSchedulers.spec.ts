@@ -205,6 +205,24 @@ describe('useUpcomingSchedulers', () => {
     ]);
   });
 
+  it('keeps the groups when a refetch fails', async () => {
+    serve([checking], { a1: [scheduler('rent', 'a1', { nextOccurrence: '2026-12-18' })] });
+    const plugins = withGlobalPlugins();
+    const upcoming = run(() => useUpcomingSchedulers(), plugins);
+    await flushPromises();
+    apiClient.GET.mockResolvedValue({
+      data: undefined,
+      error: { message: 'boom' },
+      response: new Response(null, { status: 500 }),
+    });
+
+    await plugins.queryClient.invalidateQueries();
+    await flushPromises();
+
+    expect(upcoming.isError.value).toBe(false);
+    expect(upcoming.groups.value.map((g) => g.key)).toEqual(['week']);
+  });
+
   it('says when a list could not be read', async () => {
     serve([checking], {});
     apiClient.GET.mockImplementation(async (path: string) =>

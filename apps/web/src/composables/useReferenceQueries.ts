@@ -6,7 +6,7 @@ import { unwrap } from '../api/unwrap';
 
 // The `*Query` returned alongside each list is the raw query, for the rare
 // caller that needs to know whether data has actually arrived or the
-// request failed (`isError`).
+// request failed (`isError`, `isLoadingError`).
 function useListQuery<T>(
   queryKey: readonly string[],
   fetchList: () => Promise<{ data?: T[]; error?: unknown; response: Response }>,

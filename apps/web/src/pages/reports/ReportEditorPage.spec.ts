@@ -604,6 +604,21 @@ describe('ReportEditorPage', () => {
     expect(page.text()).toContain("Couldn't load this. Please try again.");
   });
 
+  it('keeps the form and what was typed when a refetch of the reports fails', async () => {
+    const page = await mountAt({ name: 'reports-edit', params: { id: 'r1' } });
+    await page.get('#report-title').setValue('Typed');
+    apiClient.GET.mockResolvedValue({
+      data: undefined,
+      error: { message: 'down' },
+      response: new Response(null, { status: 500 }),
+    });
+
+    await queryClient.invalidateQueries({ queryKey: queryKeys.reports });
+    await flushPromises();
+
+    expect((page.get('#report-title').element as HTMLInputElement).value).toBe('Typed');
+  });
+
   it('goes back to the reports when the edited one no longer exists', async () => {
     await mountAt({ name: 'reports-edit', params: { id: 'gone' } });
     await flushPromises();

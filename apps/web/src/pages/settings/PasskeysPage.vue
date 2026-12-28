@@ -31,7 +31,7 @@ const credentialsQuery = useQuery({
 });
 const credentials = computed(() => credentialsQuery.data.value ?? []);
 type Credential = (typeof credentials.value)[number];
-const credentialsError = computed(() => credentialsQuery.isError.value);
+const credentialsError = computed(() => credentialsQuery.isLoadingError.value);
 const credentialsPending = computed(() => credentialsQuery.isPending.value);
 const onlyPasskeyLeft = computed(() => credentials.value.length <= 1);
 

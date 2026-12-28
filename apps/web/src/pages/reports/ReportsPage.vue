@@ -153,7 +153,7 @@ async function deleteReport(report: Report) {
     </div>
 
     <ListState
-      :error="reportsQuery.isError.value"
+      :error="reportsQuery.isLoadingError.value"
       :loading="reportsQuery.isPending.value"
       :empty="false"
       empty-text=""
@@ -227,7 +227,7 @@ async function deleteReport(report: Report) {
             </div>
           </div>
 
-          <LoadError v-if="resultQuery.isError.value" data-testid="report-result-error" />
+          <LoadError v-if="resultQuery.isLoadingError.value" data-testid="report-result-error" />
           <p v-else-if="!resultQuery.data.value" role="status" class="text-muted">
             {{ $t('common.loading') }}
           </p>
