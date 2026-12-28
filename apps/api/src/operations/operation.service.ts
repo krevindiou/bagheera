@@ -59,10 +59,10 @@ export class OperationService {
           paymentMethodId: dto.paymentMethodId,
           transferAccountId,
           ...(dto.valueDate ? { valueDate: dto.valueDate } : {}),
-          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-          // `?? []`, not a conditional spread: an explicit null is optional too.
+          // `??`, not conditional spreads: an explicit null is optional too.
+          notes: dto.notes ?? '',
           tags: dto.tags ?? [],
-          ...(dto.reconciled !== undefined ? { reconciled: dto.reconciled } : {}),
+          reconciled: dto.reconciled ?? false,
         },
         {
           sourceCurrency: acc.currency,
