@@ -63,6 +63,8 @@ const query = useQuery({
   // report's are never carried over.
   placeholderData: (previous, previousQuery) =>
     previousQuery?.queryKey[1] === props.reportId ? previous : undefined,
+  // As fresh as the chart: schedulers add operations with no client event.
+  staleTime: 0,
 });
 const list = computed(
   () => query.data.value ?? { items: [], total: 0, page: page.value, pageSize: pageSize.value },

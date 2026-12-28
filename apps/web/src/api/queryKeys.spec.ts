@@ -31,7 +31,9 @@ describe('queryKeys', () => {
       queryKeys.schedulers.all('a1'),
     );
     expect(queryKeys.schedulers.all('a1').slice(0, 1)).toEqual(queryKeys.schedulers.everyAccount);
+    expect(queryKeys.operations.all('a1').slice(0, 1)).toEqual(queryKeys.operations.everyAccount);
     expect(queryKeys.chart.range('a1', '24').slice(0, 2)).toEqual(queryKeys.chart.all('a1'));
+    expect(queryKeys.chart.all('a1').slice(0, 1)).toEqual(queryKeys.chart.everyAccount);
     expect(queryKeys.dashboard.range('24').slice(0, 1)).toEqual(queryKeys.dashboard.all);
     expect(queryKeys.reportResult('r1').slice(0, 1)).toEqual(queryKeys.reportResultAll);
     expect(queryKeys.reportPreview({ measure: 'net' }).slice(0, 1)).toEqual(
@@ -44,7 +46,7 @@ describe('queryKeys', () => {
 });
 
 describe('invalidateAccountData', () => {
-  it("invalidates the account's operations, and chart, plus the dashboard, accounts list (which carries the balances) and the member's tags", async () => {
+  it("invalidates the account's operations, and chart, plus the dashboard, accounts list (which carries the balances), the member's tags and the reports' figures", async () => {
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
     const queryClient = { invalidateQueries } as unknown as Parameters<
       typeof invalidateAccountData
@@ -58,6 +60,9 @@ describe('invalidateAccountData', () => {
     expect(invalidatedKeys).toContainEqual(queryKeys.dashboard.all);
     expect(invalidatedKeys).toContainEqual(queryKeys.accounts);
     expect(invalidatedKeys).toContainEqual(queryKeys.operationTags);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportResultAll);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportPreviewAll);
+    expect(invalidatedKeys).toContainEqual(queryKeys.reportOperationsAll);
   });
 });
 

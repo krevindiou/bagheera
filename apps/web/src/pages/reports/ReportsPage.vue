@@ -57,7 +57,7 @@ const resultQuery = useQuery({
       }),
     ),
   enabled: computed(() => viewingId.value !== null),
-  // Computed from operations, which do not invalidate this key.
+  // Computed from operations, which schedulers add with no client event.
   staleTime: 0,
 });
 

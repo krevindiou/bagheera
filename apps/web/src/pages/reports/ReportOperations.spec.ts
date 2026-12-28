@@ -76,6 +76,20 @@ describe('ReportOperations', () => {
     expect(wrapper.find('[data-testid="report-operations-filter"]').exists()).toBe(false);
   });
 
+  it('reads the operations again when shown again, however recent the last read', async () => {
+    const plugins = withGlobalPlugins();
+    plugins.queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+    const options = { ...plugins, props: { reportId: 'r1', filter: null } };
+    const first = mount(ReportOperations, options);
+    await flushPromises();
+    first.unmount();
+    const second = mount(ReportOperations, options);
+    await flushPromises();
+    expect(operationCalls()).toHaveLength(2);
+    second.unmount();
+    plugins.queryClient.clear();
+  });
+
   it('requests the bucket and currency of the filter, and its kind for a breakdown', async () => {
     await mountList({ currency: 'EUR', bucket: 'c1', kind: 'item', label: 'Housing' });
     expect(operationCalls()).toEqual([
