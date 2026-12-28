@@ -14,6 +14,8 @@ const ROUTE_NAMES = [
   'schedulers',
   'upcoming',
   'reports',
+  'reports-new',
+  'reports-edit',
   'settings-profile',
 ];
 
@@ -65,9 +67,14 @@ describe('useNavItems', () => {
     }
   });
 
-  it('lights Home and Reports on their own pages', async () => {
+  it('lights Home on its own page', async () => {
     expect(activeKeys(await itemsOn('home'))).toEqual(['home']);
-    expect(activeKeys(await itemsOn('reports'))).toEqual(['reports']);
+  });
+
+  it('lights Reports on the reports list, new report and report edit pages', async () => {
+    for (const name of ['reports', 'reports-new', 'reports-edit']) {
+      expect(activeKeys(await itemsOn(name))).toEqual(['reports']);
+    }
   });
 
   it('lights nothing on a settings page or Accounts, both in the avatar menu', async () => {

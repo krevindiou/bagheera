@@ -12,9 +12,10 @@ export interface NavItem {
 }
 
 // An account's operations and import light up Operations, its schedulers
-// Upcoming. Accounts and Settings live in the avatar menu.
+// Upcoming, the report editor Reports. Accounts and Settings live in the avatar menu.
 const OPERATION_ROUTES = ['operations-home', 'operations', 'import'];
 const UPCOMING_ROUTES = ['upcoming', 'schedulers'];
+const REPORT_ROUTES = ['reports', 'reports-new', 'reports-edit'];
 
 /** The destinations shared by the top bar and the phone tab bar. */
 export function useNavItems(): ComputedRef<NavItem[]> {
@@ -49,7 +50,7 @@ export function useNavItems(): ComputedRef<NavItem[]> {
         label: t('nav.reports'),
         to: { name: 'reports' },
         icon: 'trendUp',
-        active: name === 'reports',
+        active: REPORT_ROUTES.includes(name),
       },
     ];
   });
