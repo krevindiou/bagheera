@@ -86,6 +86,29 @@ describe('operations', () => {
       expect(row.credit).toBe(toMinorUnits(1500));
     });
 
+    it('stores the defaults for explicit null notes and reconciled', async () => {
+      const { mutate } = await seedSignedInMember(app);
+      const bankId = await createBank(mutate);
+      const accountId = await createAccount(mutate, bankId);
+
+      const res = await mutate('post', '/operations', {
+        accountId,
+        type: 'credit',
+        thirdParty: 'Employer',
+        amount: 1500,
+        paymentMethodId: PAYMENT_METHOD_ID.DEPOSIT,
+        notes: null,
+        reconciled: null,
+      });
+      expect(res.status).toBe(200);
+      const { operation: created } = res.body as {
+        operation: { id: string };
+      };
+      const [row] = await getDb(app).select().from(operation).where(eq(operation.id, created.id));
+      expect(row.notes).toBe('');
+      expect(row.reconciled).toBe(false);
+    });
+
     it('rejects a payment method whose type does not match', async () => {
       const { mutate } = await seedSignedInMember(app);
       const bankId = await createBank(mutate);
