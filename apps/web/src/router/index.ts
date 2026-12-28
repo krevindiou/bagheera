@@ -247,4 +247,18 @@ router.beforeEach(async (to) => {
   return true;
 });
 
+// A release removes the files an open tab still asks for; a failing first load must not loop.
+let failedImport: unknown;
+window.addEventListener('vite:preloadError', (event) => {
+  failedImport = event.payload;
+});
+router.onError((error, to, from) => {
+  if (error === failedImport && from.matched.length > 0) {
+    window.location.assign(to.fullPath);
+  } else {
+    // vue-router no longer logs errors once a handler is registered.
+    console.error(error);
+  }
+});
+
 setupDocumentTitle(router);

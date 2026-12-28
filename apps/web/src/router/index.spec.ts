@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asMockedApiClient, mockApiClient } from '../test-support/mockApiClient';
 import type { RouteLocationNormalized } from 'vue-router';
 
@@ -343,6 +343,59 @@ describe('router lazy pages', () => {
       const page = (await (load as () => Promise<{ default: unknown }>)()).default;
       expect(page).toBeTruthy();
     }
+  });
+});
+
+describe('router failed page import', () => {
+  const assign = vi.fn();
+  const error = new TypeError('Failed to fetch dynamically imported module');
+  let removeGuard: () => void;
+
+  // What Vite's import wrapper does in a build: dispatch the error, then throw it.
+  function failImport(): never {
+    window.dispatchEvent(
+      Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: error }),
+    );
+    throw error;
+  }
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await resetToSignIn();
+    assign.mockReset();
+    // jsdom's own location.assign can't be spied on.
+    vi.stubGlobal('location', { assign });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    removeGuard();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('loads the target in full', async () => {
+    removeGuard = router.beforeResolve(failImport);
+    await expect(router.push('/en/activate?key=abc#top')).rejects.toBe(error);
+    expect(assign).toHaveBeenCalledExactlyOnceWith('/en/activate?key=abc#top');
+  });
+
+  it('only logs any other navigation error', async () => {
+    const other = new Error('guard failure');
+    removeGuard = router.beforeResolve(() => {
+      throw other;
+    });
+    await expect(router.push('/en/activate')).rejects.toBe(other);
+    expect(assign).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(other);
+  });
+
+  it('does not reload when the first load fails, which would loop', async () => {
+    vi.resetModules();
+    const { router: freshRouter } = await import('./index');
+    removeGuard = freshRouter.beforeResolve(failImport);
+    await expect(freshRouter.push('/en/activate')).rejects.toBe(error);
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 
