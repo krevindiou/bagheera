@@ -271,6 +271,10 @@ describe('operation transfer pairing', () => {
     });
     const before = await opRow(app, sourceId);
     const mirrorId = before.transferOperationId!;
+    await getDb(app)
+      .update(operation)
+      .set({ reconciled: true, bankReference: 'REF-B', sourceLabel: 'VIR ACCOUNT B' })
+      .where(eq(operation.id, mirrorId));
 
     const res = await mutate('patch', `/operations/${sourceId}`, {
       accountId: accountA,
@@ -287,6 +291,10 @@ describe('operation transfer pairing', () => {
     expect(after.transferOperationId).toBe(mirrorId);
     const mirror = await opRow(app, mirrorId);
     expect(mirror.accountId).toBe(accountC);
+    // The old account's bank confirmed it, not the new one's.
+    expect(mirror.reconciled).toBe(false);
+    expect(mirror.bankReference).toBeNull();
+    expect(mirror.sourceLabel).toBeNull();
   });
 
   it.each([

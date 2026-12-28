@@ -345,6 +345,10 @@ export class TransferService {
           .set({
             ...this.mirrorUpdateFrom(content),
             accountId: edit.targetAccountId,
+            // Given by the old account's bank; the new one confirmed nothing.
+            reconciled: false,
+            bankReference: null,
+            sourceLabel: null,
           })
           .where(eq(operation.id, edit.mirrorOperationId));
         return edit.mirrorOperationId;
