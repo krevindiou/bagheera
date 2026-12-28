@@ -351,6 +351,53 @@ describe('useOperationSearch', () => {
     expect(search.isActive.value).toBe(false);
   });
 
+  it('shows an error, not the filtered rows, when the reload after a clear fails', async () => {
+    apiClient.GET.mockResolvedValueOnce(
+      ok({ ...ACTIVE, items: [{ id: 'op-1' }], total: 1 }),
+    ).mockResolvedValue({
+      data: undefined,
+      error: { message: 'boom' },
+      response: new Response(null, { status: 500 }),
+    });
+    apiClient.DELETE.mockResolvedValueOnce(ok(undefined));
+    const { search } = await run();
+    await flushPromises();
+
+    search.clear();
+    await flushPromises();
+
+    expect(search.isError.value).toBe(true);
+    expect(search.list.value.items).toEqual([]);
+  });
+
+  it('restores a search that answered after its account was left from a later page', async () => {
+    const full = { items: [{ id: 'op-1' }], total: 45 };
+    // A new object each time, as the watcher only sees a changed one.
+    apiClient.GET.mockImplementation(async () => ok(page(full)));
+    const { search, router, queryClient } = await runOnRoute();
+    // Pages left stay cached in the app; the test client drops them.
+    queryClient.setQueryDefaults(queryKeys.operations.everyAccount, { gcTime: Infinity });
+    search.page.value = 3;
+    await flushPromises();
+    let answer!: (value: unknown) => void;
+    apiClient.POST.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    search.run({ thirdParty: 'Foo' });
+    await router.push({ params: { accountId: 'acc-2' } });
+    await flushPromises();
+    answer(ok(page(full)));
+    await flushPromises();
+    let reload!: (value: unknown) => void;
+    apiClient.GET.mockReturnValue(new Promise((resolve) => (reload = resolve)));
+
+    router.back();
+    await flushPromises();
+    reload(ok({ ...ACTIVE, ...full }));
+    await flushPromises();
+
+    expect(search.isActive.value).toBe(true);
+    expect(search.appliedCriteria.value).toEqual({ thirdParty: 'Foo' });
+  });
+
   it('toasts a failed clear and leaves the remembered search active', async () => {
     apiClient.GET.mockResolvedValue(ok(ACTIVE));
     apiClient.DELETE.mockResolvedValueOnce({

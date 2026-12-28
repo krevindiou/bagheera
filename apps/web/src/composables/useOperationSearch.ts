@@ -133,6 +133,11 @@ export function useOperationSearch(accountId: Ref<string>) {
       ),
     onSuccess(data, vars) {
       if (vars.seq !== sent) return;
+      // Cached pages from before the search would hide that it is active when
+      // the member comes back to this account.
+      if (!isLatest(vars)) {
+        queryClient.removeQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
+      }
       // The search's first page, cached as the active search it now is.
       queryClient.setQueryData(queryKeys.operations.page(vars.accountId, 1, vars.pageSize), {
         ...data,
@@ -166,7 +171,9 @@ export function useOperationSearch(accountId: Ref<string>) {
         page.value = 1;
         panelOpen.value = false;
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
+      // Reset, not invalidated: if the reload fails, the filtered rows must not
+      // stay on screen as the whole account.
+      await queryClient.resetQueries({ queryKey: queryKeys.operations.all(vars.accountId) });
     },
     onError() {
       toast(t('common.loadError'), 'error');
