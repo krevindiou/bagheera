@@ -149,6 +149,13 @@ watch(
   { immediate: true },
 );
 
+// Hidden dates are still validated: an invalid one would block the save.
+watch(range, (next, previous) => {
+  if (previous !== 'custom' || next === 'custom') return;
+  dateFrom.value = undefined;
+  dateTo.value = undefined;
+});
+
 // Categories of the other side would match nothing: they go, and the
 // member is told how many.
 watch(measure, (next, previous) => {
