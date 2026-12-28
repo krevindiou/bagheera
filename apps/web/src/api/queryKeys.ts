@@ -14,10 +14,12 @@ export const queryKeys = {
     range: (range: string) => ['dashboard', range] as const,
   },
   chart: {
+    everyAccount: ['chart'] as const,
     all: (accountId: string) => ['chart', accountId] as const,
     range: (accountId: string, range: string) => ['chart', accountId, range] as const,
   },
   operations: {
+    everyAccount: ['operations'] as const,
     all: (accountId: string) => ['operations', accountId] as const,
     page: (accountId: string, page: number, pageSize: number) =>
       ['operations', accountId, page, pageSize] as const,
@@ -82,5 +84,8 @@ export function invalidateAccountData(queryClient: QueryClient, accountId: strin
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.accounts }),
     queryClient.invalidateQueries({ queryKey: queryKeys.operationTags }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportResultAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportPreviewAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.reportOperationsAll }),
   ]);
 }

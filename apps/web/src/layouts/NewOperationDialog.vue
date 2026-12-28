@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useQueryClient } from '@tanstack/vue-query';
 import { useRoute } from 'vue-router';
-import { invalidateAccountData } from '../api/queryKeys';
+import { invalidateAccountData, queryKeys } from '../api/queryKeys';
 import {
   useCategoriesQuery,
   useOperationTagsQuery,
@@ -15,7 +15,8 @@ import { useNewOperation } from './useNewOperation';
 // The global "New operation": the operation form on any fully active
 // account, the current page's one first, else the one last looked at (as
 // the Operations tab picks). A save refreshes that account's
-// data wherever it shows (operations, home, balances).
+// data wherever it shows (operations, home, balances, reports), and every
+// account's operations and charts.
 const { open, accounts, activeAccounts, banks } = useNewOperation();
 const { categories } = useCategoriesQuery();
 const { paymentMethods } = usePaymentMethodsQuery();
@@ -32,7 +33,12 @@ const defaultAccountId = computed(() =>
 
 async function onSaved(accountId: string, close: boolean) {
   if (close) open.value = false;
-  await invalidateAccountData(queryClient, accountId);
+  // A transfer also writes to another account, which the form does not name here.
+  await Promise.all([
+    invalidateAccountData(queryClient, accountId),
+    queryClient.invalidateQueries({ queryKey: queryKeys.operations.everyAccount }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.chart.everyAccount }),
+  ]);
 }
 </script>
 

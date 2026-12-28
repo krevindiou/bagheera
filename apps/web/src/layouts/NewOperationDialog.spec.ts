@@ -107,6 +107,9 @@ describe('NewOperationDialog', () => {
     await flushPromises();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.operations.all('a1') });
     expect(newOperationOpen.value).toBe(true);
+    // A transfer's other account.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.operations.everyAccount });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.chart.everyAccount });
 
     form.vm.$emit('saved', 'a2');
     await flushPromises();
