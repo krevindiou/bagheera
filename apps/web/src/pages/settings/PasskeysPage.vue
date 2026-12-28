@@ -155,6 +155,8 @@ async function removePasskey(credential: Credential) {
   });
   if (!response.ok) {
     toast(errorMessage(error) ?? t('settings.passkeys.genericError'), 'error');
+    // Gone (removed from another tab): drop the stale row.
+    if (response.status === 404) await reload();
     return;
   }
   toast(t('settings.passkeys.removed'), 'success');

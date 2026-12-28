@@ -511,6 +511,20 @@ describe('PasskeysPage', () => {
     expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
   });
 
+  it('reloads the list when the removed passkey is already gone', async () => {
+    mockCredentials(TWO_PASSKEYS);
+    mockPost();
+    apiClient.DELETE.mockResolvedValueOnce(jsonResult(404));
+    const wrapper = mount(PasskeysPage, withGlobalPlugins());
+    await flushPromises();
+
+    mockCredentials([TWO_PASSKEYS[1]]);
+    await clickRemoveAndConfirm(wrapper);
+
+    expect(useToast().toasts[0]?.text).toBe('Something went wrong. Please try again.');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+  });
+
   it('disables the remove button and shows a hint when there is only one passkey', async () => {
     mockCredentials([
       { id: 'p1', deviceName: 'Only one', createdAt: '2026-01-01', lastUsedAt: null },
