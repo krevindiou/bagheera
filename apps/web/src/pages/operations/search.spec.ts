@@ -234,7 +234,7 @@ describe('SearchPanel', () => {
     expect(wrapper.find('#search-categories-c3').exists()).toBe(true);
   });
 
-  it('ignores the second amount row when the first is empty', async () => {
+  it('ignores an operator without an amount', async () => {
     const wrapper = mountPanel();
     await wrapper.find('#search-amount-operator-2').setValue('lt');
     await wrapper.find('form').trigger('submit');
@@ -339,13 +339,17 @@ describe('SearchPanel', () => {
     expect(criteria.amountComparators).toEqual([{ operator: 'lt', value: 1000 }]);
   });
 
-  it('still ignores the second row when only its value is typed and the first stays empty', async () => {
+  it('submits the second amount row when the first is empty, and again once reopened', async () => {
     const wrapper = mountPanel();
     await wrapper.findAll('input[inputmode="decimal"]')[1].setValue(20);
     await wrapper.find('form').trigger('submit');
 
     const [criteria] = wrapper.emitted('submit')![0] as [SearchCriteria];
-    expect(criteria.amountComparators).toBeUndefined();
+    expect(criteria.amountComparators).toEqual([{ operator: 'eq', value: 20 }]);
+
+    const reopened = mountPanel(criteria);
+    await reopened.find('form').trigger('submit');
+    expect(reopened.emitted('submit')![0]).toEqual([criteria]);
   });
 
   it('includes the second amount row once the first is set too', async () => {
