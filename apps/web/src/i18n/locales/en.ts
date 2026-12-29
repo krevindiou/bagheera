@@ -934,6 +934,7 @@ export default {
     en: 'English',
     fr: 'Français',
     success: 'Language updated.',
+    loadError: 'This language could not be loaded. Reload the page, then try again.',
     genericError: 'Something went wrong. Please try again.',
   },
   theme: {

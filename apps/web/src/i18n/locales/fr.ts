@@ -955,6 +955,7 @@ export default {
     en: 'English',
     fr: 'Français',
     success: 'Langue mise à jour.',
+    loadError: "Cette langue n'a pas pu être chargée. Rechargez la page, puis réessayez.",
     genericError: "Une erreur s'est produite. Veuillez réessayer.",
   },
   theme: {
