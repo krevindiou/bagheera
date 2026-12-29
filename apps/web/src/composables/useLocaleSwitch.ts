@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { apiClient } from '../api/client';
+import { setLocale } from '../i18n';
 import { DEFAULT_LOCALE, isSupportedLocale, setStoredLocale, type Locale } from '../i18n/locales';
 import { useSessionStore } from '../stores/session.store';
 import { useToast } from './useToast';
@@ -20,6 +21,16 @@ export function useLocaleSwitch() {
 
   async function choose(locale: Locale): Promise<void> {
     if (locale === current.value) return;
+
+    // Before navigating: the router reloads the page on a failed import, which
+    // would lose an unsaved form.
+    try {
+      await setLocale(locale);
+    } catch (error) {
+      console.error(error);
+      toast(t('language.loadError'), 'error');
+      return;
+    }
 
     const oldPrefix = new RegExp(`^/${current.value}(?=[/?#]|$)`);
     setStoredLocale(locale);

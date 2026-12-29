@@ -10,6 +10,7 @@ vi.mock('../i18n', async (importOriginal) => {
 });
 
 import { apiClient as realApiClient } from '../api/client';
+import { useToast } from '../composables/useToast';
 import { i18n, setLocale } from '../i18n';
 import { router } from '../router';
 import { useSessionStore } from '../stores/session.store';
@@ -113,32 +114,46 @@ describe('LanguageSwitcher', () => {
     expect(router.currentRoute.value.hash).toBe('#form');
   });
 
-  it('reloads at the new address when the catalog fails to load', async () => {
+  it('stays on the page and says so when the catalog fails to load', async () => {
     const error = new TypeError('Failed to fetch dynamically imported module');
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const assign = vi.fn();
-    // What Vite's import wrapper does in a build: dispatch the error, then throw it.
-    const failImport = async (): Promise<never> => {
+    const wrapper = mount(LanguageSwitcher, withGlobalPlugins());
+    const session = useSessionStore();
+    session.setMember({
+      email: 'member@example.com',
+      country: 'FR',
+      locale: 'en',
+      timeZone: 'UTC',
+    });
+    session.restored = true;
+    // jsdom's own location.assign can't be spied on.
+    vi.stubGlobal('location', { assign });
+    vi.mocked(setLocale).mockImplementationOnce(async () => {
+      // What Vite's import wrapper does in a build: dispatch the error, then throw it.
       window.dispatchEvent(
         Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: error }),
       );
       throw error;
-    };
-    const options = withGlobalPlugins();
-    const wrapper = mount(LanguageSwitcher, {
-      ...options,
-      // The navigation still rejects in the click handler.
-      global: { ...options.global, config: { errorHandler: () => {} } },
     });
-    // jsdom's own location.assign can't be spied on.
-    vi.stubGlobal('location', { assign });
-    vi.mocked(setLocale).mockImplementationOnce(failImport);
 
     await wrapper.get('.lang-trigger').trigger('click');
     await wrapper.findAll('.menu-option')[1]?.trigger('click');
 
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith('/fr/sign-in'));
-    // The reloaded page is in the language picked.
-    expect(localStorage.getItem('bagheera.locale')).toBe('fr');
+    const { toasts, dismiss } = useToast();
+    await vi.waitFor(() =>
+      expect(toasts).toMatchObject([
+        { text: i18n.global.t('language.loadError'), variant: 'error' },
+      ]),
+    );
+    expect(assign).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.params.locale).toBe('en');
+    expect(localStorage.getItem('bagheera.locale')).toBeNull();
+    expect(apiClient.POST).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith(error);
+
+    for (const { id } of [...toasts]) dismiss(id);
+    logged.mockRestore();
     vi.unstubAllGlobals();
   });
 
