@@ -366,8 +366,8 @@ const headerSelectState = computed(() => allSelectState(selectableIds.value));
       </ListState>
 
       <OperationForm
-        v-if="showForm"
-        :account-id="editingOperation?.accountId ?? accountId"
+        v-if="showForm && editingOperation"
+        :account-id="editingOperation.accountId"
         :categories="categories"
         :payment-methods="paymentMethods"
         :accounts="accounts"
