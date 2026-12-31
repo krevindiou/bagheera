@@ -13,6 +13,8 @@ overrides:
   'glob@>=9.0.0 <15.0.14': '^15.0.14' # GHSA-3g3m-2fjr-6pw4 (moderate), GHSA-hp5p-9wvv-f553 (moderate), GHSA-c2rc-mfgr-7g6v (moderate), GHSA-ph72-6qx5-m2gq (moderate), GHSA-w4g8-mp59-hhc3 (low)
   # Remove when @nestjs/cli, @redocly/openapi-core, editorconfig and readdir-glob depend on minimatch >=11.0.25.
   'minimatch@<11.0.25': '^11.0.25' # GHSA-g3hv-75wg-m249 (moderate), GHSA-2mvf-44v5-7m6v (low), GHSA-49wm-jrhm-7jr8 (low), GHSA-69rp-mmxg-f33g (moderate), GHSA-x3pc-7mcg-p4r2 (moderate), GHSA-p9q2-3w37-w9wr (moderate), SNYK-JS-MINIMATCH-22111072 (medium)
+  # Remove when @redocly/openapi-core depends on js-yaml >=4.3.3.
+  'js-yaml@>=4.0.0 <4.3.3': '^4.3.3' # GHSA-2xrw-5p2q-h55j (high)
   # Remove when openapi-typescript supports TypeScript 6.
   'openapi-typescript>typescript:peer': '^5.x || ^6'
 allowBuilds:
