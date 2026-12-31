@@ -8,10 +8,11 @@ overrides:
   'drizzle-kit>esbuild': '>=0.28.1' # SNYK-JS-ESBUILD-17750822 (critical)
   # Remove when drizzle-kit stops depending on @esbuild-kit.
   '@esbuild-kit/core-utils>esbuild': '>=0.28.1' # GHSA-67mh-4wv8-2f99 (moderate), SNYK-JS-ESBUILD-17750822 (critical)
-  # Remove when archiver-utils, js-beautify and @sentry/bundler-plugins depend on glob >=14.0.2.
-  'glob@>=9.0.0 <14.0.2': '^14.0.2' # GHSA-3g3m-2fjr-6pw4 (moderate)
-  # Remove when eslint, @nestjs/cli, typescript-estree and readdir-glob depend on minimatch >=11.0.1.
-  'minimatch@<11.0.1': '^11.0.1' # GHSA-g3hv-75wg-m249 (moderate), SNYK-JS-MINIMATCH-22111072 (medium)
+  # Remove when archiver-utils, js-beautify and @sentry/bundler-plugins depend on glob >=15.0.14.
+  # Until then, a Sentry build plugin (none is used here) crashes when its sourcemaps.assets or sourcemaps.ignore is set.
+  'glob@>=9.0.0 <15.0.14': '^15.0.14' # GHSA-3g3m-2fjr-6pw4 (moderate), GHSA-hp5p-9wvv-f553 (moderate), GHSA-c2rc-mfgr-7g6v (moderate), GHSA-ph72-6qx5-m2gq (moderate), GHSA-w4g8-mp59-hhc3 (low)
+  # Remove when @nestjs/cli, @redocly/openapi-core, editorconfig and readdir-glob depend on minimatch >=11.0.25.
+  'minimatch@<11.0.25': '^11.0.25' # GHSA-g3hv-75wg-m249 (moderate), GHSA-2mvf-44v5-7m6v (low), GHSA-49wm-jrhm-7jr8 (low), GHSA-69rp-mmxg-f33g (moderate), GHSA-x3pc-7mcg-p4r2 (moderate), GHSA-p9q2-3w37-w9wr (moderate), SNYK-JS-MINIMATCH-22111072 (medium)
   # Remove when openapi-typescript supports TypeScript 6.
   'openapi-typescript>typescript:peer': '^5.x || ^6'
 allowBuilds:
