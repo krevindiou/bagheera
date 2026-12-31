@@ -279,7 +279,7 @@ describe('router locale segment', () => {
   it('loads and activates the route locale catalog', async () => {
     await router.push({ name: 'sign-in', params: { locale: 'fr' } });
     expect(i18n.global.locale.value).toBe('fr');
-    expect(i18n.global.t('auth.signIn.submit')).toBe('Se connecter');
+    expect(i18n.global.t('auth.signIn.title')).toBe('Connexion');
 
     await router.push({ name: 'sign-in', params: { locale: 'en' } });
     expect(i18n.global.locale.value).toBe('en');

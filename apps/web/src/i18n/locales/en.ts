@@ -19,7 +19,6 @@ export default {
     delete: 'Delete',
     cancel: 'Cancel',
     close: 'Close',
-    or: 'or',
     loadError: "Couldn't load this. Please try again.",
     refreshError: "Some data couldn't be refreshed and may be out of date.",
     loading: 'Loading…',
@@ -78,7 +77,6 @@ export default {
     },
     signIn: {
       title: 'Sign in',
-      submit: 'Sign in',
       passkeySubmit: 'Sign in with a passkey',
       passkeyHint: 'Your browser will offer the passkeys saved for this site — pick yours.',
       invalidCredentials: 'Sign-in failed. Please try again.',
@@ -112,7 +110,6 @@ export default {
       promptFailed: "Your device couldn't create the passkey. Please try again.",
       alreadyRegistered:
         'This authenticator already holds a passkey for this account. Click Continue and choose another one.',
-      signInLink: 'Go to sign in',
     },
     confirmEmailChange: {
       title: 'Confirm email change',
@@ -139,13 +136,9 @@ export default {
     settings: 'Settings',
   },
   home: {
-    signedInAs: 'Connected as {email}',
     accountMenu: 'Account menu',
     signOut: 'Sign out',
     signOutError: 'Could not sign you out. You are still signed in; please try again.',
-    accountsLink: 'Accounts',
-    profileLink: 'Profile settings',
-    passkeysLink: 'Passkeys',
   },
   accounts: {
     title: 'Accounts',
@@ -168,7 +161,6 @@ export default {
     newBankName: 'Or create a new bank',
     accountName: 'Account name',
     account: 'Account',
-    balance: 'Balance',
     currency: 'Currency',
     chooseCurrency: 'Choose a currency…',
     initialBalance: 'Initial balance',
@@ -730,7 +722,6 @@ export default {
   dashboard: {
     title: 'Home',
     greeting: 'Hello',
-    reportsLink: 'Reports',
     onboardingNoBankTitle: 'Welcome to Bagheera',
     onboardingNoBank: 'Start by adding your bank: your accounts go under it.',
     onboardingNoBankCta: 'Add a bank',
@@ -801,8 +792,6 @@ export default {
       renamed: 'Passkey renamed',
       confirmRemove:
         "Remove passkey “{name}”? You won't be able to sign in with it anymore, and your other sessions will be signed out.",
-      lastPasskeyError:
-        "This is your last passkey — you can't remove it, or you'd be permanently locked out.",
       onlyPasskeyHint: 'Add another passkey before removing this one.',
       alreadyRegistered:
         'This authenticator already holds one of your passkeys. Choose another one.',

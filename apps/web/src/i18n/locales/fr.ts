@@ -18,7 +18,6 @@ export default {
     delete: 'Supprimer',
     cancel: 'Annuler',
     close: 'Fermer',
-    or: 'ou',
     loadError: 'Impossible de charger ces données. Veuillez réessayer.',
     refreshError:
       "Certaines données n'ont pas pu être actualisées et ne sont peut-être plus à jour.",
@@ -79,7 +78,6 @@ export default {
     },
     signIn: {
       title: 'Connexion',
-      submit: 'Se connecter',
       passkeySubmit: 'Se connecter avec une clé d’accès',
       passkeyHint:
         'Votre navigateur proposera les clés d’accès enregistrées pour ce site — choisissez la vôtre.',
@@ -117,7 +115,6 @@ export default {
       promptFailed: 'Votre appareil n’a pas pu créer la clé d’accès. Veuillez réessayer.',
       alreadyRegistered:
         'Cet authentificateur contient déjà une clé d’accès pour ce compte. Cliquez sur Continuer et choisissez-en un autre.',
-      signInLink: 'Aller à la connexion',
     },
     confirmEmailChange: {
       title: "Confirmer le changement d'email",
@@ -144,14 +141,10 @@ export default {
     settings: 'Paramètres',
   },
   home: {
-    signedInAs: 'Connecté en tant que {email}',
     accountMenu: 'Menu du compte',
     signOut: 'Se déconnecter',
     signOutError:
       'Impossible de vous déconnecter. Vous êtes toujours connecté ; veuillez réessayer.',
-    accountsLink: 'Comptes',
-    profileLink: 'Paramètres du profil',
-    passkeysLink: 'Clés d’accès',
   },
   accounts: {
     title: 'Comptes',
@@ -175,7 +168,6 @@ export default {
     newBankName: 'Ou créer une nouvelle banque',
     accountName: 'Nom du compte',
     account: 'Compte',
-    balance: 'Solde',
     currency: 'Devise',
     chooseCurrency: 'Choisir une devise…',
     initialBalance: 'Solde initial',
@@ -748,7 +740,6 @@ export default {
   dashboard: {
     title: 'Accueil',
     greeting: 'Bonjour',
-    reportsLink: 'Rapports',
     onboardingNoBankTitle: 'Bienvenue sur Bagheera',
     onboardingNoBank: 'Commencez par ajouter votre banque : vos comptes s’y rangent.',
     onboardingNoBankCta: 'Ajouter une banque',
@@ -820,8 +811,6 @@ export default {
       renamed: 'Clé d’accès renommée',
       confirmRemove:
         'Supprimer la clé d’accès « {name} » ? Vous ne pourrez plus vous connecter avec, et vos autres sessions seront déconnectées.',
-      lastPasskeyError:
-        'Il s’agit de votre dernière clé d’accès — vous ne pouvez pas la supprimer, cela vous bloquerait définitivement hors de votre compte.',
       onlyPasskeyHint: 'Ajoutez une autre clé d’accès avant de supprimer celle-ci.',
       alreadyRegistered:
         'Cet authentificateur contient déjà l’une de vos clés d’accès. Choisissez-en un autre.',
