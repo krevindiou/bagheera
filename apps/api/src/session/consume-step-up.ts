@@ -15,9 +15,9 @@ export function grantStepUp(store: SingleUseStore, req: Request, memberId: strin
 }
 
 /**
- * Gates a sensitive mutation (email change, adding or removing a passkey)
- * on a fresh step-up proof: a stolen cookie or an unattended device would
- * otherwise turn temporary access into a permanent takeover.
+ * Gates a sensitive action on a fresh step-up proof: a stolen cookie or an
+ * unattended device would otherwise turn temporary access into a permanent
+ * takeover.
  *
  * Consumed on read whatever the outcome, and atomically, so one ceremony
  * authorizes exactly one action, even across overlapping requests, and only
