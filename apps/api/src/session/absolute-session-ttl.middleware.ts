@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from 'express';
-import { isNewSession } from './is-new-session.js';
 import './session-data.js';
 import { sessionMaxAgeMs } from './session-store.js';
 
@@ -10,20 +9,12 @@ import { sessionMaxAgeMs } from './session-store.js';
  * swapped for a fresh one, so CSRF checks and the token mint further down
  * still find a session to read.
  *
- * A session stored without `createdAt` (by a release that didn't stamp it
- * on save) is stamped the first time it comes back. One generated for this
- * request is left alone: stamping it would make express-session store it
- * and set a cookie on every anonymous request.
+ * A session without `createdAt` was generated for this request and is left
+ * alone: stamping it would make express-session store it and set a cookie
+ * on every anonymous request.
  */
 export function absoluteSessionTtl(req: Request, _res: Response, next: NextFunction): void {
-  if (!req.session) {
-    next();
-    return;
-  }
-  if (req.session.createdAt === undefined) {
-    if (!isNewSession(req)) {
-      req.session.createdAt = Date.now();
-    }
+  if (req.session?.createdAt === undefined) {
     next();
     return;
   }
