@@ -37,37 +37,23 @@
   --chart-1: #c2410c;
   --chart-2: #2563c9;
   --chart-3: #0e8a7a;
-  --scrim: rgba(28, 25, 23, 0.4);
-  --shadow-hover: 0 6px 24px rgba(28, 25, 23, 0.08);
   --shadow-pop: 0 8px 24px rgba(28, 25, 23, 0.12);
-  --shadow-dialog: 0 24px 64px rgba(28, 25, 23, 0.18);
 
   color-scheme: light;
 
-  --ui-body-color-rgb: 28, 25, 23;
   --ui-body-bg-rgb: 248, 246, 243;
   --ui-emphasis-color-rgb: 28, 25, 23;
-  --ui-secondary-color-rgb: 87, 83, 78;
-  --ui-secondary-bg-rgb: 241, 237, 232;
-  --ui-tertiary-color-rgb: 107, 100, 93;
-  --ui-tertiary-bg-rgb: 248, 246, 243;
   --ui-link-color-rgb: 194, 65, 12;
   --ui-link-hover-color-rgb: 154, 52, 18;
-  --ui-primary-rgb: 194, 65, 12;
-  --ui-secondary-rgb: 87, 83, 78;
   --ui-success-rgb: 36, 104, 63;
   --ui-danger-rgb: 180, 35, 60;
-  --ui-warning-rgb: 138, 90, 0;
-  --ui-info-rgb: 87, 83, 78;
   --ui-danger-border-subtle: rgba(180, 35, 60, 0.25);
   --ui-warning-border-subtle: rgba(138, 90, 0, 0.25);
-  --ui-success-border-subtle: rgba(36, 104, 63, 0.25);
   --ui-focus-ring-color: rgba(194, 65, 12, 0.18);
 
   /* Theme-independent scales. */
   --shadow-float: var(--shadow-pop);
   --radius-sm: 8px;
-  --radius-md: 12px;
   --radius-lg: 20px;
   --radius-pill: 999px;
   --space-1: 4px;
@@ -77,15 +63,7 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --space-8: 64px;
-  --control-h: 40px;
-  --control-h-touch: 44px;
   --width-work: 1200px;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-in: 150ms;
-  --dur-out: 120ms;
-  --dur-press: 90ms;
-  --dur-panel: 200ms;
 
   /* ---- components.css variables (--ui-*) ---- */
   --ui-font-sans-serif:
@@ -99,7 +77,6 @@
   --ui-emphasis-color: var(--text);
   --ui-secondary-color: var(--text-muted);
   --ui-secondary-bg: var(--surface-sunk);
-  --ui-tertiary-color: var(--text-faint);
   --ui-tertiary-bg: var(--bg);
   --ui-heading-color: var(--text);
   --ui-link-color: var(--accent);
@@ -110,37 +87,19 @@
   --ui-border-radius: 8px;
   --ui-border-radius-sm: 6px;
   --ui-border-radius-lg: 12px;
-  --ui-border-radius-xl: 12px;
   --ui-box-shadow: var(--shadow-float);
   --ui-box-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.08);
-  --ui-form-valid-color: var(--success);
-  --ui-form-valid-border-color: var(--success);
   --ui-form-invalid-color: var(--danger);
   --ui-form-invalid-border-color: var(--danger);
 
-  /* Semantic colors — drive the text-success/bg-success/text-bg-success
-     (and danger/warning/info) utilities, and the alert "-subtle" colors,
-     everywhere in the app. Info is neutral, not the accent: an onboarding
-     tip is not an action. */
+  /* Semantic colors: the accent as --ui-primary, and the danger and warning
+     alerts' colors. */
   --ui-primary: var(--accent);
-  --ui-secondary: var(--text-muted);
-  --ui-success: var(--success);
-  --ui-danger: var(--danger);
-  --ui-warning: var(--warning);
-  --ui-info: var(--text-muted);
 
   --ui-danger-text-emphasis: var(--danger);
   --ui-danger-bg-subtle: var(--danger-soft);
   --ui-warning-text-emphasis: var(--warning);
   --ui-warning-bg-subtle: var(--warning-soft);
-  --ui-info-text-emphasis: var(--text-muted);
-  --ui-info-bg-subtle: var(--surface-sunk);
-  --ui-info-border-subtle: var(--border);
-  --ui-success-text-emphasis: var(--success);
-  --ui-success-bg-subtle: var(--success-soft);
-  --ui-secondary-text-emphasis: var(--text-muted);
-  --ui-secondary-bg-subtle: var(--surface-sunk);
-  --ui-secondary-border-subtle: var(--border);
 }
 
 /* components.css's own dark block comes earlier, so this one wins and keeps
@@ -168,31 +127,18 @@
   --chart-1: #ea7036;
   --chart-2: #4a8ae6;
   --chart-3: #21a892;
-  --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
 
-  --ui-body-color-rgb: 241, 235, 227;
   --ui-body-bg-rgb: 22, 19, 15;
   --ui-emphasis-color-rgb: 241, 235, 227;
-  --ui-secondary-color-rgb: 179, 169, 157;
-  --ui-secondary-bg-rgb: 26, 23, 19;
-  --ui-tertiary-color-rgb: 156, 146, 134;
-  --ui-tertiary-bg-rgb: 22, 19, 15;
   --ui-link-color-rgb: 255, 138, 76;
   --ui-link-hover-color-rgb: 255, 168, 119;
-  --ui-primary-rgb: 255, 138, 76;
-  --ui-secondary-rgb: 179, 169, 157;
   --ui-success-rgb: 111, 211, 154;
   --ui-danger-rgb: 255, 133, 151;
-  --ui-warning-rgb: 244, 192, 101;
-  --ui-info-rgb: 179, 169, 157;
   --ui-danger-border-subtle: rgba(255, 133, 151, 0.25);
   --ui-warning-border-subtle: rgba(244, 192, 101, 0.25);
-  --ui-success-border-subtle: rgba(111, 211, 154, 0.25);
   --ui-focus-ring-color: rgba(255, 138, 76, 0.18);
 }
 
@@ -267,11 +213,8 @@ button:focus-visible,
   --ui-btn-disabled-color: var(--on-accent);
   --ui-btn-disabled-bg: var(--accent);
   --ui-btn-disabled-border-color: var(--accent);
-  --ui-btn-box-shadow: none;
-  --ui-btn-active-shadow: none;
 }
 
-.btn-secondary,
 .btn-outline-secondary,
 .btn-outline-primary {
   --ui-btn-color: var(--text);
@@ -286,8 +229,6 @@ button:focus-visible,
   --ui-btn-disabled-color: var(--text-faint);
   --ui-btn-disabled-bg: var(--surface);
   --ui-btn-disabled-border-color: var(--border);
-  --ui-btn-box-shadow: none;
-  --ui-btn-active-shadow: none;
 }
 
 .btn-danger {
