@@ -249,47 +249,6 @@ describe('accounts', () => {
     });
   });
 
-  describe('GET /accounts/:id/balance', () => {
-    it('sums credits and debits, and separately for reconciled-only', async () => {
-      const { agent, mutate } = await seedSignedInMember(app);
-      const bankId = await createBank(mutate);
-      const accountId = await createAccount(mutate, bankId);
-
-      await getDb(app)
-        .insert(operation)
-        .values([
-          {
-            accountId,
-            paymentMethodId: PAYMENT_METHOD_ID.INITIAL_BALANCE,
-            thirdParty: 'A',
-            credit: toMinorUnits(100),
-            reconciled: true,
-          },
-          {
-            accountId,
-            paymentMethodId: PAYMENT_METHOD_ID.INITIAL_BALANCE,
-            thirdParty: 'B',
-            debit: toMinorUnits(30),
-            reconciled: false,
-          },
-        ]);
-
-      const res = await agent.get(`/accounts/${accountId}/balance`).expect(200);
-      const body = res.body as { balance: number; reconciledBalance: number };
-      expect(body.balance).toBe(toMinorUnits(70));
-      expect(body.reconciledBalance).toBe(toMinorUnits(100));
-    });
-
-    it("404s reading another member's account balance", async () => {
-      const { mutate: ownerMutate } = await seedSignedInMember(app);
-      const bankId = await createBank(ownerMutate);
-      const accountId = await createAccount(ownerMutate, bankId);
-
-      const { agent: attackerAgent } = await seedSignedInMember(app);
-      await attackerAgent.get(`/accounts/${accountId}/balance`).expect(404);
-    });
-  });
-
   describe('GET /accounts/:id/chart', () => {
     it('returns empty points for an account with no operations', async () => {
       const { agent, mutate } = await seedSignedInMember(app);

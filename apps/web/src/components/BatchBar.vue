@@ -25,8 +25,8 @@ export interface BatchAction {
   run: (ids: string[]) => Promise<number | null>;
 }
 
-// The bar pinned to the bottom that a batch-selectable list (operations, schedulers, reports)
-// shows while rows are checked: one button per action, each confirming,
+// The bar pinned to the bottom that a batch-selectable list (operations, schedulers,
+// label corrections) shows while rows are checked: one button per action, each confirming,
 // running its request and toasting the outcome the same way. `done` means
 // the server may have changed rows and the list should reload. Attributes
 // (the list's own `data-testid`) land on the bar.

@@ -231,9 +231,11 @@ describe('bank file import: matching and reconciliation', () => {
         const { importId } = await startImport(fixture, accountId, ofxFile(rows));
         await confirm(fixture, importId);
 
-        const balance = await fixture.agent.get(`/accounts/${accountId}/balance`);
+        const accounts = await fixture.agent.get('/accounts');
 
-        expect(balance.body).toMatchObject({ balance: 12375000, reconciledBalance: 12375000 });
+        expect(accounts.body).toMatchObject([
+          { id: accountId, balance: 12375000, reconciledBalance: 12375000 },
+        ]);
       });
 
       it('leave the mirror of a transfer unreconciled', async () => {

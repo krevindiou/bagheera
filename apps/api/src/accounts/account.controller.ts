@@ -10,7 +10,6 @@ import type { MemberId } from '../security/ids.js';
 import { ClientIp } from '../common/client-ip.decorator.js';
 import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 import {
-  AccountBalanceDto,
   AccountChartDto,
   AccountSavedResponseDto,
   AccountWithBalanceDto,
@@ -37,14 +36,6 @@ export class AccountController {
     @Query('range') range?: string,
   ): Promise<AccountChartDto> {
     return this.accounts.chart(memberId, id, range);
-  }
-
-  @Get(':id/balance')
-  balance(
-    @CurrentMember() memberId: MemberId,
-    @Param('id', ParseUuidV7Pipe) id: string,
-  ): Promise<AccountBalanceDto> {
-    return this.accounts.balance(memberId, id);
   }
 
   @Post()
