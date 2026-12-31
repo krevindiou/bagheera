@@ -42,9 +42,9 @@ export default defineConfig({
         'operations/import/import.writer.ts',
       ],
       exclude: ['**/coverage/**', '**/test-support/**', ...UNIT_COVERED_SERVICES_AND_CONTROLLERS],
-      // Just under the 83.7% measured when added. Raise it to track real
-      // gains; never lower it to silence a dip.
-      thresholds: { branches: 83 },
+      // Just under the measured figure. Raise it to track real gains; never
+      // lower it to silence a dip.
+      thresholds: { branches: 92 },
     },
   },
 });
