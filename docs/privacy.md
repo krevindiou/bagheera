@@ -21,14 +21,16 @@ This page lists what an instance stores and where, to write that policy from.
 In Postgres:
 
 - **The member**: email address (and a pending new one during an email
-  change), country, language and time zone.
+  change), country, language, time zone and when they last signed in.
 - **Passkeys**: their public key, transports, the name the member gave
   them and whether the authenticator reports them as synced (backed up to a
   password manager or cloud keychain). The private key never leaves the
   member's device or password manager.
 - **What the member enters or imports**: banks, accounts, operations,
   scheduled operations, reports and remembered label corrections. An imported
-  bank file is not kept: only a fingerprint of the account it named.
+  bank file is not kept: only a fingerprint of the account it named and, on
+  each imported operation, the file's own label and the bank's identifier for
+  the row, if it gave one.
 - **The security event log** (`security_event`): sign-ins, passkey and email
   changes, deletions, exports and the like, each with the source IP address.
   Events older than one year are deleted every hour.
@@ -42,6 +44,9 @@ In Valkey:
   included), until the session's idle timeout.
 - **Queued emails**, with their recipient and content, until sent; one that
   fails stays a week (the last 1000 at most), for diagnosis.
+- **Rate-limit counters**, kept by source IP address (in full for IPv4, only
+  the network prefix for IPv6), by member id for much of what a signed-in
+  member does, or by a hash of an email address. Each is gone within two days.
 
 Container logs (the api's request logs) can hold IP addresses: how long they
 are kept is up to your host.
