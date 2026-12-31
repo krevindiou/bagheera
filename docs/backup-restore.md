@@ -260,7 +260,7 @@ mkdir -p /tmp/bagheera-restore
 
    ```sh
    psql -U bagheera -d bagheera -v ON_ERROR_STOP=1 <<'SQL'
-   \copy (SELECT id, member_id, credential_id, public_key, counter, transports, device_name, created_at, last_used_at FROM webauthn_credential) TO '/tmp/bagheera-restore/live-credentials.csv' CSV
+   \copy (SELECT id, member_id, credential_id, public_key, counter, transports, device_name, backed_up, created_at, last_used_at FROM webauthn_credential) TO '/tmp/bagheera-restore/live-credentials.csv' CSV
    \copy (SELECT id, member_id, event_type, source_address, details, created_at FROM security_event WHERE created_at > '<since>') TO '/tmp/bagheera-restore/live-events.csv' CSV
    SQL
    ```
@@ -271,26 +271,32 @@ mkdir -p /tmp/bagheera-restore
    live's value, since a rolled-back counter would hide a cloned
    authenticator.
 
+   The columns listed are the current release's. If the snapshot (or live) is
+   from a release that lacks one, `psql` stops with `column "<name>" ... does
+   not exist` and changes nothing: take that column out of both commands and
+   run both again. The next deploy's migrations add it.
+
    ```sh
    psql -U bagheera -d bagheera_restore -v ON_ERROR_STOP=1 <<'SQL'
    BEGIN;
    CREATE TEMP TABLE live_credential (LIKE webauthn_credential);
-   \copy live_credential (id, member_id, credential_id, public_key, counter, transports, device_name, created_at, last_used_at) FROM '/tmp/bagheera-restore/live-credentials.csv' CSV
+   \copy live_credential (id, member_id, credential_id, public_key, counter, transports, device_name, backed_up, created_at, last_used_at) FROM '/tmp/bagheera-restore/live-credentials.csv' CSV
 
    DELETE FROM webauthn_credential r
    WHERE NOT EXISTS (SELECT 1 FROM live_credential l WHERE l.credential_id = r.credential_id);
 
    -- Members who signed up after the snapshot aren't in the restore at all.
-   INSERT INTO webauthn_credential (id, member_id, credential_id, public_key, counter, transports, device_name, created_at, last_used_at)
-   SELECT l.id, l.member_id, l.credential_id, l.public_key, l.counter, l.transports, l.device_name, l.created_at, l.last_used_at
+   INSERT INTO webauthn_credential (id, member_id, credential_id, public_key, counter, transports, device_name, backed_up, created_at, last_used_at)
+   SELECT l.id, l.member_id, l.credential_id, l.public_key, l.counter, l.transports, l.device_name, l.backed_up, l.created_at, l.last_used_at
    FROM live_credential l
    WHERE NOT EXISTS (SELECT 1 FROM webauthn_credential r WHERE r.credential_id = l.credential_id)
      AND EXISTS (SELECT 1 FROM member m WHERE m.id = l.member_id);
 
+   -- >= and not >: synced passkeys usually report a counter that stays at 0.
    UPDATE webauthn_credential r
-   SET counter = l.counter, last_used_at = l.last_used_at
+   SET counter = l.counter, backed_up = l.backed_up, last_used_at = l.last_used_at
    FROM live_credential l
-   WHERE l.credential_id = r.credential_id AND l.counter > r.counter;
+   WHERE l.credential_id = r.credential_id AND l.counter >= r.counter;
 
    -- Keeps the removals (and other security events) on record.
    CREATE TEMP TABLE live_event (LIKE security_event);
