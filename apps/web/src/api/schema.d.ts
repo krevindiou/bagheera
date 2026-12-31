@@ -741,22 +741,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/balance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AccountController_balance"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/accounts/{id}": {
         parameters: {
             query?: never;
@@ -899,22 +883,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["ReportController_update"];
-        trace?: never;
-    };
-    "/reports/batch/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ReportBatchController_delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/dashboard": {
@@ -1425,10 +1393,6 @@ export interface components {
             axisBounds: components["schemas"]["AxisBoundsDto"] | null;
             points: components["schemas"]["ChartPointDto"][];
         };
-        AccountBalanceDto: {
-            balance: number;
-            reconciledBalance: number;
-        };
         CreateAccountDto: {
             /** Format: uuid */
             bankId: string;
@@ -1586,10 +1550,6 @@ export interface components {
             /** @enum {string|null} */
             period: "month" | "quarter" | "year" | null;
             currencies: components["schemas"]["CurrencyResultDto"][];
-        };
-        ReportBatchDeleteResponseDto: {
-            message: string;
-            deletedCount: number;
         };
         TotalBalanceDto: {
             currency: string;
@@ -2862,27 +2822,6 @@ export interface operations {
             };
         };
     };
-    AccountController_balance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountBalanceDto"];
-                };
-            };
-        };
-    };
     AccountController_remove: {
         parameters: {
             query?: never;
@@ -3143,29 +3082,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportSavedResponseDto"];
-                };
-            };
-        };
-    };
-    ReportBatchController_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchIdsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportBatchDeleteResponseDto"];
                 };
             };
         };

@@ -38,6 +38,7 @@ export const securityEventTypeEnum = pgEnum('security_event_type', [
   'scheduler_deleted',
   'scheduler_batch_deleted',
   'report_deleted',
+  // No longer recorded, but past events may hold it.
   'report_batch_deleted',
   'bank_closed',
   'bank_deleted',

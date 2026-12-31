@@ -29,11 +29,6 @@ export class AccountSavedResponseDto {
   account!: AccountDto;
 }
 
-export class AccountBalanceDto {
-  balance!: number;
-  reconciledBalance!: number;
-}
-
 export class AccountChartDto {
   @ApiProperty({ enum: CURRENCY_CODES })
   currency!: string;

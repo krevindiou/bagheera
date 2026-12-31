@@ -50,11 +50,6 @@ export class ReportSavedResponseDto {
   report!: ReportDto;
 }
 
-export class ReportBatchDeleteResponseDto {
-  message!: string;
-  deletedCount!: number;
-}
-
 // The DTOs below mirror report-result.ts (checked at the end of the file).
 
 export class PeriodPointDto {

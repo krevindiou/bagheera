@@ -46,7 +46,7 @@ export class AccountService {
       .orderBy(asc(account.name));
     const accounts = rows.map((r) => r.account);
 
-    // One bulk aggregate for the whole list rather than N `balance()` calls.
+    // One bulk aggregate for the whole list rather than one query per account.
     const ids = accounts.map((a) => a.id);
     const today = await memberToday(this.db, memberId);
     const [balances, monthly] = await Promise.all([
@@ -148,22 +148,6 @@ export class AccountService {
       currency: acc.currency,
       axisBounds: synthesis.axisBounds,
       points: series.points,
-    };
-  }
-
-  // Balance: sum of credits minus sum of debits over all the account's
-  // operations. Reconciled balance: same computation restricted to
-  // reconciled operations.
-  async balance(
-    memberId: MemberId,
-    id: string,
-  ): Promise<{ balance: number; reconciledBalance: number }> {
-    await this.ownership.requireOwnedAccount(id as AccountId, memberId);
-
-    const entry = (await balancesByAccount(this.db, [id])).get(id) ?? ZERO_BALANCE;
-    return {
-      balance: entry.balance,
-      reconciledBalance: entry.reconciledBalance,
     };
   }
 

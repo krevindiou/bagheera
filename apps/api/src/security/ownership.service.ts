@@ -256,15 +256,4 @@ export class OwnershipService {
       .where(and(inArray(account.id, ids), reachableAccountsOf(this.db, memberId)));
     return rows.map((row) => row.id);
   }
-
-  async filterOwnedReportIds(ids: string[], memberId: MemberId): Promise<string[]> {
-    if (ids.length === 0) {
-      return [];
-    }
-    const rows = await this.db
-      .select({ id: report.id, memberId: report.memberId })
-      .from(report)
-      .where(inArray(report.id, ids));
-    return rows.filter((row) => row.memberId === memberId).map((row) => row.id);
-  }
 }

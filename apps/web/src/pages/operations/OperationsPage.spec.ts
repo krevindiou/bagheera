@@ -235,11 +235,10 @@ describe('OperationsPage', () => {
     expect(wrapper.find('[data-testid="account-chart-range"]').exists()).toBe(true);
   });
 
-  it("takes the balance from the accounts list instead of requesting the account's balance", async () => {
+  it('takes the balance from the accounts list', async () => {
     wrapper = mount(OperationsPage, withGlobalPlugins(router));
     await flushPromises();
     expect(wrapper.find('[data-testid="account-balance"]').text()).toContain('$1,000.00');
-    expect(apiClient.GET.mock.calls.map((call) => call[0])).not.toContain('/accounts/{id}/balance');
   });
 
   it('refetches the accounts list on mount even when it was loaded moments ago', async () => {
