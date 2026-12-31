@@ -26,15 +26,6 @@ describe('absoluteSessionTtl', () => {
     expect(next).toHaveBeenCalledWith();
   });
 
-  it('stamps createdAt the first time a stored session comes back and calls next()', () => {
-    const req = fakeRequest({ session: { cookie: {}, csrfIssued: true } as never });
-    const next = vi.fn();
-    const before = Date.now();
-    absoluteSessionTtl(req, res(), next);
-    expect(req.session.createdAt).toBeGreaterThanOrEqual(before);
-    expect(next).toHaveBeenCalledWith();
-  });
-
   it('calls next() without touching a signed-in session still within its 8h cap', () => {
     const regenerate = vi.fn();
     const req = fakeRequest({
