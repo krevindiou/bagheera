@@ -1,5 +1,70 @@
 # Changelog
 
+## [4.2.0](https://github.com/krevindiou/bagheera/compare/v4.1.0...v4.2.0) (2027-01-01)
+
+
+### Features
+
+* **api:** let an operator restrict sign-up to listed addresses and domains ([487e91c](https://github.com/krevindiou/bagheera/commit/487e91cb051b1bfb51541ebd0098b8fe9e0e2386))
+* default a new account's currency from the member's country ([53b9166](https://github.com/krevindiou/bagheera/commit/53b9166af256ba5b86c0399401212e898c221325))
+* **import:** read CSV statements through a column mapping ([bf149c3](https://github.com/krevindiou/bagheera/commit/bf149c3d577be41294376167358ec79745cba50d))
+* spare members whose single passkey is synced from the passkey nudge ([18146ad](https://github.com/krevindiou/bagheera/commit/18146ade14b92e731157b2ae528bed49530b93ee))
+* **web:** let the public preview's balance line fill its chart, mark where it ends ([7f404e3](https://github.com/krevindiou/bagheera/commit/7f404e32527d5bb0609b417490c6e991952d0814))
+* **web:** nudge members with a single passkey to add a second one ([420b6e3](https://github.com/krevindiou/bagheera/commit/420b6e32d668119d235aa6c65555e42afbb5f879))
+* **web:** put the GitHub icon on the public pages' source link ([93cb336](https://github.com/krevindiou/bagheera/commit/93cb336d079efe463f76b86fd794c81c39312695))
+* **web:** show a check mark on reconciled operations ([161aa0c](https://github.com/krevindiou/bagheera/commit/161aa0cfc024ee063c424a6f9305e6e50c5c207e))
+* **web:** show a joint account, not a card, in the public preview ([b2f6ef4](https://github.com/krevindiou/bagheera/commit/b2f6ef45d5f7fd3a9a435e3d51b60128d5a80ca5))
+
+
+### Bug Fixes
+
+* **api:** accept null notes and reconciled on a new operation ([4b8731b](https://github.com/krevindiou/bagheera/commit/4b8731b067bbd99aee90b01d9b93c0e0c8eeb963))
+* **api:** clear a transfer mirror's category when its side changes ([da712e2](https://github.com/krevindiou/bagheera/commit/da712e206adba5a69b7ddde9c881fc7bee7d9504))
+* **api:** clear a transfer's bank marks when it moves to another account ([82dad65](https://github.com/krevindiou/bagheera/commit/82dad65a745d436702efbaa3f31938d4bf465ea7))
+* **api:** clear both sides of a transfer when an account or bank is deleted ([947941e](https://github.com/krevindiou/bagheera/commit/947941e9cfdc4a765e4d6f956504ead925b504ce))
+* **api:** date an account's opening balance on the member's day ([c73bdf6](https://github.com/krevindiou/bagheera/commit/c73bdf6f3303f672311adc8d5ccb66978574abdf))
+* **api:** do not hold a passkey registration up on its alert email ([e4b89ab](https://github.com/krevindiou/bagheera/commit/e4b89ab1c06488d0b3a53f8f906edb9a16bc675b))
+* **api:** leave opening balances out of the dashboard's month flows ([cc43c05](https://github.com/krevindiou/bagheera/commit/cc43c050686d96c567835032a0fbf8d10299fc47))
+* **api:** list passkeys oldest first ([8a03238](https://github.com/krevindiou/bagheera/commit/8a0323870bdb8013bf43aba67ee6409700de43c7))
+* **api:** translate the footer of the emails ([3fd5ef2](https://github.com/krevindiou/bagheera/commit/3fd5ef28946c62f4afaddf35856dbd51b2bc1b37))
+* **deps:** clear the advisories on glob, minimatch and grpc-js ([622b898](https://github.com/krevindiou/bagheera/commit/622b89818f9c0b52761f23f2146e289cefaf1282))
+* **deps:** override js-yaml to 4.3.3 ([45fa082](https://github.com/krevindiou/bagheera/commit/45fa08233049278e02ba28b9e76e749537f404bd))
+* **import:** bound the CSV reader's loop by the file size limit ([39a0097](https://github.com/krevindiou/bagheera/commit/39a0097c6a2210ce551ffa6b509936709b0d5230))
+* **import:** check the CSV text against a literal size bound ([67fef7f](https://github.com/krevindiou/bagheera/commit/67fef7f5d7137ef328a79cf78963032e82b8d4da))
+* **operations:** include subcategories when searching by a parent category ([7af0c1f](https://github.com/krevindiou/bagheera/commit/7af0c1fff1242d0ac45d18dc1b159d3ed9bd082b))
+* **web:** ask again when the member read after sign-in gets no answer ([c3fd738](https://github.com/krevindiou/bagheera/commit/c3fd73864b99564446047d2c4f8d9f8b9f549404))
+* **web:** clear a report's custom dates when its range changes ([e292801](https://github.com/krevindiou/bagheera/commit/e2928017554dcd3a0ef1ab9143bb7252ddca4700))
+* **web:** count the rows an import batch choice reached once ([e0fe3dd](https://github.com/krevindiou/bagheera/commit/e0fe3ddc4296ec10e4c666f6be90e89f8ed9fd6d))
+* **web:** drop a passkey already removed elsewhere from the list ([d30619a](https://github.com/krevindiou/bagheera/commit/d30619adb39fad5e52732a01b4b776f1ca2688a0))
+* **web:** drop a report's old figures once it is edited ([90d0397](https://github.com/krevindiou/bagheera/commit/90d0397e54bdc1530e15a4e565c6adf40a6f8522))
+* **web:** guess current currencies for Bulgaria, Curaçao, Sint Maarten, Zimbabwe ([c730e3a](https://github.com/krevindiou/bagheera/commit/c730e3adaf9abf4b2017fcaa92a2d303922237bb))
+* **web:** highlight Reports while creating or editing a report ([d6d485c](https://github.com/krevindiou/bagheera/commit/d6d485cb99ac9291dd9d7e053b97de7c439c28e8))
+* **web:** keep a picked category when the third party matches ([867472e](https://github.com/krevindiou/bagheera/commit/867472eccefae1f56096fdb301c0475aeb10a4e1))
+* **web:** keep the account's name in the title across pages ([5dd26ae](https://github.com/krevindiou/bagheera/commit/5dd26ae390f53001bbd50ff560885ae70af1e956))
+* **web:** keep the filter bar usable while a search is cleared ([1167b6b](https://github.com/krevindiou/bagheera/commit/1167b6bf7da611f2ec4c4c10e0c143464ce0bc5f))
+* **web:** keep the page when a language cannot be loaded ([08678fe](https://github.com/krevindiou/bagheera/commit/08678fe2965022c992696d966d0dc6ada8c0084b))
+* **web:** keep the query and hash when switching language ([b2fde6f](https://github.com/krevindiou/bagheera/commit/b2fde6f6dcde47779821d707627b1d6e177f5ff8))
+* **web:** keep the refresh notice through unrelated successes ([c283560](https://github.com/krevindiou/bagheera/commit/c283560188e1611a30846b3649e1c3251b7cc089))
+* **web:** keep what is on screen when a refresh fails ([21e9aed](https://github.com/krevindiou/bagheera/commit/21e9aedd615dd4246538b60394e088c093e9f4ff))
+* **web:** leave the page alone once an import's confirmation is outdated ([345aefb](https://github.com/krevindiou/bagheera/commit/345aefb09faed8b9f8cd6d3903b114486809cbd1))
+* **web:** let a report be saved after its breakdown limit was emptied ([014ff1a](https://github.com/krevindiou/bagheera/commit/014ff1a75a149e5ba0bae52b190ea1ffdadb93a1))
+* **web:** load the page in full when its files are gone ([5ca9862](https://github.com/krevindiou/bagheera/commit/5ca98623670fe53099b6fcca77eb75bbb217fd77))
+* **web:** map every sign-up country to a currency ([0a1b45b](https://github.com/krevindiou/bagheera/commit/0a1b45b48ae4b83385e83ad53dd78e0a8f37c46c))
+* **web:** never show filtered operations without their filter ([3c1260c](https://github.com/krevindiou/bagheera/commit/3c1260c1e3aeb9f3a90f39a580c6c83f7876dfb9))
+* **web:** offer no transfer to an account whose bank is unknown ([432dfbb](https://github.com/krevindiou/bagheera/commit/432dfbb6508991170025ae6ff5a7e35dfbb47731))
+* **web:** open another report's operations on page 1 ([b7145b2](https://github.com/krevindiou/bagheera/commit/b7145b2b5bffd976ad5d0002e6c47f4a944594a6))
+* **web:** read the search panel's amounts in the app's locale ([7e4d703](https://github.com/krevindiou/bagheera/commit/7e4d703078bb1376a318079f787694e9a4b577e9))
+* **web:** read Windows-1252 files on the CSV mapping step ([e9b6dd0](https://github.com/krevindiou/bagheera/commit/e9b6dd07ec01d8bfca572d151e0be8ac88060d97))
+* **web:** refresh reports and transfer accounts after an operation ([93befdc](https://github.com/krevindiou/bagheera/commit/93befdc39f50a2049fa03bdc65860f4904d44797))
+* **web:** refresh the upcoming schedulers after deleting an account or a bank ([be48ff9](https://github.com/krevindiou/bagheera/commit/be48ff92f98456f5a92d01eba21dc7f5891c80bb))
+* **web:** reload when a language's catalog is gone after a deploy ([ad1006e](https://github.com/krevindiou/bagheera/commit/ad1006e384d5e6dbaabcb7a4820e21aebea79b5d))
+* **web:** restore an account's list page on Back ([4d4bfa4](https://github.com/krevindiou/bagheera/commit/4d4bfa4b7023f4da3ff02bc592f3809b6131e646))
+* **web:** save an edited operation on its own account ([2b84b79](https://github.com/krevindiou/bagheera/commit/2b84b79ce0b1c6f1f5ce3bcee25a61c7a5e5e9b5))
+* **web:** say when a page could not be refreshed ([29ef515](https://github.com/krevindiou/bagheera/commit/29ef51588ae1acd816a62e5ed245e481bf8002f9))
+* **web:** search on the second amount when the first is empty ([c14bee4](https://github.com/krevindiou/bagheera/commit/c14bee42fdcf5e7d0d980ef24290286879e649bf))
+* **web:** show debits with a true minus sign everywhere ([bff85b4](https://github.com/krevindiou/bagheera/commit/bff85b443a64def5117b7dbf413b73ac41502d88))
+* **web:** show the refresh notice only while data is stale ([4a55ce4](https://github.com/krevindiou/bagheera/commit/4a55ce4adf771fc32b8628a875383d574e4085ed))
+
 ## [4.1.0](https://github.com/krevindiou/bagheera/compare/v4.0.0...v4.1.0) (2026-12-24)
 
 
