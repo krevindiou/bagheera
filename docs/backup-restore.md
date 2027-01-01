@@ -247,6 +247,15 @@ mkdir -p /tmp/bagheera-restore
    pg_restore -d bagheera_restore --no-owner <path-to-bagheera.pgdump>
    ```
 
+   Then apply the migrations released since the snapshot, with the API still
+   running (on the deploy host). Starting the API doesn't run them, and
+   without them it can fail on a missing column, at sign-in for instance:
+
+   ```sh
+   docker exec "$(docker ps -q --filter label=uncloud.service.name=api)" sh -c '
+     DATABASE_URL="${DATABASE_URL%/*}/bagheera_restore" node dist/db/migrate.js'
+   ```
+
 4. **Reconcile passkeys with the live database.** Do this before cut-over,
    while the live database is still readable, with the API stopped (on the
    deploy host, not in the backup container:
@@ -271,10 +280,10 @@ mkdir -p /tmp/bagheera-restore
    live's value, since a rolled-back counter would hide a cloned
    authenticator.
 
-   The columns listed are the current release's. If the snapshot (or live) is
-   from a release that lacks one, `psql` stops with `column "<name>" ... does
-   not exist` and changes nothing: take that column out of both commands and
-   run both again. The next deploy's migrations add it.
+   The columns listed are the latest release's. If the deployed release is
+   older and lacks one, `psql` stops with `column "<name>" ... does not exist`
+   and changes nothing: take that column out of both commands and run both
+   again.
 
    ```sh
    psql -U bagheera -d bagheera_restore -v ON_ERROR_STOP=1 <<'SQL'
